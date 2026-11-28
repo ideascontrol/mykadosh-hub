@@ -40,7 +40,7 @@
   function saludo() { const h = new Date().getHours(); return h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'; }
 
   // Apps que ya leen la Matriz de permisos (fase 1); las demás se conectan en la fase 2
-  const CONECTADAS = ['APP-106', 'APP-107'];
+  const CONECTADAS = ['APP-106', 'APP-107', 'APP-120'];
   function pintar(raiz) {
     const oficina = esOficina();
     const apps = APPS.map((a) => {

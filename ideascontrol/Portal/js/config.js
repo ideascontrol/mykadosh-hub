@@ -4,7 +4,7 @@
    está en la lista SYS_Microapps (columna url), esa tiene prioridad.
    ===================================================================== */
 window.CFG = {
-  app: { id: 'APP-100', nombre: 'Portal de Ideas Control', version: '0.3.0' },
+  app: { id: 'APP-100', nombre: 'Portal de Ideas Control', version: '0.3.1' },
   auth: {
     clientId: 'bfe1678b-5690-4aa5-8ce8-6c2522b2a7d0',
     tenantId: 'f947955a-8748-4cc4-a54b-61ad1d4b0ba7',
@@ -43,6 +43,9 @@ window.APPS = [
   { grupo: 'Gestión Operativa', id: 'APP-111', nombre: 'TimeVision BI', icono: 'bi', color: 'dorado',
     texto: 'Tableros de análisis de tiempo y asistencia con los datos de Myintelli. Se abre en una pestaña nueva.',
     url: 'https://timevisionbi.com/', datos: 'EXTERNA', fija: true },
+  { grupo: 'Gestión Operativa', id: 'APP-120', nombre: 'TimeVision · Demo Plan vs Real', icono: 'bi', color: 'teal',
+    texto: 'Tableros de muestra con datos ficticios para presentar el potencial de TimeVision a clientes: resumen ejecutivo, plan vs real, asistencia e impacto económico.',
+    url: '/ideascontrol/TimeVisionDemo/', datos: 'GITHUB', solo: ['operaciones@ideascontrol.com'] },
   // ---------- Gestión Comercial ----------
   { grupo: 'Gestión Comercial', id: 'APP-101', nombre: 'Cotizaciones', icono: 'comercial', color: 'teal',
     texto: 'Nueva cotización, cotizaciones con PDF, pendientes de seguimiento, contenido para compartir y tablero comercial.',
