@@ -6,6 +6,7 @@
    - Personas necesarias = horas requeridas al mes ÷ horas disponibles por persona
    - Supervisores = ⌈personas ÷ 15⌉ · Supervisor senior = ⌈personas ÷ 50⌉
    - Costo = cantidad × salario × (1 + carga prestacional)
+   - % de ausentismo pago: parte de las horas de ausencia que la empresa paga (entra al costo real)
    La simulación genera 6 meses (2 feb – 31 jul 2026) de Plan vs Real por persona y día,
    con los reductores reales moviéndose dentro de los rangos «Para el random».
    Es determinística: los mismos datos de entrada (y la misma variación) dan el mismo resultado.
@@ -29,7 +30,7 @@ TV.sim = (function () {
     ],
     breaks: 2, breakMin: 15,
     ratioSup: 15, ratioSenior: 50,
-    salOp: 1900000, salSup: 2200000, salSenior: 2500000, carga: 44,
+    salOp: 1900000, salSup: 2200000, salSenior: 2500000, carga: 44, ausPago: 100,
     variacion: 1
   };
   const copia = (o) => JSON.parse(JSON.stringify(o));
@@ -51,7 +52,10 @@ TV.sim = (function () {
       ['Supervisores', sup, sup, p.salSup, p.salSup * k, 'Management'],
       ['Supervisor senior', senior, senior, p.salSenior, p.salSenior * k, 'Management']
     ].map((c) => ({ rol: c[0], cantidad: c[1], contratar: c[2], salario: c[3], cargado: c[4], total: c[1] * c[4], totalContratado: c[2] * c[4], tipo: c[5] }));
+    const pago = (p.ausPago == null ? 100 : p.ausPago) / 100, vh = p.salOp / cap;
+    const ausH = redH[0] || 0;                                   // horas de ausentismo por persona-mes
     return {
+      ausPago: pago, ausH, ausPagoH: ausH * pago, ausPagoMes: personas * ausH * pago * vh * k, ausPagoMesContratado: contratar * ausH * pago * vh * k,
       cap, pct, pctTot, redH, redSem: redH.map((h) => h / SEMANAS_MES), disp, prod, personas, contratar, sup, senior,
       turnoDia: p.horasSem / p.dias, jornada: p.horasSem / p.dias + p.lunch,
       horasCubiertas: contratar * disp, costos,
@@ -73,7 +77,7 @@ TV.sim = (function () {
 
   /* ---------- Simulación 6 meses ---------- */
   function simular(p) {
-    const c = calcular(p), R = rng(hash(JSON.stringify(p)));
+    const c = calcular(p), R = rng(hash(JSON.stringify(Object.assign({}, p, { ausPago: undefined })))), pago = c.ausPago;   // el % pago no cambia la simulación, solo los costos
     const N = c.contratar, nRed = p.red.length, k = 1 + p.carga / 100;
     const hDia = p.horasSem / p.dias, tolerancia = 5;
     const iAus = 0, iCap = 1, iTar = 2, iSal = 3, iCoa = 4, iBrk = 5;
@@ -139,12 +143,12 @@ TV.sim = (function () {
           pReal = Math.max(0, hReal - red[iCap] - red[iCoa] - red[iBrk]);
         }
         const r3 = (x) => Math.round(x * 1000) / 1000;
-        filas.push([di, ei, r3(hPlan), r3(hReal), r3(pPlan), r3(pReal), he, aus, tardMin, salMin, minDed, Math.round(hPlan * vh * k), Math.round(hReal * vh * k)].concat(red.map(r3)));
+        filas.push([di, ei, r3(hPlan), r3(hReal), r3(pPlan), r3(pReal), he, aus, tardMin, salMin, minDed, Math.round(hPlan * vh * k), Math.round((hReal + (aus ? hPlan * pago : 0)) * vh * k)].concat(red.map(r3)));
       });
     });
     return {
       meta: { titulo: 'TimeVision T&A · Capacidad y Plan vs Real', desde: dias[0], hasta: dias[dias.length - 1], fuente: 'Simulación desde la calculadora de capacidad', generado: new Date().toISOString().slice(0, 10),
-        params: { productividadEsperada: c.prod, recargoHE: 0.25, horasPlanDia: hDia, horasSemana: p.horasSem, toleranciaMin: tolerancia, umbralHE: 10, horasReq: p.horasReq, capacidad: c } },
+        params: { productividadEsperada: c.prod, recargoHE: 0.25, horasPlanDia: hDia, horasSemana: p.horasSem, toleranciaMin: tolerancia, umbralHE: 10, horasReq: p.horasReq, capacidad: c, ausPago: pago } },
       areas: AREAS.map((a) => ({ id: a[0], nombre: a[1] })), turnos, supervisores,
       empleados: empleados.map((e) => { const x = Object.assign({}, e); delete x.f; return x; }),
       reductores: p.red.map((r) => ({ nombre: r[0], pctPlan: r[1] / 100, categoria: r[4], min: r[2] / 100, max: r[3] / 100 })),

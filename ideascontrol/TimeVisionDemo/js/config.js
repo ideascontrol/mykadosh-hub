@@ -5,7 +5,7 @@
    Datos: se simulan en el navegador desde la calculadora de capacidad (CalculaCapacidad.xlsx), 6 meses feb–jul 2026.
    ===================================================================== */
 window.CFG = {
-  app: { id: 'APP-120', nombre: 'TimeVision · Demo Plan vs Real', version: '0.2.2' },
+  app: { id: 'APP-120', nombre: 'TimeVision · Demo Plan vs Real', version: '0.2.3' },
   auth: {
     clientId: 'bfe1678b-5690-4aa5-8ce8-6c2522b2a7d0',
     tenantId: 'f947955a-8748-4cc4-a54b-61ad1d4b0ba7',

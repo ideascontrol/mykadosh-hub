@@ -37,6 +37,7 @@
   const mesTxt = (k, largo) => { const [y, m] = k.split('-').map(Number); return (largo ? ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'][m - 1] : MESES[m - 1]) + (largo ? ' ' + y : ''); };
   const diaTxt = (iso) => { const [, m, d] = iso.split('-').map(Number); return d + ' ' + MESES[m - 1]; };
   const safe = (a, b) => (b ? a / b : 0);
+  const pagoAus = () => (D.meta.params.ausPago == null ? 1 : D.meta.params.ausPago);   // % de ausentismo pago (calculadora)
   /* Horas plan = horas disponibles (contratadas menos reductores planeados). Horas reales = horas disponibles reales.
      Cumplimiento = horas reales ÷ horas plan; meta: 95 % o más (por debajo, en rojo). */
   const META = 0.95;
@@ -296,7 +297,7 @@
     const t = T.total(filas), redT = t.red.reduce((s, x) => s + x, 0), asis = 1 - safe(t.aus, t.jornadas);
     v.innerHTML += '<div class="tv-kpis k6">' +
       kpi('Asistencia', pct(asis), num(t.jornadas - t.aus) + ' de ' + num(t.jornadas) + ' jornadas', asis >= 0.96 ? 'ok' : 'warn') +
-      kpi('Ausencias', num(t.aus), pct(safe(t.aus, t.jornadas)) + ' de las jornadas', 'bad') +
+      kpi('Ausencias', num(t.aus), pct(safe(t.aus, t.jornadas)) + ' de las jornadas · ' + pct(pagoAus(), 2) + ' pago', 'bad') +
       kpi('Tardanzas', num(t.tard), num(t.tardMin) + ' min · ' + num(t.minDed) + ' min descontables', 'warn', 'Descuento después de ' + D.meta.params.toleranciaMin + ' min de tolerancia') +
       kpi('Salidas tempranas', num(t.sal), num(t.salMin) + ' min en total', 'warn') +
       kpi('Horas extra', num(t.he, 1), 'después de ' + D.meta.params.umbralHE + ' min, en bloques de 30 min') +
@@ -383,7 +384,7 @@
         barra('Costo real', ks.map((k) => Math.round(pm.get(k).costoReal / 1e5) / 10), C.real, { label: { show: true, position: 'top', color: C.muted, fontSize: 11, formatter: (p) => '$' + nf(1).format(p.value) } })]
     });
     // Composición
-    const ord = t.costoReal - t.heBase, comp = [['Horas ordinarias', ord, C.cat[0]], ['Horas extra (con recargo)', t.costoHE, C.cat[1]], ['Supervisores', sup, C.cat[2]]];
+    const ord = t.costoReal - t.heBase - t.costoAusPago, comp = [['Horas ordinarias', ord, C.cat[0]], ['Horas extra (con recargo)', t.costoHE, C.cat[1]], ['Supervisores', sup, C.cat[2]], ['Ausentismo pago', t.costoAusPago, C.cat[3]]].filter((x) => x[1] > 0);
     const tot = comp.reduce((s, x) => s + x[1], 0);
     grafica(document.getElementById('gComp'), {
       tooltip: { trigger: 'item', formatter: (p) => '<b>' + esc(p.name) + '</b><br>' + mill(p.value) + ' · ' + pct(safe(p.value, tot)) },
@@ -394,8 +395,9 @@
         data: comp.map((x) => ({ name: x[0], value: Math.round(x[1]), itemStyle: { color: x[2] } })) }]
     });
     // Cascada: plan → ausencias → tardanzas/salidas → horas extra (base) → otros → real
-    const pasos = [['Costo plan', t.costoPlan, 'tot'], ['Ausencias', -t.costoAus], ['Tardanzas y salidas', -t.costoTS], ['Horas extra', t.heBase]];
-    const otros = t.costoReal - (t.costoPlan - t.costoAus - t.costoTS + t.heBase); pasos.push(['Otros ajustes', otros]); pasos.push(['Costo real', t.costoReal, 'tot']);
+    const ausNoPago = t.costoAus - t.costoAusPago;
+    const pasos = [['Costo plan', t.costoPlan, 'tot'], ['Ausencias no pagas', -ausNoPago], ['Tardanzas y salidas', -t.costoTS], ['Horas extra', t.heBase]];
+    const otros = t.costoReal - (t.costoPlan - ausNoPago - t.costoTS + t.heBase); pasos.push(['Otros ajustes', otros]); pasos.push(['Costo real', t.costoReal, 'tot']);
     let acum = 0; const base = [], val = [], col = [];
     pasos.forEach((p) => {
       if (p[2]) { base.push(0); val.push(p[1]); col.push(p[0] === 'Costo plan' ? C.plan : C.real); acum = p[1]; }
@@ -429,7 +431,7 @@
       varC <= 0 ? 'El costo real fue <b>' + millS(varC) + '</b> frente al plan (' + pct(safe(varC, t.costoPlan)) + '), principalmente por horas no trabajadas.' : 'El costo real superó el plan en <b>' + millS(varC) + '</b> (' + pct(safe(varC, t.costoPlan)) + ').',
       'Los reductores costaron <b>' + mill(t.costoRed) + '</b> frente a ' + mill(t.costoRedPlan) + ' planeados (' + millS(t.costoRed - t.costoRedPlan) + '), el ' + pct(safe(t.costoRed, t.costoReal)) + ' del costo real; sin contar las pausas planeadas, el más costoso es <b>' + esc(D.reductores[iMax].nombre.toLowerCase()) + '</b> (' + mill(t.redCosto[iMax]) + ').',
       'Las horas extra suman <b>' + mill(t.costoHE, 2) + '</b> con recargo: cada hora extra cuesta ' + pct(D.meta.params.recargoHE, 0) + ' más que una hora ordinaria.',
-      'Las ausencias representan <b>' + mill(t.costoAus) + '</b> de costo plan sin ejecutar: con TimeVision se detectan el mismo día para reprogramar.'
+      'Con el <b>' + pct(pagoAus(), 2) + '</b> de ausentismo pago, las ausencias cuestan <b>' + mill(t.costoAusPago) + '</b> sin horas trabajadas' + (ausNoPago > 0 ? ' y la parte no paga resta ' + mill(ausNoPago) + ' al costo plan' : '') + ': con TimeVision se detectan el mismo día para reprogramar.'
     ]);
   }
 
@@ -452,7 +454,7 @@
   function exportar() {
     const P = D.meta.params, c = P.capacidad, wb = XLSX.utils.book_new();
     const cap = [['Cálculo de capacidad', ''], ['Horas requeridas al mes', P.horasReq], ['Horas semanales', P.horasSemana], ['Horas contrato persona-mes', c.cap], ['Horas disponibles persona-mes', c.disp], ['Productividad esperada', c.prod],
-      ['Personas necesarias', c.personas], ['Personas a contratar', c.contratar], ['Supervisores', c.sup], ['Supervisor senior', c.senior], ['Costo mensual (personas necesarias)', c.costoMes], [''], ['Reductor', '% plan', 'Mín. simulación', 'Máx. simulación']]
+      ['Personas necesarias', c.personas], ['Personas a contratar', c.contratar], ['% de ausentismo pago', c.ausPago], ['Supervisores', c.sup], ['Supervisor senior', c.senior], ['Costo mensual (personas necesarias)', c.costoMes], [''], ['Reductor', '% plan', 'Mín. simulación', 'Máx. simulación']]
       .concat(D.reductores.map((r) => [r.nombre, r.pctPlan, r.min, r.max]));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(cap), 'CAPACIDAD');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(D.empleados.map((e) => ({ Empleado_ID: e.id, Nombre: e.nombre, Area: D.areaNom[e.area], Supervisor: D.supNom[e.sup], Turno: D.turnoNom[e.turno], Valor_Hora: Math.round(e.vh) }))), 'EMPLEADOS');

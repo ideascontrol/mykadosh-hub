@@ -10,7 +10,7 @@ TV.capacidad = (function () {
   let p = leer();
 
   function leer() {
-    try { const x = JSON.parse(localStorage.getItem(CLAVE) || 'null'); if (x && x.red && x.red.length === S.BASE().red.length) return x; } catch (e) { /* sin almacenamiento */ }
+    try { const x = JSON.parse(localStorage.getItem(CLAVE) || 'null'); if (x && x.red && x.red.length === S.BASE().red.length) { if (x.ausPago == null) x.ausPago = 100; return x; } } catch (e) { /* sin almacenamiento */ }
     return S.BASE();
   }
   function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(p)); } catch (e) { /* sin almacenamiento */ } }
@@ -28,6 +28,7 @@ TV.capacidad = (function () {
     const tot = p.red.reduce((s, r) => s + (+r[1] || 0), 0);
     if (tot >= 60) e.push('Los reductores suman ' + num(tot, 2) + ' %: no quedaría tiempo productivo razonable.');
     p.red.forEach((r) => { if (!(r[2] <= r[1] && r[1] <= r[3])) e.push(r[0] + ': el % plan debe estar entre el mínimo y el máximo de la simulación.'); });
+    if (!(p.ausPago >= 0 && p.ausPago <= 100)) e.push('El % de ausentismo pago debe estar entre 0 % y 100 %.');
     if (!(p.ratioSup >= 1 && p.ratioSenior >= 1)) e.push('Las proporciones de supervisión deben ser mayores que cero.');
     return e;
   }
@@ -35,8 +36,8 @@ TV.capacidad = (function () {
   /* Formato de los campos: d2 = siempre 2 decimales · auto = entero, o 2 decimales si tiene decimales · mon = pesos · pct = porcentaje */
   function fmtIn(v, t) {
     v = +v || 0;
-    const base = t === 'd2' || (t !== 'mon' && v % 1) ? nf(2).format(v) : nf(0).format(v);
-    return t === 'mon' ? '$ ' + base : t === 'pct' ? base + ' %' : base;
+    const base = t === 'd2' || t === 'pct2' || (t !== 'mon' && v % 1) ? nf(2).format(v) : nf(0).format(v);
+    return t === 'mon' ? '$ ' + base : t === 'pct' || t === 'pct2' ? base + ' %' : base;
   }
   // Acepta 1.900.000 · 3,5 · 3.5 · $ 2.200.000 · 44 %
   function leerIn(txt) {
@@ -62,6 +63,7 @@ TV.capacidad = (function () {
       '<h4>Equipo y costos</h4><div class="cp-fs">' +
       campo('ratioSup', 'Personas por supervisor', '1 supervisor por cada…', 'auto') + campo('ratioSenior', 'Personas por supervisor senior', '1 senior por cada…', 'auto') +
       campo('salOp', 'Salario operativo', 'Mensual por persona', 'mon') + campo('salSup', 'Salario supervisor', 'Mensual', 'mon') + campo('salSenior', 'Salario senior', 'Mensual', 'mon') + campo('carga', 'Carga prestacional', 'Prestaciones y aportes', 'pct') +
+      campo('ausPago', '% de ausentismo pago', 'Parte de las horas de ausencia que paga la empresa', 'pct2') +
       '</div></section>' +
       '<section class="cp-res" id="cpRes"></section></div>');
     v.querySelectorAll('.cp-form input').forEach((inp) => {
@@ -103,7 +105,8 @@ TV.capacidad = (function () {
       '<section class="tv-card"><header><h3>Costo mensual del equipo</h3><span>Salario × (1 + ' + num(p.carga) + ' % carga prestacional)</span></header><div class="tv-tabla"><table><thead><tr><th>Rol</th><th class="n">Cantidad</th><th class="n">Salario</th><th class="n">Con carga</th><th class="n">Total mes</th></tr></thead><tbody>' +
       c.costos.map((x) => '<tr><td><b>' + esc(x.rol) + '</b></td><td class="n">' + num(x.cantidad, x.cantidad % 1 ? 2 : 0) + '</td><td class="n">$' + num(x.salario) + '</td><td class="n">$' + num(x.cargado) + '</td><td class="n"><b>' + mill(x.total, 2) + '</b></td></tr>').join('') +
       '<tr class="tot"><td>Total</td><td></td><td></td><td></td><td class="n">' + mill(tot, 2) + '</td></tr></tbody></table></div>' +
-      '<p class="cp-nota">Con ' + num(c.contratar) + ' operativos contratados (número entero) el costo mensual es ' + mill(c.costoMesContratado, 2) + ' · 6 meses: ' + mill(c.costoMesContratado * 6, 1) + '.</p></section>';
+      '<p class="cp-nota">Con ' + num(c.contratar) + ' operativos contratados (número entero) el costo mensual es ' + mill(c.costoMesContratado, 2) + ' · 6 meses: ' + mill(c.costoMesContratado * 6, 1) + '.</p>' +
+      '<p class="cp-nota">Ausentismo pago ' + pct(c.ausPago, 2) + ': ' + num(c.ausPagoH, 2) + ' de ' + num(c.ausH, 2) + ' h de ausencia por persona al mes se pagan sin trabajarse · ' + mill(c.ausPagoMes, 2) + ' al mes incluidos en el costo del equipo.</p></section>';
     box.querySelector('#cpSim').onclick = (ev) => {
       const b = ev.currentTarget; b.disabled = true; b.textContent = 'Simulando…';
       setTimeout(() => { TV.aplicarSimulacion(S.simular(p)); }, 30);
