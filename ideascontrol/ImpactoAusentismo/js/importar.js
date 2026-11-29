@@ -27,10 +27,10 @@
   // files: FileList/array. Devuelve { pob: matriz, aus: matriz, nombres } o lanza errores legibles
   async function leerArchivos(files) {
     files = Array.from(files || []);
-    if (!files.length) throw new Error('Seleccione la plantilla diligenciada (Excel) o los dos archivos CSV.');
+    if (!files.length) throw new Error('Selecciona la plantilla diligenciada (Excel) o los dos archivos CSV.');
     for (const f of files) {
-      if (!EXT.test(f.name)) throw new Error('«' + f.name + '» no es un formato admitido. Use la plantilla en Excel (.xlsx) o archivos .csv.');
-      if (f.size > MAX_BYTES) throw new Error('«' + f.name + '» supera 5 MB. La plantilla es de datos agregados: revise que no tenga información de más.');
+      if (!EXT.test(f.name)) throw new Error('«' + f.name + '» no es un formato admitido. Usa la plantilla en Excel (.xlsx) o archivos .csv.');
+      if (f.size > MAX_BYTES) throw new Error('«' + f.name + '» supera 5 MB. La plantilla es de datos agregados: revisa que no tenga información de más.');
       if (!f.size) throw new Error('«' + f.name + '» está vacío.');
     }
     let pob = null, aus = null;
@@ -38,7 +38,7 @@
       const buf = await leerBuffer(f);
       let wb;
       try { wb = XLSX.read(new Uint8Array(buf), { type: 'array', cellDates: true, cellFormula: false, cellHTML: false, cellStyles: false, raw: /\.csv$/i.test(f.name) ? false : undefined }); }
-      catch (e) { throw new Error('No se pudo abrir «' + f.name + '». Verifique que sea un archivo de Excel o CSV válido.'); }
+      catch (e) { throw new Error('No se pudo abrir «' + f.name + '». Verifica que sea un archivo de Excel o CSV válido.'); }
       if (/\.csv$/i.test(f.name)) {
         const m = filasDe(wb.Sheets[wb.SheetNames[0]]), enc = (m[0] || []).map(clave);
         if (enc.indexOf(clave('Categoria_Ausencia')) >= 0) aus = m; else if (enc.indexOf(clave('Trabajadores_Promedio')) >= 0) pob = m;
@@ -48,7 +48,7 @@
         const hp = buscar(HOJAS_POB), ha = buscar(HOJAS_AUS);
         if (hp) pob = filasDe(wb.Sheets[hp]);
         if (ha) aus = filasDe(wb.Sheets[ha]);
-        if (!hp && !ha) throw new Error('«' + f.name + '» no tiene las hojas PLANTILLA_POBLACION y PLANTILLA_AUSENCIAS. Descargue y use la plantilla oficial.');
+        if (!hp && !ha) throw new Error('«' + f.name + '» no tiene las hojas PLANTILLA_POBLACION y PLANTILLA_AUSENCIAS. Descarga y usa la plantilla oficial.');
       }
     }
     if (!pob) throw new Error('Falta la información de POBLACIÓN (hoja PLANTILLA_POBLACION o CSV con Trabajadores_Promedio).');
@@ -89,7 +89,7 @@
     const enc = (m, cols, hoja) => {
       const h = (m[0] || []).map(clave), idx = {};
       const faltan = cols.filter((c) => { const i = h.indexOf(clave(c)); idx[c] = i; return i < 0; });
-      if (faltan.length) err(hoja, 1, 'Faltan columnas obligatorias: ' + faltan.join(', ') + '. Use la plantilla oficial sin cambiar los encabezados.');
+      if (faltan.length) err(hoja, 1, 'Faltan columnas obligatorias: ' + faltan.join(', ') + '. Usa la plantilla oficial sin cambiar los encabezados.');
       const extra = (m[0] || []).filter((x, i) => x != null && String(x).trim() && cols.map(clave).indexOf(h[i]) < 0);
       if (extra.length) adv(hoja, 1, 'Se ignoran columnas que no son de la plantilla: ' + extra.join(', ') + '.');
       return faltan.length ? null : idx;
@@ -107,7 +107,7 @@
 
     const dims = (r, idx, hoja, n) => {
       const p = periodo(r[idx.Periodo]);
-      if (!p) err(hoja, n, 'Periodo vacío o con formato no válido («' + (r[idx.Periodo] == null ? '' : r[idx.Periodo]) + '»). Use el primer día del mes (2026-01-01) o AAAA-MM.');
+      if (!p) err(hoja, n, 'Periodo vacío o con formato no válido («' + (r[idx.Periodo] == null ? '' : r[idx.Periodo]) + '»). Usa el primer día del mes (2026-01-01) o AAAA-MM.');
       const o = { periodo: p };
       ['Area', 'Sede', 'Turno'].forEach((c) => { const t = texto(r[idx[c]]); if (!t) err(hoja, n, 'La columna ' + c + ' está vacía.'); o[c === 'Area' ? 'area' : c.toLowerCase()] = t; });
       return o;
@@ -179,7 +179,7 @@
     kp.forEach((p) => {
       const disp = p.o.trabajadores * p.o.dias;
       if (p.dias > disp + 1e-9) err('Ausencias', null, 'En ' + [p.o.periodo, p.o.area, p.o.sede, p.o.turno].join(' · ') + ' los días de ausencia (' + p.dias + ') superan los días disponibles (' + disp + ' = trabajadores × días laborales).');
-      else if (disp && p.dias / disp > 0.5) adv('Ausencias', null, 'En ' + [p.o.periodo, p.o.area, p.o.sede, p.o.turno].join(' · ') + ' la ausencia es el ' + Math.round(p.dias / disp * 100) + ' % de los días disponibles: revise el dato.');
+      else if (disp && p.dias / disp > 0.5) adv('Ausencias', null, 'En ' + [p.o.periodo, p.o.area, p.o.sede, p.o.turno].join(' · ') + ' la ausencia es el ' + Math.round(p.dias / disp * 100) + ' % de los días disponibles: revisa el dato.');
       if (p.afect > p.o.trabajadores && p.o.trabajadores > 0) adv('Ausencias', null, 'En ' + [p.o.periodo, p.o.area, p.o.sede, p.o.turno].join(' · ') + ' los afectados (' + p.afect + ') superan a los trabajadores (' + p.o.trabajadores + '); los afectados por categoría pueden repetirse.');
     });
 

@@ -1,5 +1,5 @@
 /* =====================================================================
-   Ideas Control · Bloque «Contáctenos» común de las landings del centro
+   Ideas Control · Bloque «Contáctanos» común de las landings del centro
    Usa el formulario estándar de IC (ic-formulario.js: mismos campos, validaciones,
    dominios bloqueados, campo trampa y autorización que PilotoTyA) y la API central
    de microapps: crear_lead → Leads · registrar_consentimiento → Consentimientos.
@@ -29,8 +29,8 @@ window.IC_CONTACTO = (function () {
     var p = o.prefijo || 'icc';
     sec.setAttribute('aria-labelledby', p + '_titulo');
     sec.innerHTML = '<div class="ic-contacto__caja"><div>' +
-      '<p class="ic-contacto__kicker">Contáctenos</p><h2 id="' + p + '_titulo">¿Hablamos de su operación?</h2>' +
-      '<p class="ic-contacto__texto">' + (o.texto || 'Si una herramienta o un artículo le dejó preguntas, déjenos sus datos y nuestro equipo le ayuda a aterrizarlas en su empresa: control de acceso, biometría y Tiempo y Asistencia.') + '</p>' +
+      '<p class="ic-contacto__kicker">Contáctanos</p><h2 id="' + p + '_titulo">¿Hablamos de tu operación?</h2>' +
+      '<p class="ic-contacto__texto">' + (o.texto || 'Si una herramienta o un artículo te dejó preguntas, déjanos tus datos y nuestro equipo te ayuda a aterrizarlas en tu empresa: control de acceso, biometría y Tiempo y Asistencia.') + '</p>' +
       '<form id="' + p + '_form" novalidate><div id="' + p + '_cont"></div><button type="submit" class="enviar" id="' + p + '_btn">Quiero que me contacten</button><div class="alerta" id="' + p + '_err" role="alert"></div></form>' +
       '<div class="gracias" id="' + p + '_ok" tabindex="-1"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 25l7 7 13-15" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
       '<h3>¡Gracias por tu interés!</h3><p>Hemos recibido tus datos. El equipo de Ideas Control se comunicará contigo para conocer tus necesidades y compartirte información sobre nuestra solución.</p></div>' +

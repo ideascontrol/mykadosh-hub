@@ -96,17 +96,17 @@ AUS.app = (function () {
   function vInicio() {
     const valor = [['Cuantifica', 'Días, casos, tasa y costo estimado'], ['Identifica', 'Áreas, turnos, sedes y categorías'], ['Prioriza', 'Escenarios y plan de acción'], ['Activa', 'Diagnóstico, acompañamiento y soluciones IC']];
     const modos = [
-      ['rapido', 'Diagnóstico rápido', 'Gratis · 2 minutos', 'Ingrese los datos básicos del periodo y obtenga al instante días, casos, tasa, costo estimado, escenarios y recomendaciones. Sin archivos.', 'Empezar diagnóstico'],
-      ['simulador', 'Simulador', 'Datos ficticios', 'Explore la herramienta completa con una empresa ficticia: 12 meses, 4 áreas, 2 sedes, 3 turnos y 5 categorías de ausencia.', 'Explorar la simulación'],
-      ['completo', 'Análisis completo', 'Plantilla Excel / CSV', 'Cargue datos agregados por periodo, área, sede, turno y categoría para el análisis detallado y el informe ejecutivo.', 'Iniciar análisis completo']
+      ['rapido', 'Diagnóstico rápido', 'Gratis · 2 minutos', 'Ingresa los datos básicos del periodo y obtén al instante días, casos, tasa, costo estimado, escenarios y recomendaciones. Sin archivos.', 'Empezar diagnóstico'],
+      ['simulador', 'Simulador', 'Datos ficticios', 'Explora la herramienta completa con una empresa ficticia: 12 meses, 4 áreas, 2 sedes, 3 turnos y 5 categorías de ausencia.', 'Explorar la simulación'],
+      ['completo', 'Análisis completo', 'Plantilla Excel / CSV', 'Carga datos agregados por periodo, área, sede, turno y categoría para el análisis detallado y el informe ejecutivo.', 'Iniciar análisis completo']
     ];
     const conf = ['Validación de estructura', 'Alertas de calidad', 'Cálculos transparentes', 'Supuestos identificados', 'Escenarios no garantizados', 'Exportación y limpieza de sesión'];
     return '<section class="au-hero"><p class="au-kicker">Herramienta de Ideas Control</p><h1>Calculadora de Impacto del Ausentismo</h1>' +
-      '<p class="au-entrada">Del dato a la decisión: cuantifique el impacto del ausentismo laboral, identifique dónde se concentra y priorice acciones.</p>' +
+      '<p class="au-entrada">Del dato a la decisión: cuantifica el impacto del ausentismo laboral, identifica dónde se concentra y prioriza acciones.</p>' +
       '<div class="au-valor">' + valor.map((v, i) => '<div><span class="n">' + (i + 1) + '</span><b>' + v[0] + '</b><small>' + v[1] + '</small></div>').join('') + '</div></section>' +
-      '<section class="au-sec"><h2>¿Cómo quiere empezar?</h2><div class="au-modos">' + modos.map((m) =>
+      '<section class="au-sec"><h2>¿Cómo quieres empezar?</h2><div class="au-modos">' + modos.map((m) =>
         '<article class="au-modo au-modo--' + m[0] + '"><span class="au-pill">' + m[2] + '</span><h3>' + m[1] + '</h3><p>' + m[3] + '</p><button type="button" class="au-btn ' + (m[0] === 'rapido' ? 'au-btn--pri' : 'au-btn--sec') + '" data-ir="' + m[0] + '">' + m[4] + ' →</button></article>').join('') + '</div></section>' +
-      '<section class="au-sec au-confianza"><h2>Datos, seguridad y confianza</h2><p class="au-muted">Trabajamos con datos agregados. No pedimos nombres, cédulas ni diagnósticos individuales. Los datos que ingresa o carga se procesan en su navegador y se borran al finalizar la sesión.</p>' +
+      '<section class="au-sec au-confianza"><h2>Datos, seguridad y confianza</h2><p class="au-muted">Trabajamos con datos agregados. No pedimos nombres, cédulas ni diagnósticos individuales. Los datos que ingresas o cargas se procesan en tu navegador y se borran al finalizar la sesión.</p>' +
       '<ul>' + conf.map((x) => '<li>' + x + '</li>').join('') + '</ul></section>' +
       (C.MOSTRAR_PRECIOS ? '<section class="au-sec"><h2>De la herramienta gratuita al acompañamiento</h2><p class="au-muted">Valores de referencia en validación durante el piloto; no son precios definitivos.</p><div class="au-oferta">' +
         C.OFERTA.map((o) => '<div class="au-of au-of--' + o.id + '"><span class="au-pill">' + esc(o.etiqueta) + '</span><b>' + esc(o.nombre) + '</b><strong>' + esc(o.precio) + '</strong><small>' + esc(o.alcance) + '</small>' +
@@ -120,7 +120,7 @@ AUS.app = (function () {
 
   /* ======================= MODALIDAD 1 · DIAGNÓSTICO RÁPIDO ======================= */
   const CAMPOS_R = {
-    1: [['periodo', 'Mes inicial del periodo', 'month', 'Primer mes que quiere analizar'], ['meses', 'Número de meses', 'meses', 'De 1 a 12 meses'], ['trabajadores', 'Trabajadores promedio', 'n', 'Promedio de personas en el periodo', true],
+    1: [['periodo', 'Mes inicial del periodo', 'month', 'Primer mes que quieres analizar'], ['meses', 'Número de meses', 'meses', 'De 1 a 12 meses'], ['trabajadores', 'Trabajadores promedio', 'n', 'Promedio de personas en el periodo', true],
       ['diasMes', 'Días laborales por mes', 'n', 'Días laborables de un mes típico (1 a 31)', true], ['horas', 'Horas de la jornada diaria', 'n', 'Horas estándar por día', true]],
     2: [['casos', 'Casos de ausencia', 'n', 'Número total de eventos de ausencia registrados durante el período analizado.', true], ['dias', 'Días de ausencia laborales', 'n', 'Total de días laborales perdidos por ausencias durante el período analizado.', true], ['afectados', 'Trabajadores afectados (opcional)', 'n', 'Número de personas que tuvieron al menos una ausencia durante el período analizado. Cada persona se cuenta una sola vez.']],
     3: [['salario', 'Salario promedio mensual (opcional)', 'mon', 'Si lo deja vacío se usa el supuesto del modelo: $' + nf(0).format(M.PARAMETROS.salarioDefecto)], ['heHoras', 'Horas extra para cubrir ausencias', 'n', 'Opcional'], ['heCosto', 'Costo de esas horas extra', 'mon', 'Opcional, en pesos'],
@@ -145,10 +145,10 @@ AUS.app = (function () {
   }
   function validarRapido(paso) {
     const v = S.rapido.v, e = {}, w = [];
-    const req = (k, n) => { if (v[k] == null || v[k] === '') e[k] = 'Este dato es obligatorio.'; else if (isNaN(v[k])) e[k] = 'Escriba un número.'; else if (v[k] < 0) e[k] = 'No puede ser negativo.'; else if (n != null && v[k] < n) e[k] = 'Debe ser mayor que ' + (n - 1 < 0 ? 0 : n - 1 + (n % 1 ? '' : '')) + '.'; };
-    const opc = (k) => { if (v[k] != null && v[k] !== '' && (isNaN(v[k]) || v[k] < 0)) e[k] = isNaN(v[k]) ? 'Escriba un número.' : 'No puede ser negativo.'; };
+    const req = (k, n) => { if (v[k] == null || v[k] === '') e[k] = 'Este dato es obligatorio.'; else if (isNaN(v[k])) e[k] = 'Escribe un número.'; else if (v[k] < 0) e[k] = 'No puede ser negativo.'; else if (n != null && v[k] < n) e[k] = 'Debe ser mayor que ' + (n - 1 < 0 ? 0 : n - 1 + (n % 1 ? '' : '')) + '.'; };
+    const opc = (k) => { if (v[k] != null && v[k] !== '' && (isNaN(v[k]) || v[k] < 0)) e[k] = isNaN(v[k]) ? 'Escribe un número.' : 'No puede ser negativo.'; };
     if (paso === 1) {
-      if (!/^\d{4}-\d{2}$/.test(v.periodo || '')) e.periodo = 'Elija el mes inicial.';
+      if (!/^\d{4}-\d{2}$/.test(v.periodo || '')) e.periodo = 'Elige el mes inicial.';
       req('trabajadores'); if (!e.trabajadores && !(v.trabajadores > 0)) e.trabajadores = 'Debe haber al menos un trabajador.';
       req('diasMes'); if (!e.diasMes && (v.diasMes < 1 || v.diasMes > 31)) e.diasMes = 'Entre 1 y 31 días.';
       req('horas'); if (!e.horas && (v.horas <= 0 || v.horas > 24)) e.horas = 'Entre 1 y 24 horas.';
@@ -157,7 +157,7 @@ AUS.app = (function () {
       req('casos'); req('dias'); opc('afectados');
       const disp = (v.trabajadores || 0) * (v.diasMes || 0) * (v.meses || 1);
       if (!e.dias && v.dias > disp) e.dias = 'Supera los días disponibles del periodo (' + nf(0).format(disp) + ' = trabajadores × días × meses).';
-      if (!e.casos && v.casos % 1) e.casos = 'Los casos son eventos: escriba un número entero.';
+      if (!e.casos && v.casos % 1) e.casos = 'Los casos son eventos: escribe un número entero.';
       if (!e.afectados && v.afectados > v.trabajadores) e.afectados = 'No puede superar a los trabajadores promedio (' + nf(2).format(v.trabajadores) + ').';
       if (!e.casos && !e.dias && v.casos > 0 && !v.dias) w.push('Hay casos pero 0 días de ausencia.');
       if (!e.casos && !e.dias && v.dias > 0 && !v.casos) w.push('Hay días de ausencia pero 0 casos.');
@@ -173,28 +173,28 @@ AUS.app = (function () {
     let html = '<section class="au-panel"><p class="au-kicker">Análisis completo</p><ol class="au-pasos">' + pasos.map((x, i) => '<li class="' + (i + 1 < p ? 'hecha' : i + 1 === p ? 'actual' : '') + '">' + x + '</li>').join('') + '</ol>';
     if (p === 1) {
       const of = C.OFERTA.find((o) => o.id === 'report');
-      html += '<h1>Alcance del análisis</h1><div class="au-cols2"><div><p>Con sus datos agregados la calculadora entrega:</p><ul class="au-check">' +
+      html += '<h1>Alcance del análisis</h1><div class="au-cols2"><div><p>Con tus datos agregados la calculadora entrega:</p><ul class="au-check">' +
         ['Indicadores: días, casos, tasa, población, costo por caso y por día', 'Tendencia mensual', 'Análisis por área, sede, turno y categoría', 'Pareto y mapa de calor', 'Impacto económico por componente', 'Escenarios de recuperación editables', 'Hallazgos, recomendaciones y plan de acción', 'Informe ejecutivo descargable en PDF'].map((x) => '<li>' + x + '</li>').join('') + '</ul></div>' +
         '<div class="au-caja-suave"><h3>Condiciones</h3>' + (C.MOSTRAR_PRECIOS && of ? '<p>Valor de referencia del informe completo: <b>' + esc(of.precio) + '</b> (precio en validación durante el piloto).</p>' : '') +
-        '<p>Esta versión <b>no procesa pagos</b>. El análisis se ejecuta en su navegador; el archivo no se envía ni se guarda en servidores de Ideas Control.</p>' +
-        '<p>Los resultados son estimaciones a partir de los datos que usted carga. Los escenarios no son ahorros garantizados.</p>' +
-        (C.REGISTRO_ANALISIS_COMPLETO ? '<p>Para continuar le pedimos sus datos de contacto (registro y autorización).</p>' : '') + '</div></div>' +
+        '<p>Esta versión <b>no procesa pagos</b>. El análisis se ejecuta en tu navegador; el archivo no se envía ni se guarda en servidores de Ideas Control.</p>' +
+        '<p>Los resultados son estimaciones a partir de los datos que cargas. Los escenarios no son ahorros garantizados.</p>' +
+        (C.REGISTRO_ANALISIS_COMPLETO ? '<p>Para continuar te pedimos tus datos de contacto (registro y autorización).</p>' : '') + '</div></div>' +
         '<div class="au-wiz-pie"><button type="button" class="au-btn au-btn--sec" data-ir="simulador">Ver primero la simulación</button>' +
         '<button type="button" class="au-btn au-btn--pri" id="cSeguir">' + (C.REGISTRO_ANALISIS_COMPLETO && !P.registrado ? 'Registrarme y continuar →' : 'Continuar →') + '</button></div>';
     } else if (p === 2) {
       const req = { Periodo: 1, Area: 1, Sede: 1, Turno: 1, Trabajadores_Promedio: 1, Dias_Laborales_Periodo: 1, Categoria_Ausencia: 1, Casos: 1, Dias_Ausencia_Laborales: 1 };
-      html += '<h1>Descargue y diligencie la plantilla</h1><div class="au-cols2"><div><a class="au-btn au-btn--pri au-btn--lg" href="plantilla/Plantilla_Impacto_Ausentismo_IC.xlsx" download>⬇ Descargar plantilla oficial (Excel)</a>' +
+      html += '<h1>Descarga y diligencia la plantilla</h1><div class="au-cols2"><div><a class="au-btn au-btn--pri au-btn--lg" href="plantilla/Plantilla_Impacto_Ausentismo_IC.xlsx" download>⬇ Descargar plantilla oficial (Excel)</a>' +
         '<ol class="au-instr"><li>Hoja <b>PLANTILLA_POBLACION</b>: una fila por Periodo + Área + Sede + Turno.</li><li>Hoja <b>PLANTILLA_AUSENCIAS</b>: una fila por Periodo + Área + Sede + Turno + Categoría.</li>' +
-        '<li>Cada combinación de ausencias debe existir en población.</li><li>Use días <b>laborales</b> y costos en pesos (COP), sin símbolos.</li><li>No cambie los nombres de hojas ni columnas. También puede cargar dos CSV con los mismos encabezados.</li></ol>' +
-        '<div class="au-alerta info"><b>Privacidad:</b> no incluya nombres, cédulas, identificadores de trabajadores ni diagnósticos médicos. Solo datos agregados.</div></div>' +
+        '<li>Cada combinación de ausencias debe existir en población.</li><li>Usa días <b>laborales</b> y costos en pesos (COP), sin símbolos.</li><li>No cambies los nombres de hojas ni columnas. También puedes cargar dos CSV con los mismos encabezados.</li></ol>' +
+        '<div class="au-alerta info"><b>Privacidad:</b> no incluyas nombres, cédulas, identificadores de trabajadores ni diagnósticos médicos. Solo datos agregados.</div></div>' +
         '<div><h3>Campos</h3><div class="au-tabla au-tabla--comp"><table><thead><tr><th>Hoja</th><th>Columna</th><th>Obligatorio</th></tr></thead><tbody>' +
         IMP.COL_POB.map((c) => '<tr><td>Población</td><td><code>' + c + '</code></td><td>' + (req[c] ? 'Sí' : 'No') + '</td></tr>').join('') +
         IMP.COL_AUS.map((c) => '<tr><td>Ausencias</td><td><code>' + c + '</code></td><td>' + (req[c] ? 'Sí' : 'No') + '</td></tr>').join('') + '</tbody></table></div></div></div>' +
         '<div class="au-wiz-pie"><button type="button" class="au-btn au-btn--sec" id="cAtras">← Atrás</button><button type="button" class="au-btn au-btn--pri" id="cSeguir">Ya tengo mi archivo →</button></div>';
     } else {
       const V = P.validacion;
-      html += '<h1>Cargue su archivo</h1><label class="au-drop" id="cDrop" for="cFile"><input type="file" id="cFile" accept=".xlsx,.xls,.csv" multiple>' +
-        '<b>Arrastre aquí la plantilla diligenciada</b><span>o haga clic para elegirla · Excel (.xlsx) o dos archivos CSV · máximo 5 MB</span>' + (P.archivos ? '<em>' + esc(P.archivos.join(', ')) + '</em>' : '') + '</label>' +
+      html += '<h1>Carga tu archivo</h1><label class="au-drop" id="cDrop" for="cFile"><input type="file" id="cFile" accept=".xlsx,.xls,.csv" multiple>' +
+        '<b>Arrastra aquí la plantilla diligenciada</b><span>o haz clic para elegirla · Excel (.xlsx) o dos archivos CSV · máximo 5 MB</span>' + (P.archivos ? '<em>' + esc(P.archivos.join(', ')) + '</em>' : '') + '</label>' +
         '<div id="cEstado" aria-live="polite">' + (V ? vValidacion(V) : '') + '</div>' +
         '<div class="au-wiz-pie"><button type="button" class="au-btn au-btn--sec" id="cAtras">← Plantilla</button>' + (V && !V.errores.length && V.datos ? '<button type="button" class="au-btn au-btn--pri" id="cProcesar">' + (V.advertencias.length ? 'Procesar con advertencias →' : 'Procesar y ver resultados →') + '</button>' : '') + '</div>';
     }
@@ -205,7 +205,7 @@ AUS.app = (function () {
     const tabla = (l) => '<div class="au-tabla au-tabla--comp"><table><thead><tr><th>Hoja</th><th class="n">Fila</th><th>Detalle</th></tr></thead><tbody>' + l.slice(0, 200).map(fila).join('') + '</tbody></table></div>' + (l.length > 200 ? '<p class="au-muted">Se muestran 200 de ' + l.length + '.</p>' : '');
     if (V.fatal) return '<div class="au-alerta err"><b>No se pudo leer el archivo.</b> ' + esc(V.fatal) + '</div>';
     let h = '';
-    if (V.errores.length) h += '<div class="au-alerta err"><b>' + V.errores.length + (V.errores.length === 1 ? ' error impide' : ' errores impiden') + ' procesar el archivo.</b> Corríjalos en la plantilla y vuelva a cargarla.</div>' + tabla(V.errores);
+    if (V.errores.length) h += '<div class="au-alerta err"><b>' + V.errores.length + (V.errores.length === 1 ? ' error impide' : ' errores impiden') + ' procesar el archivo.</b> Corrígelos en la plantilla y vuelve a cargarla.</div>' + tabla(V.errores);
     else h += '<div class="au-alerta ok"><b>Estructura y datos válidos.</b> ' + num(V.datos.meta.filas.poblacion) + ' filas de población y ' + num(V.datos.meta.filas.ausencias) + ' de ausencias · ' + V.datos.meta.meses.length + ' periodo(s): ' + esc(per(V.datos.meta.meses[0])) + (V.datos.meta.meses.length > 1 ? ' a ' + esc(per(V.datos.meta.meses[V.datos.meta.meses.length - 1])) : '') + '.</div>';
     if (V.advertencias.length) h += '<details class="au-det"' + (V.errores.length ? '' : ' open') + '><summary>' + V.advertencias.length + ' advertencia' + (V.advertencias.length === 1 ? '' : 's') + ' (no bloquean el análisis)</summary>' + tabla(V.advertencias) + '</details>';
     return h;
@@ -248,7 +248,7 @@ AUS.app = (function () {
   }
   const bandaSim = () => '<div class="au-sim" role="note"><b>DATOS FICTICIOS — SIMULACIÓN — NO CORRESPONDE A UNA EMPRESA REAL</b><span><b>EXPLORA EL POTENCIAL DE LA HERRAMIENTA</b> · Estás viendo un ejemplo con datos simulados para descubrir cómo transformar el ausentismo en información para tomar decisiones.</span></div>';
   function panelSim() {
-    return '<section class="au-simvars"><h3>Variables de la simulación</h3><p class="au-muted">Cambie las variables y observe cómo responden los resultados. Se aplican sobre los datos ficticios antes del motor de cálculo.</p><div class="au-simvars__g">' +
+    return '<section class="au-simvars"><h3>Variables de la simulación</h3><p class="au-muted">Cambia las variables y observa cómo responden los resultados. Se aplican sobre los datos ficticios antes del motor de cálculo.</p><div class="au-simvars__g">' +
       '<label>Intensidad del ausentismo <output id="oInt">' + Math.round(S.sim.intensidad * 100) + ' %</output><input type="range" id="sInt" min="0" max="200" step="10" value="' + Math.round(S.sim.intensidad * 100) + '"><small>Multiplica casos, días, afectados, horas extra y costos de ausencia. 100 % = simulación original; 0 % = sin ausencias.</small></label>' +
       '<label>Ajuste salarial <output id="oSal">' + (S.sim.salario >= 1 ? '+' : '') + Math.round((S.sim.salario - 1) * 100) + ' %</output><input type="range" id="sSal" min="-20" max="20" step="5" value="' + Math.round((S.sim.salario - 1) * 100) + '"><small>Cambia el salario promedio de todos los segmentos.</small></label>' +
       '<button type="button" class="au-link" id="sReset">Restablecer</button></div></section>';
@@ -294,7 +294,7 @@ AUS.app = (function () {
       '<div class="au-grid2">' + tarjeta('gAreaR', 'Ausentismo por área', 'Tasa por área', R.porArea.length ? null : sinInfo('Los datos no tienen detalle por área.')) + hallazgosCard() + '</div>';
   }
   function hallazgosCard() {
-    return '<section class="au-card"><header><h3>Hallazgos</h3><span>Hechos calculados con sus datos</span></header><ul class="au-hall">' +
+    return '<section class="au-card"><header><h3>Hallazgos</h3><span>Hechos calculados con tus datos</span></header><ul class="au-hall">' +
       R.hallazgos.map((h) => '<li class="' + h.tipo + '">' + esc(h.texto) + '</li>').join('') + '</ul></section>';
   }
   function graficasResumen() {
@@ -378,7 +378,7 @@ AUS.app = (function () {
       cs.map((c) => '<tr><td><b>' + c.nombre + '</b><span class="sec">' + c.grupo + ' · ' + esc(c.expl) + '</span></td><td class="n">' + mon(c.v) + '</td><td class="n">' + pct(t.total ? c.v / t.total : 0, 1) + '</td><td><span class="au-origen">' + c.origen + '</span></td></tr>').join('') +
       '<tr class="tot"><td>Impacto económico estimado</td><td class="n">' + mon(t.total) + '</td><td class="n">100 %</td><td></td></tr>' +
       '<tr><td><b>Costos indirectos</b><span class="sec">Productividad, calidad, clima laboral</span></td><td class="n">No estimado</td><td></td><td><span class="au-origen">Fuera del modelo</span></td></tr></tbody></table></div></section></div>' +
-      '<div class="au-alerta info"><b>Cómo leer este impacto.</b> Es una <b>estimación</b>: el costo salarial se calcula con el salario promedio y los costos de cobertura y administración son los que ' + (S.datos.fuente === 'SIMULACION' ? 'trae la simulación (ficticios)' : 'informó la empresa') + '. Para evitar doble conteo, los reemplazos no deben incluir horas extra ya informadas, y el costo salarial no debe sumarse si su nómina ya lo registra como otro rubro. Los costos indirectos no se incluyen en el modelo. Nada de esto es un ahorro garantizado.</div>';
+      '<div class="au-alerta info"><b>Cómo leer este impacto.</b> Es una <b>estimación</b>: el costo salarial se calcula con el salario promedio y los costos de cobertura y administración son los que ' + (S.datos.fuente === 'SIMULACION' ? 'trae la simulación (ficticios)' : 'informó la empresa') + '. Para evitar doble conteo, los reemplazos no deben incluir horas extra ya informadas, y el costo salarial no debe sumarse si tu nómina ya lo registra como otro rubro. Los costos indirectos no se incluyen en el modelo. Nada de esto es un ahorro garantizado.</div>';
   }
   function graficasEconomico() {
     const t = R.total; if (!t.total) return;
@@ -392,7 +392,7 @@ AUS.app = (function () {
   function tEscenarios() {
     const t = R.total, e = R.escenarios;
     return '<div class="au-alerta warn"><b>Los escenarios son simulaciones hipotéticas. No representan resultados garantizados ni compromisos de ahorro.</b> Son sensibilidades proporcionales a la línea base (días × % y costo × %), no predicciones causales.</div>' +
-      '<div class="au-grid2"><section class="au-card"><header><h3>Escenarios de recuperación</h3><span>Edite los porcentajes</span></header><div class="au-tabla"><table><thead><tr><th>Escenario</th><th class="n">Días recup.</th><th class="n">Impacto evitado</th><th class="n">Tasa</th></tr></thead><tbody>' +
+      '<div class="au-grid2"><section class="au-card"><header><h3>Escenarios de recuperación</h3><span>Edita los porcentajes</span></header><div class="au-tabla"><table><thead><tr><th>Escenario</th><th class="n">Días recup.</th><th class="n">Impacto evitado</th><th class="n">Tasa</th></tr></thead><tbody>' +
       '<tr class="base"><td>Situación actual</td><td class="n">—</td><td class="n">—</td><td class="n">' + pct(t.tasa) + '</td></tr>' +
       e.map((x, i) => '<tr><td><div class="au-in au-in--pct"><input type="text" inputmode="decimal" data-esc="' + i + '" value="' + nf(x.pct * 100 % 1 ? 2 : 0).format(x.pct * 100) + '" aria-label="Porcentaje del escenario ' + (i + 1) + '"><em>%</em></div></td><td class="n">' + num(x.diasRecuperados, 2) + '</td><td class="n"><b>' + mon(x.costoEvitado) + '</b></td><td class="n">' + pct(x.tasaResultante) + '</td></tr>').join('') +
       '</tbody></table></div><button type="button" class="au-link" id="eReset">Volver a 5 %, 10 %, 15 % y 20 %</button></section>' +
@@ -409,12 +409,12 @@ AUS.app = (function () {
 
   /* ---------- Pestaña: Recomendaciones ---------- */
   function tablaPlan(rec) {
-    return '<div class="au-tabla"><table class="au-plan"><colgroup><col style="width:4%"><col style="width:11%"><col style="width:19%"><col style="width:21%"><col style="width:11%"><col style="width:9%"><col style="width:11%"><col style="width:14%"></colgroup><thead><tr><th class="n">#</th><th>Frente</th><th>Señal en sus datos</th><th>Acción sugerida</th><th>Responsable</th><th>Horizonte</th><th>Indicador</th><th>Tipo</th></tr></thead><tbody>' +
+    return '<div class="au-tabla"><table class="au-plan"><colgroup><col style="width:4%"><col style="width:11%"><col style="width:19%"><col style="width:21%"><col style="width:11%"><col style="width:9%"><col style="width:11%"><col style="width:14%"></colgroup><thead><tr><th class="n">#</th><th>Frente</th><th>Señal en tus datos</th><th>Acción sugerida</th><th>Responsable</th><th>Horizonte</th><th>Indicador</th><th>Tipo</th></tr></thead><tbody>' +
       rec.map((r) => '<tr><td class="n"><b>' + r.prioridad + '</b></td><td><b>' + r.frente + '</b></td><td data-l="Señal">' + esc(r.senal) + '</td><td data-l="Acción">' + esc(r.accion) + '</td><td data-l="Responsable">' + r.responsable + '</td><td data-l="Horizonte">' + r.horizonte + '</td><td data-l="Indicador">' + r.kpi + '</td><td><span class="au-tipo ' + r.tipo + '">' + (r.tipo === 'auto' ? 'Automática' : 'Con acompañamiento profesional') + '</span></td></tr>').join('') + '</tbody></table></div>';
   }
   function tRecomendaciones() {
     return '<section class="au-card"><header><h3>Recomendaciones y plan de acción</h3><span>Priorizado según la hoja PLAN_ACCION del modelo</span></header>' + tablaPlan(R.recomendaciones) +
-      '<p class="au-muted">Las recomendaciones <b>automáticas</b> salen de reglas explicables sobre sus indicadores. Las que <b>requieren acompañamiento profesional</b> necesitan interpretación con su equipo de RR. HH.: la calculadora no infiere causas médicas ni diagnósticos. El semáforo de prioridades queda pendiente hasta que se formalicen sus reglas.</p></section>' +
+      '<p class="au-muted">Las recomendaciones <b>automáticas</b> salen de reglas explicables sobre tus indicadores. Las que <b>requieren acompañamiento profesional</b> necesitan interpretación con tu equipo de RR. HH.: la calculadora no infiere causas médicas ni diagnósticos. El semáforo de prioridades queda pendiente hasta que se formalicen sus reglas.</p></section>' +
       (R.total.dias ? '' : '<div class="au-alerta info">Sin ausencias en la selección: solo aplica la recomendación de datos.</div>');
   }
 
@@ -427,7 +427,7 @@ AUS.app = (function () {
     const segTabla = (l, nom) => l.length ? '<table class="inf-t"><thead><tr><th>' + nom + '</th><th class="n">Casos</th><th class="n">Días</th><th class="n">Tasa</th><th class="n">Impacto</th></tr></thead><tbody>' + l.map((x) => '<tr><td>' + esc(x.valor) + '</td><td class="n">' + num(x.casos) + '</td><td class="n">' + num(x.dias, 2) + '</td><td class="n">' + pct(x.tasa) + '</td><td class="n">' + mon(x.total) + '</td></tr>').join('') + '</tbody></table>' : vacio;
     const filtrosTxt = Object.keys(S.filtro).filter((k) => S.filtro[k]).map((k) => ({ desde: 'Desde', hasta: 'Hasta', area: 'Área', sede: 'Sede', turno: 'Turno', categoria: 'Categoría' }[k] + ': ' + (k === 'desde' || k === 'hasta' ? per(S.filtro[k]) : S.filtro[k]))).join(' · ');
     const cs = componentes(t);
-    return '<div class="inf-barra no-print"><label>Nombre de la empresa en el informe (opcional) <input type="text" id="iEmpresa" maxlength="80" value="' + esc(S.empresaInforme) + '" placeholder="Su empresa"></label>' +
+    return '<div class="inf-barra no-print"><label>Nombre de la empresa en el informe (opcional) <input type="text" id="iEmpresa" maxlength="80" value="' + esc(S.empresaInforme) + '" placeholder="Tu empresa"></label>' +
       '<button type="button" class="au-btn au-btn--pri" id="iPdf">⬇ Descargar PDF</button><button type="button" class="au-btn au-btn--sec" id="xExcel2">⬇ Resultados (Excel)</button></div>' +
       '<article class="inf" id="informe">' +
       '<header class="inf-portada">' + (sim ? '<p class="inf-sim">DATOS FICTICIOS — SIMULACIÓN — NO CORRESPONDE A UNA EMPRESA REAL</p>' : '') +
@@ -449,7 +449,7 @@ AUS.app = (function () {
       sec(14, 'Recomendaciones', '<ul class="inf-l">' + R.recomendaciones.map((r) => '<li><b>' + r.frente + ':</b> ' + esc(r.accion) + ' <em>(' + (r.tipo === 'auto' ? 'automática' : 'requiere acompañamiento profesional') + ')</em></li>').join('') + '</ul>') +
       sec(15, 'Plan de acción', tablaPlan(R.recomendaciones)) +
       sec(16, 'Limitaciones', '<ul class="inf-l">' + limitaciones().map((x) => '<li>' + x + '</li>').join('') + '</ul>') +
-      sec(17, 'Próximos pasos con Ideas Control', '<p>Valide estos resultados con un consultor de Ideas Control: interpretación de hallazgos, priorización de acciones y seguimiento mensual. Conozca cómo TimeVision convierte las marcaciones en indicadores de ausentismo, cobertura y costo.</p><p class="no-print"><button type="button" class="au-btn au-btn--pri" data-cta="acompanado" data-origen="informe">Solicitar diagnóstico acompañado</button> <button type="button" class="au-btn au-btn--sec" data-cta="demo" data-origen="informe">Agendar demostración de TimeVision</button></p><p class="print-only">Contacto: info@ideascontrol.com · +57 321 318 4853 · www.ideascontrol.com</p>') +
+      sec(17, 'Próximos pasos con Ideas Control', '<p>Valida estos resultados con un consultor de Ideas Control: interpretación de hallazgos, priorización de acciones y seguimiento mensual. Conoce cómo TimeVision convierte las marcaciones en indicadores de ausentismo, cobertura y costo.</p><p class="no-print"><button type="button" class="au-btn au-btn--pri" data-cta="acompanado" data-origen="informe">Solicitar diagnóstico acompañado</button> <button type="button" class="au-btn au-btn--sec" data-cta="demo" data-origen="informe">Agendar demostración de TimeVision</button></p><p class="print-only">Contacto: info@ideascontrol.com · +57 321 318 4853 · www.ideascontrol.com</p>') +
       '<footer class="inf-pie">Ideas Control Equipos y Soluciones S.A.S. · Calculadora de Impacto del Ausentismo · Modelo Excel Auditado · Estimaciones con datos agregados; no es una auditoría financiera, legal ni médica.</footer></article>';
   }
   function limitaciones() {
@@ -477,7 +477,7 @@ AUS.app = (function () {
 
   /* ---------- 12 · Exportación a Excel ---------- */
   function exportarExcel() {
-    if (!window.XLSX) { aviso('No se pudo cargar el módulo de Excel. Revise su conexión.'); return; }
+    if (!window.XLSX) { aviso('No se pudo cargar el módulo de Excel. Revisa tu conexión.'); return; }
     const t = R.total, wb = XLSX.utils.book_new(), sim = S.datos.fuente === 'SIMULACION';
     const hoja = (n, filas) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(filas), n);
     hoja('RESUMEN', [['Calculadora de Impacto del Ausentismo · Ideas Control'], [sim ? 'DATOS FICTICIOS — SIMULACIÓN — NO CORRESPONDE A UNA EMPRESA REAL' : 'Modalidad: ' + S.modalidad], ['Generado', new Date().toISOString().slice(0, 10)], [],
@@ -497,9 +497,9 @@ AUS.app = (function () {
     const f = S.datos.fuente;
     const b = (cta, txt, cls) => '<button type="button" class="au-btn ' + (cls || 'au-btn--sec') + '" data-cta="' + cta + '" data-origen="' + origen + '">' + txt + '</button>';
     let tit, txt, btns;
-    if (f === 'RAPIDO') { tit = '¿Quiere ver dónde se concentra el ausentismo?'; txt = 'El análisis completo agrega tendencia mensual, áreas, sedes, turnos, categorías, Pareto e informe ejecutivo.'; btns = '<button type="button" class="au-btn au-btn--pri" data-ir="completo">Iniciar análisis completo</button>' + b('acompanado', 'Solicitar diagnóstico acompañado') + b('demo', 'Agendar demostración de TimeVision'); }
-    else if (f === 'SIMULACION') { tit = 'Ahora con los datos de su empresa'; txt = 'Haga el diagnóstico rápido en 2 minutos o cargue su plantilla para el análisis completo.'; btns = '<button type="button" class="au-btn au-btn--pri" data-ir="rapido">Diagnóstico rápido</button><button type="button" class="au-btn au-btn--sec" data-ir="completo">Análisis completo</button>' + b('demo', 'Agendar demostración de TimeVision'); }
-    else { tit = 'Convierta el diagnóstico en un plan'; txt = 'Un consultor de Ideas Control valida los hallazgos, prioriza acciones y le acompaña en el seguimiento.'; btns = b('acompanado', 'Solicitar diagnóstico acompañado', 'au-btn--pri') + b('asesoria', 'Solicitar asesoría') + b('demo', 'Agendar demostración de TimeVision'); }
+    if (f === 'RAPIDO') { tit = '¿Quieres ver dónde se concentra el ausentismo?'; txt = 'El análisis completo agrega tendencia mensual, áreas, sedes, turnos, categorías, Pareto e informe ejecutivo.'; btns = '<button type="button" class="au-btn au-btn--pri" data-ir="completo">Iniciar análisis completo</button>' + b('acompanado', 'Solicitar diagnóstico acompañado') + b('demo', 'Agendar demostración de TimeVision'); }
+    else if (f === 'SIMULACION') { tit = 'Ahora con los datos de tu empresa'; txt = 'Haz el diagnóstico rápido en 2 minutos o carga tu plantilla para el análisis completo.'; btns = '<button type="button" class="au-btn au-btn--pri" data-ir="rapido">Diagnóstico rápido</button><button type="button" class="au-btn au-btn--sec" data-ir="completo">Análisis completo</button>' + b('demo', 'Agendar demostración de TimeVision'); }
+    else { tit = 'Convierte el diagnóstico en un plan'; txt = 'Un consultor de Ideas Control valida los hallazgos, prioriza acciones y te acompaña en el seguimiento.'; btns = b('acompanado', 'Solicitar diagnóstico acompañado', 'au-btn--pri') + b('asesoria', 'Solicitar asesoría') + b('demo', 'Agendar demostración de TimeVision'); }
     return '<section class="au-cta"><div><h3>' + tit + '</h3><p>' + txt + '</p></div><div class="au-cta__b">' + btns + '</div></section>';
   }
 
@@ -514,7 +514,7 @@ AUS.app = (function () {
     m.querySelector('[data-si]').focus();
   }
   function finalizar() {
-    confirmar('Finalizar y limpiar sesión', 'Se borrarán de esta ventana los datos ingresados o cargados y los resultados. Los datos de contacto que haya enviado a Ideas Control no se ven afectados. ¿Desea continuar?', 'Finalizar y limpiar', () => {
+    confirmar('Finalizar y limpiar sesión', 'Se borrarán de esta ventana los datos ingresados o cargados y los resultados. Los datos de contacto que hayas enviado a Ideas Control no se ven afectados. ¿Deseas continuar?', 'Finalizar y limpiar', () => {
       limpiarGraficas(); R = null; nuevaSesion();
       const fi = document.getElementById('cFile'); if (fi) fi.value = '';
       ir('inicio'); aviso('Sesión finalizada: se eliminaron los datos y resultados de esta sesión.');
@@ -557,8 +557,8 @@ AUS.app = (function () {
       ev.preventDefault();
       const { e, w } = validarRapido(R0.paso), al = document.getElementById('rAlert');
       Object.keys(e).forEach((k) => { const p = document.getElementById('e_' + k); if (p) p.textContent = e[k]; });
-      if (Object.keys(e).length) { al.textContent = 'Revise los datos marcados.'; al.hidden = false; const first = f.querySelector('#r_' + Object.keys(e)[0]); if (first) first.focus(); return; }
-      if (w.length && !R0.avisado) { R0.avisado = true; al.className = 'au-alerta warn'; al.textContent = w.join(' ') + ' Si es correcto, pulse de nuevo para continuar.'; al.hidden = false; return; }
+      if (Object.keys(e).length) { al.textContent = 'Revisa los datos marcados.'; al.hidden = false; const first = f.querySelector('#r_' + Object.keys(e)[0]); if (first) first.focus(); return; }
+      if (w.length && !R0.avisado) { R0.avisado = true; al.className = 'au-alerta warn'; al.textContent = w.join(' ') + ' Si es correcto, pulsa de nuevo para continuar.'; al.hidden = false; return; }
       R0.avisado = false;
       if (R0.paso < 3) { R0.paso++; render(); return; }
       procesar(() => {
@@ -580,7 +580,7 @@ AUS.app = (function () {
     if (atras) atras.onclick = () => { P.paso--; render(); };
     if (seguir) seguir.onclick = () => {
       if (P.paso === 1 && C.REGISTRO_ANALISIS_COMPLETO && !P.registrado) {
-        AUS.lead.abrir({ cta: 'completo', origen: 'análisis completo', modalidad: MODOS.CLIENTE, texto: 'Regístrese para descargar la plantilla y procesar su análisis completo.', mensajeExito: 'acompañarte en el análisis y compartirte información sobre nuestra solución.', alExito: () => { P.paso = 2; render(); } });
+        AUS.lead.abrir({ cta: 'completo', origen: 'análisis completo', modalidad: MODOS.CLIENTE, texto: 'Regístrate para descargar la plantilla y procesar tu análisis completo.', mensajeExito: 'acompañarte en el análisis y compartirte información sobre nuestra solución.', alExito: () => { P.paso = 2; render(); } });
         return;
       }
       P.paso++; render();

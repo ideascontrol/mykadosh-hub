@@ -55,11 +55,11 @@ AUS.lead = (function () {
     modal.className = 'au-modal'; modal.setAttribute('role', 'dialog'); modal.setAttribute('aria-modal', 'true'); modal.setAttribute('aria-labelledby', 'auLeadT');
     modal.innerHTML = '<div class="au-modal__caja au-lead"><button type="button" class="au-modal__x" aria-label="Cerrar">×</button>' +
       '<p class="au-kicker">' + esc(cta.interes) + '</p><h2 id="auLeadT">' + esc(cta.titulo) + '</h2>' +
-      '<p class="au-muted">' + esc(o.texto || 'Déjenos sus datos. El equipo de Ideas Control se comunicará con usted para conocer sus necesidades.') + ' Sus resultados siguen abiertos detrás de esta ventana.</p>' +
+      '<p class="au-muted">' + esc(o.texto || 'Déjanos tus datos. El equipo de Ideas Control se comunicará contigo para conocer tus necesidades.') + ' Tus resultados siguen abiertos detrás de esta ventana.</p>' +
       '<form novalidate id="auLeadF"><div id="auLeadC"></div>' +
       '<div class="au-alerta err" id="auLeadE" role="alert" hidden></div>' +
       '<button type="submit" class="au-btn au-btn--pri au-btn--lg au-btn--block" id="auLeadB"><span class="au-spin" aria-hidden="true"></span><span class="t">' + esc(cta.boton) + '</span></button>' +
-      '<p class="au-nota">Solo usamos sus datos de contacto. Los datos de ausentismo que analizó no se envían con este formulario.</p></form>' +
+      '<p class="au-nota">Solo usamos tus datos de contacto. Los datos de ausentismo que analizaste no se envían con este formulario.</p></form>' +
       '<div class="au-hecho" id="auLeadOk" hidden tabindex="-1"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 25l7 7 13-15" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
       '<h3>¡Gracias por tu interés!</h3><p>Hemos recibido tus datos. El equipo de Ideas Control se comunicará contigo para ' + esc(o.mensajeExito || 'conocer tus necesidades y compartirte información sobre nuestra solución.') + '</p>' +
       '<button type="button" class="au-btn au-btn--pri" id="auLeadSeguir">' + esc(o.alExito ? 'Continuar' : 'Volver a mis resultados') + '</button></div></div>';
@@ -79,7 +79,7 @@ AUS.lead = (function () {
       if (estado.enviando || estado.hecho) return;
       const alerta = modal.querySelector('#auLeadE'); alerta.hidden = true;
       const d = form.validar();
-      if (!d) { alerta.textContent = 'Revise los campos marcados para continuar.'; alerta.hidden = false; return; }
+      if (!d) { alerta.textContent = 'Revisa los campos marcados para continuar.'; alerta.hidden = false; return; }
       const ctx = contexto(o), fecha = aceptadoEn || new Date().toISOString();
       cargando(true);
       const ctrl = 'AbortController' in window ? new AbortController() : null;
@@ -103,11 +103,11 @@ AUS.lead = (function () {
         const ok = modal.querySelector('#auLeadOk'); ok.hidden = false; ok.focus();
       }).catch((e) => {
         clearTimeout(t); cargando(false);
-        const m = e && e.name === 'AbortError' ? 'El servidor tardó demasiado en responder. Sus datos siguen aquí: inténtelo de nuevo.'
-          : /empresarial/i.test(e && e.message) ? 'Use un correo de su empresa; no aceptamos correos personales.'
+        const m = e && e.name === 'AbortError' ? 'El servidor tardó demasiado en responder. Tus datos siguen aquí: inténtalo de nuevo.'
+          : /empresarial/i.test(e && e.message) ? 'Usa un correo de tu empresa; no aceptamos correos personales.'
           : /antispam/i.test(e && e.message) ? 'No pudimos procesar el envío.'
-          : /demasiad|límite|limite/i.test(e && e.message) ? 'Recibimos demasiadas solicitudes con este correo. Espere unos minutos e inténtelo de nuevo.'
-          : 'No pudimos guardar su solicitud en este momento. Sus datos siguen aquí: inténtelo de nuevo en unos minutos.';
+          : /demasiad|límite|limite/i.test(e && e.message) ? 'Recibimos demasiadas solicitudes con este correo. Espera unos minutos e inténtalo de nuevo.'
+          : 'No pudimos guardar tu solicitud en este momento. Tus datos siguen aquí: inténtalo de nuevo en unos minutos.';
         alerta.textContent = m; alerta.hidden = false;
       });
     });
