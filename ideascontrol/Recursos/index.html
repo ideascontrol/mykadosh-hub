@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/ideascontrol/assets/contacto.css?v=1.0.0">
-<link rel="stylesheet" href="/ideascontrol/assets/ic-centro.css?v=1.0.2">
+<link rel="stylesheet" href="/ideascontrol/assets/ic-centro.css?v=1.0.3">
 </head>
 <body>
 <header class="barra"><div class="barra__in"><a href="/ideascontrol/Herramientas/"><img src="/ideascontrol/assets/ideascontrol.webp" alt="Ideas Control Equipos y Soluciones S.A.S."></a>
@@ -22,9 +22,8 @@
 
 <section class="hero"><div class="hero__in">
   <p class="kicker">Centro de conocimiento</p>
-  <h1>Artículos sobre tiempo <span>y asistencia</span></h1>
-  <p class="lema">Del dato a la decisión. Ideas prácticas para controlar la asistencia, las horas extra y la nómina con información a tiempo. Cada artículo trae una herramienta gratuita para aplicarlo en tu empresa.</p>
-  <div class="datos" id="datos"></div>
+  <h1>Ideas que inspiran. <span>Conocimiento que impulsa.</span></h1>
+  <p class="lema">Explora perspectivas, buenas prácticas y experiencias que te ayudarán a comprender los desafíos de tu empresa, descubrir oportunidades y encontrar nuevas formas de generar valor.</p>
 </div></section>
 
 <main class="caja"><div class="panel">
@@ -48,7 +47,6 @@
   var esc = function (s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var norm = function (s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
   var temas = A.map(function (a) { return a.tema; }).filter(function (t, i, x) { return x.indexOf(t) === i; });
-  document.getElementById('datos').innerHTML = '<div><b>' + A.length + '</b><small>artículos</small></div><div><b>' + temas.length + '</b><small>temas</small></div><div><b>Gratis</b><small>con herramienta incluida</small></div>';
   var chips = document.getElementById('chips');
   chips.innerHTML = ['Todos'].concat(temas).map(function (t, i) { return '<button type="button" data-t="' + (i ? esc(t) : '') + '"' + (i ? '' : ' class="on"') + '>' + esc(t) + '</button>'; }).join('');
   chips.querySelectorAll('button').forEach(function (b) { b.onclick = function () { tema = b.dataset.t; chips.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); pintar(); }; });

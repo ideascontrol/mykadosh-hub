@@ -24,7 +24,7 @@ a { color: var(--azul); }
 .hero::after { content: ''; position: absolute; right: -80px; bottom: -120px; width: 380px; height: 380px; border-radius: 50%; border: 60px solid rgba(255, 255, 255, .05); }
 .hero__in { max-width: 1120px; margin: 0 auto; position: relative; z-index: 1; }
 .kicker { margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8FE0D8; }
-.hero h1 { margin: 0 0 12px; font-size: 42px; line-height: 1.1; font-weight: 800; letter-spacing: -.5px; max-width: 900px; }
+.hero h1 { margin: 0 0 12px; font-size: 42px; line-height: 1.1; font-weight: 800; letter-spacing: -.5px; max-width: 1072px; }
 .hero h1 span { color: var(--oro); }
 .hero p.lema { margin: 0 0 6px; font-size: 18px; color: #D6E6F3; max-width: 620px; line-height: 1.5; }
 .buscar { display: flex; align-items: center; gap: 10px; max-width: 620px; background: #fff; border-radius: 999px; padding: 6px 6px 6px 20px; box-shadow: 0 12px 30px rgba(0, 0, 0, .18); }
