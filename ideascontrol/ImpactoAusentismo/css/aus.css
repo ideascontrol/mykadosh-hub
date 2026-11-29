@@ -172,7 +172,7 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .86em; 
 .au-simvars { background: #fff; border: 1px solid var(--oro); border-radius: var(--r); padding: 16px 20px; margin-bottom: 14px; }
 .au-simvars h3 { margin: 0; }
 .au-simvars p { margin: 2px 0 10px; }
-.au-simvars__g { display: grid; grid-template-columns: 1fr 1fr auto; gap: 18px; align-items: start; }
+.au-simvars__g { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 18px; align-items: start; }
 .au-simvars label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 14px; }
 .au-simvars output { color: var(--pri); font-weight: 800; }
 .au-simvars small { font-weight: 400; color: var(--suave); font-size: 12px; }

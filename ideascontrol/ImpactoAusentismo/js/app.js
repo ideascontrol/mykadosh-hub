@@ -20,7 +20,7 @@ AUS.app = (function () {
     S = { id: uid(), modalidad: null, datos: null, filtro: {}, pcts: M.PARAMETROS.escenarios.slice(), tab: 'resumen',
       rapido: { paso: 1, v: { periodo: mesAnterior(), meses: 1, diasMes: 22, horas: M.PARAMETROS.jornada, pago: 100 } },
       completo: { paso: 1, registrado: false, validacion: null, archivos: null },
-      sim: { intensidad: 1, salario: 1 }, empresaInforme: '', leads: [] };
+      sim: { intensidad: 1, salario: 1, pago: 1 }, empresaInforme: '', leads: [] };
   }
   function uid() { return window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'S' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
   function mesAnterior() { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
@@ -321,6 +321,7 @@ AUS.app = (function () {
     return '<section class="au-simvars"><h3>Variables de la simulación</h3><p class="au-muted">Cambia las variables y observa cómo responden los resultados. Se aplican sobre los datos ficticios antes del motor de cálculo.</p><div class="au-simvars__g">' +
       '<label>Intensidad del ausentismo <output id="oInt">' + Math.round(S.sim.intensidad * 100) + ' %</output><input type="range" id="sInt" min="0" max="200" step="10" value="' + Math.round(S.sim.intensidad * 100) + '"><small>Multiplica casos, días, afectados, horas extra y costos de ausencia. 100 % = simulación original; 0 % = sin ausencias.</small></label>' +
       '<label>Ajuste salarial <output id="oSal">' + (S.sim.salario >= 1 ? '+' : '') + Math.round((S.sim.salario - 1) * 100) + ' %</output><input type="range" id="sSal" min="-20" max="20" step="5" value="' + Math.round((S.sim.salario - 1) * 100) + '"><small>Cambia el salario promedio de todos los segmentos.</small></label>' +
+      '<label>Ausentismo pago <output id="oPag">' + Math.round(S.sim.pago * 100) + ' %</output><input type="range" id="sPag" min="0" max="100" step="1" value="' + Math.round(S.sim.pago * 100) + '"><small>Parte de los días de ausencia que la empresa paga. Se aplica al costo salarial estimado.</small></label>' +
       '<button type="button" class="au-link" id="sReset">Restablecer</button></div></section>';
   }
   function filtros() {
@@ -533,7 +534,7 @@ AUS.app = (function () {
     ];
     if (d.fuente === 'SIMULACION') l.unshift('Datos ficticios de simulación: no corresponden a una empresa real ni son benchmark de mercado.');
     if (d.fuente === 'RAPIDO') l.unshift('Diagnóstico rápido: sin detalle mensual, por área, sede, turno ni categoría; los análisis segmentados no aplican.');
-    l.push('El costo salarial considera un ' + pagoPct() + ' % de ausentismo pago' + (d.fuente === 'SIMULACION' ? ' (valor de la simulación).' : ', según lo informado.'));
+    l.push('El costo salarial considera un ' + pagoPct() + ' % de ausentismo pago' + (d.fuente === 'SIMULACION' ? ' (variable de la simulación).' : ', según lo informado.'));
     if (d.meta && d.meta.salarioSupuesto) l.push('Se usó el salario de referencia del modelo ($' + nf(0).format(M.PARAMETROS.salarioDefecto) + ') porque no se informó salario.');
     if (!R.total.heCosto && !R.total.reemplazos && R.total.dias) l.push('No se informaron costos de cobertura: el impacto puede estar subestimado.');
     return l;
@@ -603,7 +604,7 @@ AUS.app = (function () {
       const d = b.dataset.ir;
       if (d === 'rapido') { S.modalidad = MODOS.RAPIDO; if (!S.datos || S.datos.fuente !== 'RAPIDO') S.rapido.paso = 1; }
       if (d === 'completo') { S.modalidad = MODOS.CLIENTE; S.completo.paso = S.completo.registrado || !C.REGISTRO_ANALISIS_COMPLETO ? Math.max(S.completo.paso, 1) : 1; }
-      if (d === 'simulador') S.sim = { intensidad: 1, salario: 1 };
+      if (d === 'simulador') S.sim = { intensidad: 1, salario: 1, pago: 1 };
       ir(d);
     }; });
     raiz.querySelectorAll('[data-cta]').forEach((b) => { b.onclick = () => AUS.lead.abrir({ cta: b.dataset.cta, origen: b.dataset.origen, modalidad: S.modalidad || 'Presentación' }); });
@@ -718,7 +719,10 @@ AUS.app = (function () {
       si.onchange = () => { S.sim.intensidad = +si.value / 100; resim(); };
       ss.oninput = () => { document.getElementById('oSal').textContent = (+ss.value >= 0 ? '+' : '') + ss.value + ' %'; };
       ss.onchange = () => { S.sim.salario = 1 + +ss.value / 100; resim(); };
-      document.getElementById('sReset').onclick = () => { S.sim = { intensidad: 1, salario: 1 }; resim(); };
+      const sp = document.getElementById('sPag');
+      sp.oninput = () => { document.getElementById('oPag').textContent = sp.value + ' %'; };
+      sp.onchange = () => { S.sim.pago = +sp.value / 100; resim(); };
+      document.getElementById('sReset').onclick = () => { S.sim = { intensidad: 1, salario: 1, pago: 1 }; resim(); };
     }
     // Escenarios editables
     raiz.querySelectorAll('[data-esc]').forEach((inp) => { inp.onchange = () => {

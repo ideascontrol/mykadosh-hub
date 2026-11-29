@@ -46,7 +46,7 @@
   const divNull = (a, b) => (b ? a / b : null);          // «No calcular si … = 0»
 
   /* ---------- Normalización desde la simulación del Excel ---------- */
-  // ajustes: { intensidad (multiplica casos, días, afectados, HE y costos de ausencia), salario (factor) }
+  // ajustes: { intensidad (multiplica casos, días, afectados, HE y costos de ausencia), salario (factor), pago (% de ausentismo pago, 0 a 1) }
   function desdeSimulacion(S, ajustes) {
     const k = ajustes && ajustes.intensidad != null ? ajustes.intensidad : 1;
     const ks = ajustes && ajustes.salario != null ? ajustes.salario : 1;
@@ -55,7 +55,8 @@
     const aus = S.ausencias.map((r) => ({ periodo: r[0], area: S.areas[r[1]], sede: S.sedes[r[2]], turno: S.turnos[r[3]], categoria: S.categorias[r[4]],
       casos: k === 1 ? r[5] : Math.round(r[5] * k), dias: r2(r[6] * k), afectados: k === 1 ? r[7] : Math.round(r[7] * k),
       heHoras: r2(r[8] * k), heCosto: Math.round(r[9] * k), reemplazos: Math.round(r[10] * k), admHoras: r2(r[11] * k), admCosto: Math.round(r[12] * k) }));
-    return { fuente: 'SIMULACION', pob, aus, meta: { ajustes: { intensidad: k, salario: ks }, origenCostos: 'ficticio' } };
+    const pago = ajustes && ajustes.pago != null ? ajustes.pago : 1;   // % de ausentismo pago (0 a 1)
+    return { fuente: 'SIMULACION', pob, aus, meta: { ajustes: { intensidad: k, salario: ks, pago }, pagoAus: pago, origenCostos: 'ficticio' } };
   }
 
   /* ---------- Normalización desde el diagnóstico rápido ---------- */

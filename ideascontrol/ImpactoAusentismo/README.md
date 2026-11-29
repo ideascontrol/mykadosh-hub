@@ -71,7 +71,7 @@ disponibles × días de ausencia · impacto = salarial + horas extra + reemplazo
    el **semáforo queda pendiente** hasta que se formalicen sus reglas (Especificación §10).
 8. **% de ausentismo pago** (extensión solicitada por Ideas Control, no está en el Excel): se captura en el diagnóstico rápido y en
    la configuración del análisis completo (entero de 0 a 100, por defecto 100 %). Multiplica el costo salarial estimado; con 100 %
-   el resultado es idéntico al Excel. La simulación usa 100 %.
+   el resultado es idéntico al Excel. En el simulador es una variable más (0 % a 100 %, parte en 100 %).
 9. **Presentación:** cantidades sin decimales y porcentajes con 2 decimales. Casos = episodios de ausencia (entero > 0 en el
    diagnóstico rápido); si los días son menores que los casos se muestra una alerta, no un bloqueo.
 10. **Sugerencia de costos en el diagnóstico rápido:** valor hora = salario ÷ (días laborales del mes × horas de jornada);
