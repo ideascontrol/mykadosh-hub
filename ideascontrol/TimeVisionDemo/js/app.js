@@ -37,9 +37,10 @@
   const mesTxt = (k, largo) => { const [y, m] = k.split('-').map(Number); return (largo ? ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'][m - 1] : MESES[m - 1]) + (largo ? ' ' + y : ''); };
   const diaTxt = (iso) => { const [, m, d] = iso.split('-').map(Number); return d + ' ' + MESES[m - 1]; };
   const safe = (a, b) => (b ? a / b : 0);
-  /* Cumplimiento esperado de horas: el plan ya descuenta ausentismo, tardanzas y salidas tempranas */
-  const esperado = () => 1 - D.reductores.filter((r) => r.categoria === 'Disponibilidad').reduce((s, r) => s + r.pctPlan, 0);
-  const estado = (v) => (v >= esperado() - 0.01 ? 'ok' : v >= esperado() - 0.03 ? 'warn' : 'bad');
+  /* Horas plan = horas disponibles (contratadas menos reductores planeados). Horas reales = horas disponibles reales.
+     Cumplimiento = horas reales ÷ horas plan; meta: 95 % o más (por debajo, en rojo). */
+  const META = 0.95;
+  const estado = (v) => (v >= META ? 'ok' : 'bad');
   /* Demanda de horas productivas del periodo filtrado: horas requeridas al mes, proporcional a días y personas */
   function demanda(filas) {
     const P = D.meta.params, c = P.capacidad, dias = new Set(filas.map((r) => r[T.F.dia])).size, hc = new Set(filas.map((r) => r[T.F.emp])).size;
@@ -131,7 +132,7 @@
   const delta = (v, txt, buenoSiSube) => { const bien = buenoSiSube ? v >= 0 : v <= 0; return '<em class="' + (bien ? 'up' : 'dn') + '">' + (v >= 0 ? '▲ ' : '▼ ') + txt + '</em>'; };
   const card = (id, titulo, sub, clase) => '<section class="tv-card ' + (clase || '') + '"><header><h3>' + esc(titulo) + '</h3>' + (sub ? '<span>' + sub + '</span>' : '') + '</header><div class="tv-g" id="' + id + '"></div></section>';
   const tabla = (titulo, sub, cab, filas, clase) => '<section class="tv-card ' + (clase || '') + '"><header><h3>' + esc(titulo) + '</h3>' + (sub ? '<span>' + sub + '</span>' : '') + '</header><div class="tv-tabla"><table><thead><tr>' + cab.map((h, i) => '<th' + (i ? ' class="n"' : '') + '>' + h + '</th>').join('') + '</tr></thead><tbody>' + filas + '</tbody></table></div></section>';
-  const chipCump = (v) => { const e = estado(v); return '<span class="tv-chip ' + e + '">' + ({ ok: '● ', warn: '◐ ', bad: '○ ' })[e] + pct(v) + '</span>'; };
+  const chipCump = (v) => { const e = estado(v); return '<span class="tv-chip ' + e + '">' + (e === 'ok' ? '● ' : '○ ') + pct(v) + '</span>'; };
   const varTd = (v, txt) => '<td class="n ' + (v < 0 ? 'neg' : 'pos') + '">' + txt + '</td>';
   function hallazgos(l) { return '<section class="tv-card tv-hall"><header><h3>💡 Hallazgos clave</h3><span>Se recalculan con cada filtro</span></header><ul>' + l.map((x) => '<li>' + x + '</li>').join('') + '</ul></section>'; }
 
@@ -146,22 +147,22 @@
   // 1 · RESUMEN EJECUTIVO
   // =====================================================================
   function resumen(v, filas) {
-    const t = T.total(filas), cump = safe(t.hReal, t.hPlan), asis = 1 - safe(t.aus, t.jornadas);
+    const t = T.total(filas), cump = safe(t.pReal, t.pPlan), asis = 1 - safe(t.aus, t.jornadas);
     const prodP = safe(t.pPlan, t.hPlan), prodR = safe(t.pReal, t.hPlan), hc = new Set(filas.map((r) => r[T.F.emp])).size;
     const meses = f.mesHasta - f.mesDesde + 1, semanas = new Set(filas.map((r) => D.semDe[r[T.F.dia]])).size;
     v.innerHTML += '<div class="tv-kpis k8">' +
       kpi('Colaboradores', num(hc), meses + ' mes' + (meses > 1 ? 'es' : '') + ' · ' + semanas + ' semanas') +
-      kpi('Horas plan', num(t.hPlan), num(safe(t.hPlan, hc * semanas), 1) + ' h/semana por persona') +
-      kpi('Horas reales', num(t.hReal), delta(t.hReal - t.hPlan, signo(t.hReal - t.hPlan) + ' h', true), t.hReal >= t.hPlan ? 'ok' : 'bad') +
-      kpi('Cumplimiento', pct(cump), 'esperado ' + pct(esperado()) + ' · ' + delta(cump - esperado(), pp(cump - esperado()), true), estado(cump), 'Horas reales ÷ horas plan. El plan ya prevé ausentismo, tardanzas y salidas tempranas.') +
+      kpi('Horas plan', num(t.pPlan), 'disponibles, después de reductores · ' + num(t.hPlan) + ' h contratadas', '', 'Horas contratadas menos los reductores planeados (ausentismo, capacitación, tardanza, salidas temprano, coaching y break)') +
+      kpi('Horas reales', num(t.pReal), delta(t.pReal - t.pPlan, signo(t.pReal - t.pPlan) + ' h', true), t.pReal >= t.pPlan ? 'ok' : 'bad', 'Horas disponibles reales: horas trabajadas (con horas extra) menos los reductores reales') +
+      kpi('Cumplimiento', pct(cump), 'meta ≥ ' + pct(META, 0) + ' · horas reales ÷ horas plan', estado(cump), 'Horas reales ÷ horas plan. Por debajo de ' + pct(META, 0) + ' se marca en rojo.') +
       kpi('Asistencia', pct(asis), num(t.aus) + ' ausencias de ' + num(t.jornadas) + ' jornadas', asis >= 0.96 ? 'ok' : 'warn') +
       kpi('Horas extra', num(t.he, 1), 'pagables, con recargo ' + pct(D.meta.params.recargoHE, 0)) +
       kpi('Productividad esperada', pct(prodP), 'horas productivas ÷ horas contratadas', '', 'Igual a la calculadora de capacidad: horas disponibles ÷ capacidad') +
       kpi('Productividad real', pct(prodR), delta(prodR - prodP, pp(prodR - prodP) + ' vs plan', true), prodR >= prodP ? 'ok' : 'bad', 'Horas productivas reales ÷ horas contratadas (plan). Misma base que la productividad esperada.') +
       '</div><div class="tv-grid g-res">' +
-      card('gMes', 'Plan vs Real · horas por mes', 'Barras: horas plan y reales · etiqueta: cumplimiento', 'span2') +
+      card('gMes', 'Plan vs Real · horas por mes', 'Horas plan (disponibles) y reales · etiqueta: cumplimiento · rojo &lt; ' + pct(META, 0), 'span2') +
       card('gGauge', 'Cobertura de la demanda', 'Horas productivas reales ÷ horas requeridas') +
-      card('gArea', 'Cumplimiento por área', 'Clic en una barra para filtrar el área') +
+      card('gArea', 'Cumplimiento por área', 'Verde ≥ ' + pct(META, 0) + ' · rojo por debajo · clic para filtrar') +
       card('gProd', 'Productividad por mes', 'Horas productivas ÷ horas contratadas') +
       '<div id="hall"></div></div>';
     // Plan vs Real por mes
@@ -169,8 +170,8 @@
     grafica(document.getElementById('gMes'), {
       grid: { left: 8, right: 8, top: 36, bottom: 4, containLabel: true }, legend: leyenda(), tooltip: tipEje((x) => num(x) + ' h'),
       xAxis: ejeX(mx), yAxis: ejeY((x) => num(x)),
-      series: [barra('Horas plan', ks.map((k) => Math.round(pm.get(k).hPlan)), C.plan),
-        barra('Horas reales', ks.map((k) => Math.round(pm.get(k).hReal)), C.real, { label: { show: true, position: 'top', color: C.muted, fontSize: 11, formatter: (p) => pct(safe(pm.get(ks[p.dataIndex]).hReal, pm.get(ks[p.dataIndex]).hPlan)) } })]
+      series: [barra('Horas plan', ks.map((k) => Math.round(pm.get(k).pPlan)), C.plan),
+        barra('Horas reales', ks.map((k) => { const g = pm.get(k); return { value: Math.round(g.pReal), itemStyle: { color: estado(safe(g.pReal, g.pPlan)) === 'ok' ? C.real : C.bad } }; }), C.real, { label: { show: true, position: 'top', fontSize: 11, fontWeight: 600, formatter: (p) => pct(safe(pm.get(ks[p.dataIndex]).pReal, pm.get(ks[p.dataIndex]).pPlan)), color: C.muted } })]
     });
     // Gauge: cobertura de la demanda (horas requeridas de la calculadora de capacidad)
     const dem = demanda(filas), cob = safe(t.pReal, dem), estCob = cob >= 1 ? 'ok' : cob >= 0.97 ? 'warn' : 'bad';
@@ -186,14 +187,14 @@
       graphic: [{ type: 'text', left: 'center', bottom: 18, style: { text: '● ≥ 100 % cubre la demanda   ◐ 97–100 %   ○ < 97 % no alcanza', fill: C.suave, fontSize: 11 } }]
     });
     // Cumplimiento por área
-    const pa = T.porArea(filas), areas = D.areas.filter((a) => pa.has(a.id)).map((a) => ({ a, c: safe(pa.get(a.id).hReal, pa.get(a.id).hPlan) })).sort((x, y) => x.c - y.c);
-    const ixA = (id) => D.areas.findIndex((a) => a.id === id);
-    grafica(document.getElementById('gArea'), {
-      grid: { left: 4, right: 56, top: 6, bottom: 4, containLabel: true }, tooltip: { trigger: 'item', formatter: (p) => '<b>' + esc(areas[p.dataIndex].a.nombre) + '</b><br>Cumplimiento ' + pct(areas[p.dataIndex].c) + '<br>Plan ' + num(pa.get(areas[p.dataIndex].a.id).hPlan) + ' h · Real ' + num(pa.get(areas[p.dataIndex].a.id).hReal) + ' h' },
-      xAxis: { type: 'value', min: (x) => Math.max(0, Math.floor(x.min * 100 - 4) / 100 * 100) / 100, max: 1, show: false },
+    const pa = T.porArea(filas), areas = D.areas.filter((a) => pa.has(a.id)).map((a) => ({ a, c: safe(pa.get(a.id).pReal, pa.get(a.id).pPlan) })).sort((x, y) => x.c - y.c);
+        grafica(document.getElementById('gArea'), {
+      grid: { left: 4, right: 56, top: 6, bottom: 4, containLabel: true }, tooltip: { trigger: 'item', formatter: (p) => '<b>' + esc(areas[p.dataIndex].a.nombre) + '</b><br>Cumplimiento ' + pct(areas[p.dataIndex].c) + '<br>Plan ' + num(pa.get(areas[p.dataIndex].a.id).pPlan) + ' h · Real ' + num(pa.get(areas[p.dataIndex].a.id).pReal) + ' h' },
+      xAxis: { type: 'value', min: (x) => Math.min(0.9, Math.floor(x.min * 100 - 3) / 100), max: (x) => Math.max(1.02, Math.ceil(x.max * 100 + 1) / 100), show: false },
       yAxis: { type: 'category', data: areas.map((x) => x.a.nombre), axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: C.ink, fontSize: 12 } },
-      series: [{ type: 'bar', barMaxWidth: 18, data: areas.map((x) => ({ value: x.c, itemStyle: { color: C.cat[ixA(x.a.id) % 5], borderRadius: [0, 4, 4, 0], opacity: !f.area || f.area === x.a.id ? 1 : 0.35 } })),
-        label: { show: true, position: 'right', color: C.ink, fontWeight: 600, fontSize: 12, formatter: (p) => pct(p.value) } }]
+      series: [{ type: 'bar', barMaxWidth: 18, data: areas.map((x) => ({ value: x.c, itemStyle: { color: estado(x.c) === 'ok' ? C.ok : C.bad, borderRadius: [0, 4, 4, 0], opacity: !f.area || f.area === x.a.id ? 1 : 0.35 } })),
+        label: { show: true, position: 'right', color: C.ink, fontWeight: 600, fontSize: 12, formatter: (p) => pct(p.value) },
+        markLine: { symbol: 'none', silent: true, data: [{ xAxis: META }], lineStyle: { color: C.muted, type: 'dashed', width: 1.5 }, label: { formatter: 'meta ' + pct(META, 0), color: C.muted, fontSize: 10, position: 'end' } } }]
     }, (p) => filtrarPor('area', areas[p.dataIndex].a.id));
     // Productividad por mes (dos líneas, un eje)
     grafica(document.getElementById('gProd'), {
@@ -211,11 +212,11 @@
     const mesCorto = ks.map((k) => [k, safe(pm.get(k).pReal, demanda(filas.filter((r) => D.mesDe[r[T.F.dia]] === k)))]).filter((x) => x[1] < 1);
     const l = [
       'Con <b>' + num(hc) + ' personas</b> se cubrió el <b>' + pct(cob) + '</b> de la demanda de horas productivas (' + num(t.pReal) + ' de ' + num(dem) + ' h)' + (mesCorto.length ? '; no alcanzó en <b>' + mesCorto.map((x) => mesTxt(D.meses[x[0]], true)).join(', ') + '</b>, ' + (mesCorto.length > 1 ? 'meses' : 'mes') + ' con menos días hábiles o más ausencias.' : '.'),
-      'Se ejecutó el <b>' + pct(cump) + '</b> de las horas contratadas (esperado ' + pct(esperado()) + '): <b>' + num(t.hPlan - t.hReal) + ' horas</b> se perdieron por ausencias, tardanzas y salidas tempranas.',
+      'El cumplimiento fue <b>' + pct(cump) + '</b> (meta ' + pct(META, 0) + '): <b>' + num(t.pReal) + ' horas reales</b> frente a ' + num(t.pPlan) + ' horas plan, ya descontados los reductores.',
       'La productividad real fue <b>' + pct(prodR) + '</b>, ' + (prodR >= prodP ? '<b>' + pp(prodR - prodP) + '</b> por encima' : '<b>' + pp(prodR - prodP) + '</b> por debajo') + ' de lo planeado (' + pct(prodP) + ').',
       areas.length > 1 ? 'El área con mayor desviación es <b>' + esc(peor.a.nombre) + '</b> (' + pct(peor.c) + ' de cumplimiento); la mejor, <b>' + esc(mejor.a.nombre) + '</b> (' + pct(mejor.c) + ').' : '',
       'Sin contar las pausas planeadas, el reductor que más horas consume es <b>' + esc(D.reductores[iMax].nombre.toLowerCase()) + '</b>: ' + num(t.red[iMax]) + ' h, el ' + pct(safe(t.red[iMax], redT), 0) + ' de esos reductores.',
-      'Se pagaron <b>' + num(t.he, 1) + ' horas extra</b> mientras se dejaron de trabajar ' + num(t.hPlan - t.hReal) + ' horas plan: TimeVision permite ver dónde se puede reprogramar en vez de pagar recargo.'
+      'Se pagaron <b>' + num(t.he, 1) + ' horas extra</b> mientras ausencias, tardanzas y salidas tempranas restaron ' + num(t.hPlan - t.hReal + t.he) + ' horas contratadas: TimeVision permite ver dónde se puede reprogramar en vez de pagar recargo.'
     ].filter(Boolean);
     document.getElementById('hall').outerHTML = hallazgos(l);
   }
@@ -226,15 +227,15 @@
   function plan(v, filas) {
     const t = T.total(filas);
     v.innerHTML += '<div class="tv-kpis k6">' +
-      kpi('Horas plan', num(t.hPlan), num(t.jornadas) + ' jornadas programadas') +
-      kpi('Horas reales', num(t.hReal), delta(t.hReal - t.hPlan, pct(safe(t.hReal - t.hPlan, t.hPlan)), true), t.hReal >= t.hPlan ? 'ok' : 'bad') +
-      kpi('Variación horas', signo(t.hReal - t.hPlan) + ' h', 'real − plan', t.hReal >= t.hPlan ? 'ok' : 'bad') +
-      kpi('Productivas plan', num(t.pPlan), pct(safe(t.pPlan, t.hPlan)) + ' de las horas plan') +
-      kpi('Productivas reales', num(t.pReal), delta(t.pReal - t.pPlan, signo(t.pReal - t.pPlan) + ' h', true), t.pReal >= t.pPlan ? 'ok' : 'bad') +
-      kpi('Cumplimiento productivo', pct(safe(t.pReal, t.pPlan)), 'productivas reales ÷ plan', safe(t.pReal, t.pPlan) >= 1 ? 'ok' : 'warn') +
+      kpi('Horas contratadas', num(t.hPlan), num(t.jornadas) + ' jornadas programadas') +
+      kpi('Horas plan', num(t.pPlan), pct(safe(t.pPlan, t.hPlan)) + ' de las contratadas, después de reductores') +
+      kpi('Horas reales', num(t.pReal), delta(t.pReal - t.pPlan, pct(safe(t.pReal - t.pPlan, t.pPlan)), true), t.pReal >= t.pPlan ? 'ok' : 'bad') +
+      kpi('Variación horas', signo(t.pReal - t.pPlan) + ' h', 'real − plan', t.pReal >= t.pPlan ? 'ok' : 'bad') +
+      kpi('Horas extra', num(t.he, 1), 'incluidas en las horas reales') +
+      kpi('Cumplimiento', pct(safe(t.pReal, t.pPlan)), 'meta ≥ ' + pct(META, 0) + ' · horas reales ÷ horas plan', estado(safe(t.pReal, t.pPlan))) +
       '</div><div class="tv-grid g-plan">' +
       card('gSem', 'Evolución semanal · horas plan vs reales', 'Semanas completas · arrastre el control inferior para acercar un rango', 'span2') +
-      card('gHeat', 'Cumplimiento por área y mes', 'Más oscuro = más cerca del plan · clic para filtrar el área') +
+      card('gHeat', 'Cumplimiento por área y mes', 'Rojo: por debajo de la meta (' + pct(META, 0) + ') · clic para filtrar el área') +
       card('gVar', 'Variación diaria de horas (real − plan)', 'Rojo: faltaron horas · verde: se superó el plan', 'span3') +
       '<div id="tTur"></div><div id="tAre"></div></div>';
     // Semanal
@@ -250,20 +251,20 @@
       xAxis: ejeX(sk.map((k) => 'Sem ' + diaTxt(k)), { boundaryGap: false }), yAxis: ejeY((x) => num(x), { min: (x) => Math.floor(x.min * 0.9 / 100) * 100 }),
       dataZoom: [{ type: 'slider', height: 18, bottom: 6, borderColor: 'transparent', backgroundColor: '#F3F6F9', fillerColor: 'rgba(37,125,224,.12)', handleSize: 14, showDetail: false }, { type: 'inside' }],
       series: [
-        { name: 'Horas plan', type: 'line', step: 'middle', data: sk.map((k) => Math.round(ps.get(k).hPlan)), symbol: 'none', lineStyle: { width: 2, color: C.plan, type: 'dashed' }, itemStyle: { color: C.plan } },
-        { name: 'Horas reales', type: 'line', smooth: 0.3, data: sk.map((k) => Math.round(ps.get(k).hReal)), symbolSize: 6, lineStyle: { width: 2.5, color: C.real }, itemStyle: { color: C.real, borderColor: '#fff', borderWidth: 1.5 },
+        { name: 'Horas plan', type: 'line', step: 'middle', data: sk.map((k) => Math.round(ps.get(k).pPlan)), symbol: 'none', lineStyle: { width: 2, color: C.plan, type: 'dashed' }, itemStyle: { color: C.plan } },
+        { name: 'Horas reales', type: 'line', smooth: 0.3, data: sk.map((k) => Math.round(ps.get(k).pReal)), symbolSize: 6, lineStyle: { width: 2.5, color: C.real }, itemStyle: { color: C.real, borderColor: '#fff', borderWidth: 1.5 },
           areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(37,125,224,.20)' }, { offset: 1, color: 'rgba(37,125,224,0)' }]) } }]
     });
     // Heatmap área × mes
     const pam = T.porAreaMes(filas), ar = D.areas.filter((a) => filas.some((r) => D.empleados[r[T.F.emp]].area === a.id));
     const mk = Array.from(new Set(filas.map((r) => D.mesDe[r[T.F.dia]]))).sort((a, b) => a - b), hd = [];
-    ar.forEach((a, y) => mk.forEach((m, x) => { const g = pam.get(a.id + '|' + m); if (g) hd.push([x, y, Math.round(safe(g.hReal, g.hPlan) * 1000) / 10]); }));
-    const vals = hd.map((x) => x[2]);
+    ar.forEach((a, y) => mk.forEach((m, x) => { const g = pam.get(a.id + '|' + m); if (g) hd.push([x, y, Math.round(safe(g.pReal, g.pPlan) * 1000) / 10]); }));
     grafica(document.getElementById('gHeat'), {
       grid: { left: 4, right: 8, top: 4, bottom: 40, containLabel: true },
       tooltip: { formatter: (p) => '<b>' + esc(ar[p.value[1]].nombre) + '</b> · ' + mesTxt(D.meses[mk[p.value[0]]], true) + '<br>Cumplimiento ' + nf(1).format(p.value[2]) + ' %' },
       xAxis: ejeX(mk.map((k) => mesTxt(D.meses[k])), { splitArea: { show: false } }), yAxis: { type: 'category', data: ar.map((a) => a.nombre), axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: C.ink, fontSize: 11 } },
-      visualMap: { min: Math.floor(Math.min.apply(null, vals)), max: Math.ceil(Math.max.apply(null, vals)), calculable: false, orient: 'horizontal', left: 'center', bottom: 0, itemHeight: 120, itemWidth: 10, text: ['más', 'menos'], textStyle: { color: C.suave, fontSize: 10 }, inRange: { color: ['#EAF2FC', '#9CC3F0', '#257de0', '#0B4A94'] } },
+      visualMap: { type: 'piecewise', orient: 'horizontal', left: 'center', bottom: 0, itemWidth: 12, itemHeight: 10, itemGap: 14, textStyle: { color: C.muted, fontSize: 10 },
+        pieces: [{ lt: META * 100, color: '#E8796E', label: '< ' + pct(META, 0) }, { gte: META * 100, lt: 100, color: '#A9DDBB', label: pct(META, 0) + ' – 100 %' }, { gte: 100, color: '#4FB37A', label: '≥ 100 %' }] },
       series: [{ type: 'heatmap', data: hd, itemStyle: { borderColor: '#fff', borderWidth: 2, borderRadius: 4 }, label: { show: true, fontSize: 10, color: C.ink, formatter: (p) => nf(1).format(p.value[2]) },
         emphasis: { itemStyle: { borderColor: C.navy, borderWidth: 2 } } }]
     }, (p) => filtrarPor('area', ar[p.value[1]].id));
@@ -273,13 +274,13 @@
       grid: { left: 8, right: 16, top: 12, bottom: 44, containLabel: true }, tooltip: Object.assign(tipEje((x) => signo(x, 1) + ' h'), {}),
       xAxis: ejeX(dk.map((k) => diaTxt(D.dias[k]))), yAxis: ejeY((x) => num(x)),
       dataZoom: [{ type: 'slider', height: 18, bottom: 6, borderColor: 'transparent', backgroundColor: '#F3F6F9', fillerColor: 'rgba(37,125,224,.12)', showDetail: false }, { type: 'inside' }],
-      series: [{ name: 'Variación', type: 'bar', barMaxWidth: 10, data: dk.map((k) => { const x = pd.get(k).hReal - pd.get(k).hPlan; return { value: Math.round(x * 10) / 10, itemStyle: { color: x < 0 ? C.bad : C.ok, borderRadius: x < 0 ? [0, 0, 3, 3] : [3, 3, 0, 0] } }; }) }]
+      series: [{ name: 'Variación', type: 'bar', barMaxWidth: 10, data: dk.map((k) => { const x = pd.get(k).pReal - pd.get(k).pPlan; return { value: Math.round(x * 10) / 10, itemStyle: { color: x < 0 ? C.bad : C.ok, borderRadius: x < 0 ? [0, 0, 3, 3] : [3, 3, 0, 0] } }; }) }]
     });
     // Tablas
-    const filaT = (nombre, g, extra) => '<tr' + (extra || '') + '><td><b>' + esc(nombre) + '</b></td><td class="n">' + num(g.hPlan) + '</td><td class="n">' + num(g.hReal) + '</td>' + varTd(g.hReal - g.hPlan, signo(g.hReal - g.hPlan)) + varTd(g.hReal - g.hPlan, pct(safe(g.hReal - g.hPlan, g.hPlan))) + '<td class="n">' + num(g.he, 1) + '</td><td class="n">' + chipCump(safe(g.hReal, g.hPlan)) + '</td></tr>';
+    const filaT = (nombre, g, extra) => '<tr' + (extra || '') + '><td><b>' + esc(nombre) + '</b></td><td class="n">' + num(g.pPlan) + '</td><td class="n">' + num(g.pReal) + '</td>' + varTd(g.pReal - g.pPlan, signo(g.pReal - g.pPlan)) + varTd(g.pReal - g.pPlan, pct(safe(g.pReal - g.pPlan, g.pPlan))) + '<td class="n">' + num(g.he, 1) + '</td><td class="n">' + chipCump(safe(g.pReal, g.pPlan)) + '</td></tr>';
     const cab = ['', 'Horas plan', 'Horas reales', 'Variación', 'Var. %', 'Horas extra', 'Cumplimiento'];
     const pt = T.porTurno(filas);
-    const filaTu = (nombre, sub, g, extra) => '<tr' + (extra || '') + '><td><b>' + esc(nombre) + '</b>' + (sub ? '<span class="sec" style="margin-left:0">' + esc(sub) + '</span>' : '') + '</td><td class="n">' + num(g.hPlan) + '</td><td class="n">' + num(g.hReal) + '</td>' + varTd(g.hReal - g.hPlan, signo(g.hReal - g.hPlan)) + '<td class="n">' + chipCump(safe(g.hReal, g.hPlan)) + '</td></tr>';
+    const filaTu = (nombre, sub, g, extra) => '<tr' + (extra || '') + '><td><b>' + esc(nombre) + '</b>' + (sub ? '<span class="sec" style="margin-left:0">' + esc(sub) + '</span>' : '') + '</td><td class="n">' + num(g.pPlan) + '</td><td class="n">' + num(g.pReal) + '</td>' + varTd(g.pReal - g.pPlan, signo(g.pReal - g.pPlan)) + '<td class="n">' + chipCump(safe(g.pReal, g.pPlan)) + '</td></tr>';
     document.getElementById('tTur').outerHTML = tabla('Por turno', 'Clic en una fila para filtrar', ['Turno', 'Plan', 'Real', 'Var.', 'Cumpl.'],
       D.turnos.filter((x) => pt.has(x.id)).map((x) => { const ns = D.supervisores.filter((sp) => sp.turno === x.id && sp.nivel !== 'Senior').length; return filaTu(x.nombre, x.inicio + '–' + x.fin + (ns ? ' · ' + ns + ' supervisor' + (ns === 1 ? '' : 'es') : ''), pt.get(x.id), ' data-k="turno" data-v="' + x.id + '"'); }).join('') + filaTu('Total', '', t, ' class="tot"'), 'compacta');
     const pa = T.porArea(filas);
@@ -299,10 +300,10 @@
       kpi('Tardanzas', num(t.tard), num(t.tardMin) + ' min · ' + num(t.minDed) + ' min descontables', 'warn', 'Descuento después de ' + D.meta.params.toleranciaMin + ' min de tolerancia') +
       kpi('Salidas tempranas', num(t.sal), num(t.salMin) + ' min en total', 'warn') +
       kpi('Horas extra', num(t.he, 1), 'después de ' + D.meta.params.umbralHE + ' min, en bloques de 30 min') +
-      kpi('Reductores', pct(safe(redT, t.hPlan)), num(redT) + ' h · plan ' + pct(D.reductores.reduce((s, r) => s + r.pctPlan, 0), 0), safe(redT, t.hPlan) <= D.reductores.reduce((s, r) => s + r.pctPlan, 0) ? 'ok' : 'bad', 'Horas de reductores reales ÷ horas plan') +
+      kpi('Reductores', pct(safe(redT, t.hPlan)), num(redT) + ' h · plan ' + pct(D.reductores.reduce((s, r) => s + r.pctPlan, 0), 0), safe(redT, t.hPlan) <= D.reductores.reduce((s, r) => s + r.pctPlan, 0) ? 'ok' : 'bad', 'Horas de reductores reales ÷ horas contratadas') +
       '</div><div class="tv-grid g-asis">' +
-      card('gDona', 'Reductores por tipo', 'Horas reales · % sobre horas plan') +
-      card('gEvo', 'Evolución de reductores', '% sobre horas plan, por mes', 'span2') +
+      card('gDona', 'Reductores por tipo', 'Horas reales · % sobre horas contratadas') +
+      card('gEvo', 'Evolución de reductores', '% sobre horas contratadas, por mes', 'span2') +
       card('gCal', 'Calendario de ausencias', 'Ausencias por día · más oscuro = más ausencias', 'span2') +
       card('gTop', 'Top 10 colaboradores con más novedades', 'Horas de reductores · clic para ver al colaborador') +
       card('gRedA', 'Reductores por área', 'Horas reales, por tipo de reductor', 'span3') +
@@ -310,7 +311,7 @@
     const nombres = D.reductores.map((r) => r.nombre);
     // Dona
     grafica(document.getElementById('gDona'), {
-      tooltip: { trigger: 'item', formatter: (p) => '<b>' + esc(p.name) + '</b><br>' + num(p.value) + ' h · ' + pct(safe(p.value, t.hPlan)) + ' de las horas plan<br>Plan: ' + pct(D.reductores[p.dataIndex].pctPlan) },
+      tooltip: { trigger: 'item', formatter: (p) => '<b>' + esc(p.name) + '</b><br>' + num(p.value) + ' h · ' + pct(safe(p.value, t.hPlan)) + ' de las horas contratadas<br>Plan: ' + pct(D.reductores[p.dataIndex].pctPlan) },
       legend: { bottom: 0, left: 'center', icon: 'circle', itemWidth: 8, itemHeight: 8, textStyle: { color: C.muted, fontSize: 11 } },
       graphic: [{ type: 'text', left: 'center', top: '34%', style: { text: pct(safe(redT, t.hPlan)), fontSize: 26, fontWeight: 800, fill: C.ink, textAlign: 'center' } },
         { type: 'text', left: 'center', top: '47%', style: { text: num(redT) + ' h', fontSize: 12, fill: C.muted, textAlign: 'center' } }],
@@ -361,16 +362,17 @@
   function costos(v, filas) {
     const t = T.total(filas), sup = T.costoSupervisores(f), varC = t.costoReal - t.costoPlan;
     v.innerHTML += '<div class="tv-kpis k6">' +
-      kpi('Costo plan', mill(t.costoPlan), 'horas plan × valor hora con prestaciones') +
+      kpi('Costo plan', mill(t.costoPlan), 'horas contratadas × valor hora con prestaciones') +
       kpi('Costo real', mill(t.costoReal), delta(varC, millS(varC), false), varC <= 0 ? 'ok' : 'bad') +
       kpi('Variación', pct(safe(varC, t.costoPlan)), varC <= 0 ? 'menor costo que el plan' : 'mayor costo que el plan', varC <= 0 ? 'ok' : 'bad') +
       kpi('Costo horas extra', mill(t.costoHE, 2), num(t.he, 1) + ' h con recargo ' + pct(D.meta.params.recargoHE, 0), 'warn') +
-      kpi('Costo de reductores', mill(t.costoRed), num(t.red.reduce((s, x) => s + x, 0)) + ' h no productivas', 'bad') +
+      kpi('Costo de reductores', mill(t.costoRed), 'plan ' + mill(t.costoRedPlan) + ' · ' + delta(t.costoRed - t.costoRedPlan, millS(t.costoRed - t.costoRedPlan), false), t.costoRed <= t.costoRedPlan ? 'ok' : 'bad', 'Horas de reductores × valor hora con prestaciones. Plan: % planeado de cada reductor sobre las horas contratadas.') +
       kpi('Costo supervisores', mill(sup), (f.area || f.emp ? 'proporcional al equipo filtrado' : D.supervisores.length + ' supervisores')) +
       '</div><div class="tv-grid g-cost">' +
       card('gCMes', 'Costo laboral mensual · plan vs real', 'Millones de pesos', 'span2') +
       card('gComp', 'Composición del costo', 'Costo real del periodo + supervisores') +
       card('gCasc', 'Del costo plan al costo real', 'Qué explica la diferencia · verde reduce el costo, rojo lo aumenta', 'span2') +
+      card('gRedC', 'Costo de reductores · plan vs real', 'Millones de pesos · rojo: el real superó el plan') +
       '<div id="tRed"></div><div id="hall"></div></div>';
     // Mensual
     const pm = T.porMes(filas), ks = Array.from(pm.keys()).sort((a, b) => a - b);
@@ -408,15 +410,24 @@
         { type: 'bar', stack: 'c', barMaxWidth: 46, data: val.map((x, i) => ({ value: pasos[i][2] ? x - piso : x, itemStyle: { color: col[i], borderRadius: 4 } })),
           label: { show: true, position: 'top', color: C.ink, fontSize: 11, fontWeight: 600, formatter: (p) => { const s = pasos[p.dataIndex]; return s[2] ? mill(s[1]) : millS(s[1]); } } }]
     });
-    // Tabla de costo de reductores
-    const filasR = D.reductores.map((r, i) => '<tr><td><span class="tv-dot" style="background:' + C.cat[i % 6] + '"></span><b>' + esc(r.nombre) + '</b><span class="sec">' + esc(r.categoria) + '</span></td><td class="n">' + num(t.red[i]) + '</td><td class="n">' + pct(safe(t.red[i], t.hPlan)) + '</td><td class="n">' + pct(r.pctPlan) + '</td><td class="n"><b>' + mill(t.redCosto[i], 2) + '</b></td><td class="n">' + pct(safe(t.redCosto[i], t.costoReal)) + '</td></tr>').join('');
-    const hT = t.red.reduce((s, x) => s + x, 0);
-    document.getElementById('tRed').outerHTML = tabla('Costo de los reductores', 'Horas no productivas valoradas al costo hora con prestaciones', ['Reductor', 'Horas', '% horas plan', 'Meta plan', 'Costo', '% costo real'],
-      filasR + '<tr class="tot"><td><b>Total</b></td><td class="n">' + num(hT) + '</td><td class="n">' + pct(safe(hT, t.hPlan)) + '</td><td class="n">' + pct(D.reductores.reduce((s, r) => s + r.pctPlan, 0)) + '</td><td class="n"><b>' + mill(t.costoRed, 2) + '</b></td><td class="n">' + pct(safe(t.costoRed, t.costoReal)) + '</td></tr>', 'span2');
+    // Costo de reductores plan vs real (barras horizontales agrupadas)
+    const nR = D.reductores.map((r) => r.nombre);
+    grafica(document.getElementById('gRedC'), {
+      grid: { left: 4, right: 52, top: 30, bottom: 4, containLabel: true }, legend: leyenda(), tooltip: tipEje((x) => '$' + nf(2).format(x) + ' M'),
+      xAxis: { type: 'value', show: false }, yAxis: { type: 'category', inverse: true, data: nR, axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: C.ink, fontSize: 11 } },
+      series: [{ name: 'Plan', type: 'bar', barMaxWidth: 10, barGap: '20%', data: t.redCostoPlan.map((x) => Math.round(x / 1e4) / 100), itemStyle: { color: C.plan, borderRadius: [0, 3, 3, 0] } },
+        { name: 'Real', type: 'bar', barMaxWidth: 10, data: t.redCosto.map((x, i) => ({ value: Math.round(x / 1e4) / 100, itemStyle: { color: x > t.redCostoPlan[i] ? C.bad : C.real, borderRadius: [0, 3, 3, 0] } })),
+          label: { show: true, position: 'right', color: C.ink, fontSize: 10, formatter: (p) => '$' + nf(1).format(p.value) } }]
+    });
+    // Tabla de costo de reductores: plan vs real
+    const filasR = D.reductores.map((r, i) => '<tr><td><span class="tv-dot" style="background:' + C.cat[i % 6] + '"></span><b>' + esc(r.nombre) + '</b><span class="sec">' + esc(r.categoria) + ' · plan ' + pct(r.pctPlan, 2) + '</span></td><td class="n">' + num(t.redPlan[i]) + '</td><td class="n">' + num(t.red[i]) + '</td><td class="n">' + mill(t.redCostoPlan[i], 2) + '</td><td class="n"><b>' + mill(t.redCosto[i], 2) + '</b></td>' + varTd(t.redCostoPlan[i] - t.redCosto[i], millS(t.redCosto[i] - t.redCostoPlan[i], 2)) + '<td class="n">' + pct(safe(t.redCosto[i], t.costoReal)) + '</td></tr>').join('');
+    const hT = t.red.reduce((s, x) => s + x, 0), hTP = t.redPlan.reduce((s, x) => s + x, 0);
+    document.getElementById('tRed').outerHTML = tabla('Costo de los reductores · plan vs real', 'Horas de reductores valoradas al costo hora con prestaciones · plan = % planeado sobre las horas contratadas', ['Reductor', 'Horas plan', 'Horas reales', 'Costo plan', 'Costo real', 'Variación', '% costo real'],
+      filasR + '<tr class="tot"><td><b>Total</b></td><td class="n">' + num(hTP) + '</td><td class="n">' + num(hT) + '</td><td class="n">' + mill(t.costoRedPlan, 2) + '</td><td class="n"><b>' + mill(t.costoRed, 2) + '</b></td>' + varTd(t.costoRedPlan - t.costoRed, millS(t.costoRed - t.costoRedPlan, 2)) + '<td class="n">' + pct(safe(t.costoRed, t.costoReal)) + '</td></tr>', 'span2');
     const iMax = t.redCosto.reduce((m, x, i) => (D.reductores[i].categoria !== 'Pausas' && (m < 0 || x > t.redCosto[m]) ? i : m), -1);   // sin las pausas planeadas
     document.getElementById('hall').outerHTML = hallazgos([
       varC <= 0 ? 'El costo real fue <b>' + millS(varC) + '</b> frente al plan (' + pct(safe(varC, t.costoPlan)) + '), principalmente por horas no trabajadas.' : 'El costo real superó el plan en <b>' + millS(varC) + '</b> (' + pct(safe(varC, t.costoPlan)) + ').',
-      'Los reductores cuestan <b>' + mill(t.costoRed) + '</b>, el ' + pct(safe(t.costoRed, t.costoReal)) + ' del costo real; sin contar las pausas planeadas, el más costoso es <b>' + esc(D.reductores[iMax].nombre.toLowerCase()) + '</b> (' + mill(t.redCosto[iMax]) + ').',
+      'Los reductores costaron <b>' + mill(t.costoRed) + '</b> frente a ' + mill(t.costoRedPlan) + ' planeados (' + millS(t.costoRed - t.costoRedPlan) + '), el ' + pct(safe(t.costoRed, t.costoReal)) + ' del costo real; sin contar las pausas planeadas, el más costoso es <b>' + esc(D.reductores[iMax].nombre.toLowerCase()) + '</b> (' + mill(t.redCosto[iMax]) + ').',
       'Las horas extra suman <b>' + mill(t.costoHE, 2) + '</b> con recargo: cada hora extra cuesta ' + pct(D.meta.params.recargoHE, 0) + ' más que una hora ordinaria.',
       'Las ausencias representan <b>' + mill(t.costoAus) + '</b> de costo plan sin ejecutar: con TimeVision se detectan el mismo día para reprogramar.'
     ]);
@@ -440,12 +451,12 @@
   // ---------- Excel con los datos simulados ----------
   function exportar() {
     const P = D.meta.params, c = P.capacidad, wb = XLSX.utils.book_new();
-    const cap = [['Cálculo de capacidad', ''], ['Horas requeridas al mes', P.horasReq], ['Horas semanales', P.horasSemana], ['Capacidad persona-mes', c.cap], ['Horas disponibles persona-mes', c.disp], ['Productividad esperada', c.prod],
+    const cap = [['Cálculo de capacidad', ''], ['Horas requeridas al mes', P.horasReq], ['Horas semanales', P.horasSemana], ['Horas contrato persona-mes', c.cap], ['Horas disponibles persona-mes', c.disp], ['Productividad esperada', c.prod],
       ['Personas necesarias', c.personas], ['Personas a contratar', c.contratar], ['Supervisores', c.sup], ['Supervisor senior', c.senior], ['Costo mensual (personas necesarias)', c.costoMes], [''], ['Reductor', '% plan', 'Mín. simulación', 'Máx. simulación']]
       .concat(D.reductores.map((r) => [r.nombre, r.pctPlan, r.min, r.max]));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(cap), 'CAPACIDAD');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(D.empleados.map((e) => ({ Empleado_ID: e.id, Nombre: e.nombre, Area: D.areaNom[e.area], Supervisor: D.supNom[e.sup], Turno: D.turnoNom[e.turno], Valor_Hora: Math.round(e.vh) }))), 'EMPLEADOS');
-    const F = T.F, cab = ['Fecha', 'Empleado_ID', 'Area', 'Turno', 'Horas_Plan', 'Horas_Real', 'Productivas_Plan', 'Productivas_Real', 'HE', 'Ausente', 'Tardanza_Min', 'Salida_Temprano_Min', 'Costo_Plan', 'Costo_Real'].concat(D.reductores.map((r) => 'H_' + r.nombre.replace(/\s+/g, '_')));
+    const F = T.F, cab = ['Fecha', 'Empleado_ID', 'Area', 'Turno', 'Horas_Contratadas', 'Horas_Trabajadas', 'Horas_Plan_Disponibles', 'Horas_Reales_Disponibles', 'HE', 'Ausente', 'Tardanza_Min', 'Salida_Temprano_Min', 'Costo_Plan', 'Costo_Real'].concat(D.reductores.map((r) => 'H_' + r.nombre.replace(/\s+/g, '_')));
     const filas = D.filas.map((r) => { const e = D.empleados[r[F.emp]]; return [D.dias[r[F.dia]], e.id, D.areaNom[e.area], D.turnoNom[e.turno], r[F.hPlan], r[F.hReal], r[F.pPlan], r[F.pReal], r[F.he], r[F.aus], r[F.tardMin], r[F.salMin], r[F.costoPlan], r[F.costoReal]].concat(D.reductores.map((x, i) => r[F['r' + i]])); });
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cab].concat(filas)), 'PLAN_VS_REAL');
     XLSX.writeFile(wb, 'TimeVision_Simulacion_' + P.horasReq + 'h.xlsx');

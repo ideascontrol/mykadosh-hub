@@ -75,7 +75,7 @@ TV.datos = (function () {
   }
 
   /* ---------- Agregación ---------- */
-  function vacio() { return { hPlan: 0, hReal: 0, pPlan: 0, pReal: 0, he: 0, aus: 0, jornadas: 0, tard: 0, tardMin: 0, sal: 0, salMin: 0, minDed: 0, costoPlan: 0, costoReal: 0, costoHE: 0, costoRed: 0, costoAus: 0, costoTS: 0, heBase: 0, red: new Array(D.nRed).fill(0), redCosto: new Array(D.nRed).fill(0), redPlan: new Array(D.nRed).fill(0) }; }
+  function vacio() { return { hPlan: 0, hReal: 0, pPlan: 0, pReal: 0, he: 0, aus: 0, jornadas: 0, tard: 0, tardMin: 0, sal: 0, salMin: 0, minDed: 0, costoPlan: 0, costoReal: 0, costoHE: 0, costoRed: 0, costoAus: 0, costoTS: 0, heBase: 0, red: new Array(D.nRed).fill(0), redCosto: new Array(D.nRed).fill(0), redPlan: new Array(D.nRed).fill(0), redCostoPlan: new Array(D.nRed).fill(0), costoRedPlan: 0 }; }
   function sumar(a, r) {
     const e = D.empleados[r[F.emp]], vh = e.vh * (1 + e.prest);
     a.hPlan += r[F.hPlan]; a.hReal += r[F.hReal]; a.pPlan += r[F.pPlan]; a.pReal += r[F.pReal]; a.he += r[F.he];
@@ -85,7 +85,7 @@ TV.datos = (function () {
     a.heBase += r[F.he] * vh; a.costoHE += r[F.he] * vh * (1 + (D.meta.params.recargoHE || 0));
     if (r[F.aus]) a.costoAus += r[F.costoPlan];
     a.costoTS += (r[F.tardMin] + r[F.salMin]) / 60 * vh;
-    for (let i = 0; i < D.nRed; i++) { const h = r[F['r' + i]]; a.red[i] += h; a.redCosto[i] += h * vh; a.costoRed += h * vh; a.redPlan[i] += r[F.hPlan] * D.reductores[i].pctPlan; }
+    for (let i = 0; i < D.nRed; i++) { const h = r[F['r' + i]]; a.red[i] += h; a.redCosto[i] += h * vh; a.costoRed += h * vh; const hp = r[F.hPlan] * D.reductores[i].pctPlan; a.redPlan[i] += hp; a.redCostoPlan[i] += hp * vh; a.costoRedPlan += hp * vh; }
   }
   function total(filas) { const a = vacio(); filas.forEach((r) => sumar(a, r)); return a; }
   // Agrupa por clave(fila) → { clave: agregado }
