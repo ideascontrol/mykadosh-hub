@@ -162,6 +162,7 @@
       if (o.casos % 1) adv(H, n, 'Casos tiene decimales (' + o.casos + '); los casos son eventos y normalmente son enteros.');
       if (o.casos > 0 && o.dias === 0) adv(H, n, 'Hay casos pero 0 días de ausencia.');
       if (o.dias > 0 && o.casos === 0) adv(H, n, 'Hay días de ausencia pero 0 casos.');
+      if (o.casos > 0 && o.dias > 0 && o.dias < o.casos) adv(H, n, 'Los días laborales de ausencia (' + o.dias + ') son inferiores al número de casos (' + o.casos + '). Verifica que ambos valores correspondan al mismo período y que los casos representen ausencias de días completos.');
       if (o.afectados > o.casos && o.casos > 0) adv(H, n, 'Trabajadores_Afectados (' + o.afectados + ') es mayor que Casos (' + o.casos + ').');
       if (o.heHoras > 0 && o.heCosto === 0) adv(H, n, 'Hay horas extra de cobertura sin costo informado.');
       if (o.admHoras > 0 && o.admCosto === 0) adv(H, n, 'Hay horas administrativas sin costo informado.');

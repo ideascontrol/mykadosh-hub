@@ -111,6 +111,8 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .86em; 
 .au-in--pct { width: 96px; }
 .au-in--pct em { padding: 0 10px 0 0; }
 .au-in--pct input { text-align: right; padding: 7px 6px; font-size: 14px; }
+.au-sug { margin: 2px 0 0; font-size: 12.5px; color: var(--osc); background: var(--info-f); border-radius: 8px; padding: 6px 9px; }
+.au-sug .au-link { font-size: 12.5px; padding: 0 0 0 4px; }
 .au-err { margin: 0; color: var(--err); font-size: 12.5px; min-height: 0; font-weight: 600; }
 .au-wiz-pie { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
 .au-alerta { border-radius: 12px; padding: 12px 14px; font-size: 14px; margin: 12px 0; border: 1px solid transparent; }

@@ -27,10 +27,11 @@ AUS.app = (function () {
 
   /* ---------- Formatos ---------- */
   const nf = (d) => new Intl.NumberFormat('es-CO', { maximumFractionDigits: d, minimumFractionDigits: d });
-  const num = (v, d = 0) => (v == null ? '—' : nf(d).format(v));
-  const pct = (v, d = 2) => (v == null ? '—' : nf(d).format(v * 100) + ' %');
+  // Regla de presentación: cantidades sin decimales y porcentajes con 2 decimales (el segundo argumento se ignora a propósito)
+  const num = (v) => (v == null ? '—' : nf(0).format(v));
+  const pct = (v) => (v == null ? '—' : nf(2).format(v * 100) + ' %');
   const mon = (v) => (v == null ? 'No aplica' : '$' + nf(0).format(Math.round(v)));
-  const monM = (v) => '$' + nf(1).format((v || 0) / 1e6) + ' M';
+  const monM = (v) => '$' + nf(0).format((v || 0) / 1e6) + ' M';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const per = M.etiquetaPeriodo;
   // Entrada numérica es-CO: acepta 1.234.567 · 3,5 · 3.5
@@ -157,7 +158,7 @@ AUS.app = (function () {
   const CAMPOS_R = {
     1: [['periodo', 'Mes inicial del periodo', 'month', 'Primer mes que quieres analizar'], ['meses', 'Número de meses', 'meses', 'De 1 a 12 meses'], ['trabajadores', 'Trabajadores promedio', 'n', 'Promedio de personas en el periodo', true],
       ['diasMes', 'Días laborales por mes', 'n', 'Días laborables de un mes típico (1 a 31)', true], ['horas', 'Horas de la jornada diaria', 'n', 'Horas estándar por día', true]],
-    2: [['casos', 'Casos de ausencia', 'n', 'Número total de eventos de ausencia registrados durante el período analizado.', true], ['dias', 'Días de ausencia laborales', 'n', 'Total de días laborales perdidos por ausencias durante el período analizado.', true], ['afectados', 'Trabajadores afectados (opcional)', 'n', 'Número de personas que tuvieron al menos una ausencia durante el período analizado. Cada persona se cuenta una sola vez.']],
+    2: [['casos', 'Casos de ausencia', 'n', 'Número total de episodios de ausencia registrados durante el período analizado.', true], ['dias', 'Días de ausencia laborales', 'n', 'Total de días laborales perdidos por ausencias durante el período analizado.', true], ['afectados', 'Trabajadores afectados (opcional)', 'n', 'Número de personas que tuvieron al menos una ausencia durante el período analizado. Cada persona se cuenta una sola vez.']],
     3: [['salario', 'Salario promedio mensual (opcional)', 'mon', 'Si lo deja vacío se usa el supuesto del modelo: $' + nf(0).format(M.PARAMETROS.salarioDefecto)], ['heHoras', 'Horas extra para cubrir ausencias', 'n', 'Opcional'], ['heCosto', 'Costo de esas horas extra', 'mon', 'Opcional, en pesos'],
       ['reemplazos', 'Costo de reemplazos temporales', 'mon', 'Opcional, sin incluir lo ya sumado en horas extra'], ['admHoras', 'Horas de gestión administrativa', 'n', 'Opcional'], ['admCosto', 'Costo administrativo', 'mon', 'Opcional, en pesos']]
   };
@@ -175,7 +176,7 @@ AUS.app = (function () {
       '<ul class="au-checks">' +
       fila(true, 'Población, días laborales y jornada con valores válidos.') +
       fila(true, 'Días de ausencia dentro de los días disponibles (' + num(v.dias, 2) + ' de ' + num(disp) + ').') +
-      fila(v.casos > 0 && !v.dias || v.dias > 0 && !v.casos ? 'warn' : true, v.casos > 0 && !v.dias ? 'Hay casos pero 0 días de ausencia.' : v.dias > 0 && !v.casos ? 'Hay días de ausencia pero 0 casos.' : 'Casos y días de ausencia coherentes.') +
+      fila(v.dias < v.casos ? 'warn' : true, v.dias < v.casos ? MSG_DIAS_CASOS : 'Días de ausencia iguales o mayores que los casos (cada caso equivale al menos a un día).') +
       fila(v.afectados == null || v.afectados === '' ? 'info' : true, v.afectados == null || v.afectados === '' ? 'Trabajadores afectados no informado: no se calcula la población afectada.' : 'Trabajadores afectados dentro de la población.') +
       fila(salSup ? 'warn' : true, salSup ? '* Sin salario: se usará el supuesto del modelo ($' + nf(0).format(M.PARAMETROS.salarioDefecto) + ').' : 'Salario promedio informado.') +
       fila(cob ? true : 'warn', cob ? 'Costos de cobertura informados.' : 'Sin costos de horas extra ni reemplazos: el impacto puede quedar subestimado.') +
@@ -198,6 +199,14 @@ AUS.app = (function () {
       '<div class="au-wiz-pie">' + (p > 1 ? '<button type="button" class="au-btn au-btn--sec" id="rAtras">← Atrás</button>' : '<button type="button" class="au-btn au-btn--sec" data-ir="inicio">← Inicio</button>') +
       '<button type="submit" class="au-btn au-btn--pri">' + (p < 3 ? 'Siguiente →' : 'Calcular resultados') + '</button></div></form></section>';
   }
+  const MSG_DIAS_CASOS = 'Revisa los datos ingresados. Los días laborales de ausencia son inferiores al número de casos. Verifica que ambos valores correspondan al mismo período y que los casos contabilizados representen ausencias de días completos.';
+  /* Sugerencias de costo: valor hora = salario mensual ÷ (días laborales del mes × horas de jornada).
+     Horas extra con recargo del 25 %; horas administrativas al valor hora. */
+  function sugerencias(v) {
+    const sal = v.salario == null || v.salario === '' || isNaN(v.salario) ? M.PARAMETROS.salarioDefecto : v.salario;
+    const vh = (v.diasMes > 0 && v.horas > 0) ? sal / (v.diasMes * v.horas) : 0;
+    return { vh, supuesto: sal !== v.salario, he: v.heHoras > 0 && vh ? v.heHoras * vh * 1.25 : null, adm: v.admHoras > 0 && vh ? v.admHoras * vh : null };
+  }
   function validarRapido(paso) {
     const v = S.rapido.v, e = {}, w = [];
     const req = (k, n) => { if (v[k] == null || v[k] === '') e[k] = 'Este dato es obligatorio.'; else if (isNaN(v[k])) e[k] = 'Escribe un número.'; else if (v[k] < 0) e[k] = 'No puede ser negativo.'; else if (n != null && v[k] < n) e[k] = 'Debe ser mayor que ' + (n - 1 < 0 ? 0 : n - 1 + (n % 1 ? '' : '')) + '.'; };
@@ -212,10 +221,12 @@ AUS.app = (function () {
       req('casos'); req('dias'); opc('afectados');
       const disp = (v.trabajadores || 0) * (v.diasMes || 0) * (v.meses || 1);
       if (!e.dias && v.dias > disp) e.dias = 'Supera los días disponibles del periodo (' + nf(0).format(disp) + ' = trabajadores × días × meses).';
-      if (!e.casos && v.casos % 1) e.casos = 'Los casos son eventos: escribe un número entero.';
-      if (!e.afectados && v.afectados > v.trabajadores) e.afectados = 'No puede superar a los trabajadores promedio (' + nf(2).format(v.trabajadores) + ').';
-      if (!e.casos && !e.dias && v.casos > 0 && !v.dias) w.push('Hay casos pero 0 días de ausencia.');
-      if (!e.casos && !e.dias && v.dias > 0 && !v.casos) w.push('Hay días de ausencia pero 0 casos.');
+      // Regla: casos = episodios de ausencia (entero > 0); días laborales perdidos > 0
+      if (!e.casos && (v.casos <= 0 || v.casos % 1)) e.casos = 'Los casos deben ser un número entero mayor que 0.';
+      if (!e.dias && v.dias <= 0) e.dias = 'Los días de ausencia deben ser mayores que 0.';
+      if (!e.afectados && v.afectados > v.trabajadores) e.afectados = 'No puede superar a los trabajadores promedio (' + num(v.trabajadores) + ').';
+      // Consistencia: si cada caso es al menos un día completo, días ≥ casos. Es alerta, no bloqueo (puede haber ausencias parciales).
+      if (!e.casos && !e.dias && v.dias < v.casos) w.push(MSG_DIAS_CASOS);
     }
     if (paso === 3) ['salario', 'heHoras', 'heCosto', 'reemplazos', 'admHoras', 'admCosto'].forEach(opc);
     return { e, w };
@@ -330,9 +341,9 @@ AUS.app = (function () {
     const orig = S.datos.fuente === 'SIMULACION' ? 'ficticio' : 'estimado';
     return '<div class="au-kpis">' +
       kpi('Días de ausencia', num(t.dias, 2), 'días laborales perdidos') +
-      kpi('Casos', num(t.casos), 'eventos de ausencia') +
+      kpi('Casos', num(t.casos), 'episodios de ausencia') +
       kpi('Tasa de ausentismo', pct(t.tasa), 'de ' + num(t.disponibles) + ' días disponibles', 'pri', 'Días de ausencia ÷ días disponibles (trabajadores × días laborales)') +
-      kpi('Impacto económico', monM(t.total), mon(t.total) + ' · ' + orig, 'osc', 'Costo salarial estimado + horas extra + reemplazos + administración') +
+      kpi('Impacto económico', mon(t.total), orig === 'ficticio' ? 'estimado · datos ficticios' : 'estimado', 'osc', 'Costo salarial estimado + horas extra + reemplazos + administración') +
       kpi('Costo por caso', t.costoCaso == null ? 'No aplica' : mon(t.costoCaso), t.costoCaso == null ? 'sin casos' : 'impacto ÷ casos') +
       kpi('Costo por día', t.costoDia == null ? 'No aplica' : mon(t.costoDia), t.costoDia == null ? 'sin días de ausencia' : 'impacto ÷ días de ausencia') +
       kpi('Población promedio', num(t.poblacion, t.poblacion % 1 ? 2 : 0), S.datos.fuente === 'RAPIDO' ? 'trabajadores' : 'promedio mensual') +
@@ -356,7 +367,7 @@ AUS.app = (function () {
     if (R.disponible.tendencia) {
       const ms = R.meses.filter((m) => m.disponibles);
       grafica(document.getElementById('gTasa'), { grid: { left: 8, right: 16, top: 24, bottom: 8, containLabel: true }, tooltip: tip((p) => per(ms[p[0].dataIndex].periodo) + '<br>Tasa <b>' + pct(p[0].value) + '</b><br>' + num(ms[p[0].dataIndex].dias, 2) + ' días · ' + num(ms[p[0].dataIndex].casos) + ' casos'),
-        xAxis: ejeCat(ms.map((m) => per(m.periodo).slice(0, 3))), yAxis: ejeVal((v) => nf(1).format(v * 100) + ' %', { min: (x) => Math.max(0, Math.floor(x.min * 1000 - 5) / 1000) }),
+        xAxis: ejeCat(ms.map((m) => per(m.periodo).slice(0, 3))), yAxis: ejeVal((v) => nf(2).format(v * 100) + ' %', { min: (x) => Math.max(0, Math.floor(x.min * 1000 - 5) / 1000) }),
         series: [{ type: 'line', data: ms.map((m) => m.tasa), smooth: false, symbolSize: 7, lineStyle: { width: 2, color: COL.teal }, itemStyle: { color: COL.teal, borderColor: '#fff', borderWidth: 2 },
           markLine: { symbol: 'none', silent: true, data: [{ yAxis: R.total.tasa }], lineStyle: { color: COL.suave, type: 'dashed' }, label: { formatter: 'promedio ' + pct(R.total.tasa), color: COL.gris, fontSize: 10, position: 'insideEndTop' } } }] });
       grafica(document.getElementById('gDiasMes'), { grid: { left: 8, right: 16, top: 24, bottom: 8, containLabel: true }, tooltip: tip((p) => per(ms[p[0].dataIndex].periodo) + '<br><b>' + num(p[0].value, 2) + '</b> días'),
@@ -410,7 +421,7 @@ AUS.app = (function () {
         tooltip: { formatter: (p) => esc(c.areas[p.value[1]]) + ' · ' + per(c.periodos[p.value[0]]) + '<br>Tasa <b>' + pct(p.value[2]) + '</b> · ' + num(p.value[3], 2) + ' días' },
         xAxis: ejeCat(c.periodos.map((p) => per(p).slice(0, 3)), { splitArea: { show: false } }), yAxis: ejeCat(c.areas, { axisLabel: { color: COL.tinta, fontSize: 11 } }),
         visualMap: { dimension: 2, min: Math.min.apply(null, vals), max: Math.max.apply(null, vals), calculable: false, orient: 'horizontal', left: 'center', bottom: 0, itemHeight: 140, itemWidth: 10, text: ['mayor', 'menor'], textStyle: { color: COL.gris, fontSize: 10 }, inRange: { color: ['#EAF3FA', '#8DC0E6', '#0E76BC', '#0B2945'] } },
-        series: [{ type: 'heatmap', data: c.celdas.map((x) => { const mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals); return { value: x, label: { color: mx > mn && (x[2] - mn) / (mx - mn) > 0.55 ? '#fff' : COL.tinta } }; }), itemStyle: { borderColor: '#fff', borderWidth: 2, borderRadius: 3 }, label: { show: c.periodos.length <= 12, fontSize: 9, formatter: (p) => nf(1).format(p.value[2] * 100), color: COL.tinta } }] });
+        series: [{ type: 'heatmap', data: c.celdas.map((x) => { const mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals); return { value: x, label: { color: mx > mn && (x[2] - mn) / (mx - mn) > 0.55 ? '#fff' : COL.tinta } }; }), itemStyle: { borderColor: '#fff', borderWidth: 2, borderRadius: 3 }, label: { show: c.periodos.length <= 12, fontSize: 9, formatter: (p) => nf(2).format(p.value[2] * 100), color: COL.tinta } }] });
     }
   }
 
@@ -426,7 +437,7 @@ AUS.app = (function () {
   }
   function tEconomico() {
     const t = R.total, cs = componentes(t);
-    return '<div class="au-kpis au-kpis--4">' + kpi('Impacto económico estimado', monM(t.total), mon(t.total), 'osc') + kpi('Costo por caso', t.costoCaso == null ? 'No aplica' : mon(t.costoCaso), 'impacto ÷ casos') +
+    return '<div class="au-kpis au-kpis--4">' + kpi('Impacto económico estimado', mon(t.total), 'salarial + cobertura + administración', 'osc') + kpi('Costo por caso', t.costoCaso == null ? 'No aplica' : mon(t.costoCaso), 'impacto ÷ casos') +
       kpi('Costo por día de ausencia', t.costoDia == null ? 'No aplica' : mon(t.costoDia), 'impacto ÷ días') + kpi('Horas extra de cobertura', num(t.heHoras, 1), 'horas informadas') + '</div>' +
       '<div class="au-grid2">' + tarjeta('gEco', 'Componentes del impacto', 'Pesos colombianos (COP)', t.total ? null : sinInfo('No hay costos en la selección.')) +
       '<section class="au-card"><header><h3>Desglose y origen de cada costo</h3></header><div class="au-tabla"><table><thead><tr><th>Componente</th><th class="n">Valor</th><th class="n">%</th><th>Origen</th></tr></thead><tbody>' +
@@ -455,7 +466,7 @@ AUS.app = (function () {
   }
   function graficasEscenarios() {
     const t = R.total; if (!t.total) return;
-    const e = R.escenarios, cats = ['Actual'].concat(e.map((x) => '−' + nf(x.pct * 100 % 1 ? 2 : 0).format(x.pct * 100) + ' %'));
+    const e = R.escenarios, cats = ['Actual'].concat(e.map((x) => '−' + pct(x.pct)));
     grafica(document.getElementById('gEsc'), { grid: { left: 8, right: 16, top: 26, bottom: 8, containLabel: true }, tooltip: tip((p) => { const i = p[0].dataIndex; return i ? cats[i] + '<br>Impacto ' + mon(e[i - 1].costoResultante) + '<br>Evitado ' + mon(e[i - 1].costoEvitado) : 'Actual<br>' + mon(t.total); }),
       xAxis: ejeCat(cats), yAxis: ejeVal((v) => monM(v)),
       series: [{ type: 'bar', barMaxWidth: 40, data: [{ value: t.total, itemStyle: { color: COL.osc } }].concat(e.map((x) => ({ value: x.costoResultante, itemStyle: { color: COL.teal } }))), itemStyle: { borderRadius: [4, 4, 0, 0] },
@@ -524,7 +535,7 @@ AUS.app = (function () {
   function graficasInforme() {
     if (R.disponible.tendencia) {
       const ms = R.meses.filter((m) => m.disponibles);
-      grafica(document.getElementById('iTasa'), { animation: false, grid: { left: 8, right: 16, top: 16, bottom: 8, containLabel: true }, xAxis: ejeCat(ms.map((m) => per(m.periodo).slice(0, 3))), yAxis: ejeVal((v) => nf(1).format(v * 100) + ' %', { min: (x) => Math.max(0, Math.floor(x.min * 1000 - 5) / 1000) }),
+      grafica(document.getElementById('iTasa'), { animation: false, grid: { left: 8, right: 16, top: 16, bottom: 8, containLabel: true }, xAxis: ejeCat(ms.map((m) => per(m.periodo).slice(0, 3))), yAxis: ejeVal((v) => nf(2).format(v * 100) + ' %', { min: (x) => Math.max(0, Math.floor(x.min * 1000 - 5) / 1000) }),
         series: [{ type: 'line', data: ms.map((m) => m.tasa), symbolSize: 6, lineStyle: { width: 2, color: COL.teal }, itemStyle: { color: COL.teal }, label: { show: true, fontSize: 9, color: COL.gris, formatter: (p) => nf(2).format(p.value * 100) } }] });
     }
     if (R.porArea.length) { barrasTasa('iArea', R.porArea); }
@@ -609,12 +620,29 @@ AUS.app = (function () {
       if (el.dataset.t) el.addEventListener('blur', () => { const x = R0.v[k]; if (x != null && !isNaN(x)) el.value = fmtIn(x); });
     });
     const atras = document.getElementById('rAtras'); if (atras) atras.onclick = () => { R0.paso--; render(); };
+    if (R0.paso === 3) {
+      const ponSug = (k, campoHoras, extra) => {
+        const caja = f.querySelector('#r_' + k).closest('.au-campo');
+        caja.insertAdjacentHTML('beforeend', '<p class="au-sug" id="sug_' + k + '"></p>');
+        return () => {
+          const sg = sugerencias(R0.v), el = document.getElementById('sug_' + k), val = sg[k === 'heCosto' ? 'he' : 'adm'];
+          if (val == null) { el.innerHTML = 'Ingresa las ' + campoHoras + ' y te sugerimos el costo.'; return; }
+          el.innerHTML = 'Sugerencia: <b>' + mon(val) + '</b> = ' + num(R0.v[k === 'heCosto' ? 'heHoras' : 'admHoras']) + ' ' + campoHoras + ' × valor hora ' + mon(sg.vh) + extra + (sg.supuesto ? ' · con el salario supuesto del modelo' : '') +
+            ' <button type="button" class="au-link" data-usar="' + k + '">Usar sugerencia</button>';
+          el.querySelector('[data-usar]').onclick = () => { R0.v[k] = Math.round(val); f.querySelector('#r_' + k).value = fmtIn(R0.v[k]); };
+        };
+      };
+      const sHe = ponSug('heCosto', 'horas extra', ' × 1,25 (recargo del 25 %)'), sAdm = ponSug('admCosto', 'horas administrativas', '');
+      const act = () => { sHe(); sAdm(); };
+      ['salario', 'heHoras', 'admHoras'].forEach((k) => f.querySelector('#r_' + k).addEventListener('input', act));
+      act();
+    }
     f.addEventListener('submit', (ev) => {
       ev.preventDefault();
       const { e, w } = validarRapido(R0.paso), al = document.getElementById('rAlert');
       Object.keys(e).forEach((k) => { const p = document.getElementById('e_' + k); if (p) p.textContent = e[k]; });
       if (Object.keys(e).length) { al.textContent = 'Revisa los datos marcados.'; al.hidden = false; const first = f.querySelector('#r_' + Object.keys(e)[0]); if (first) first.focus(); return; }
-      if (w.length && !R0.avisado) { R0.avisado = true; al.className = 'au-alerta warn'; al.textContent = w.join(' ') + ' Si es correcto, pulsa de nuevo para continuar.'; al.hidden = false; return; }
+      if (w.length && !R0.avisado) { R0.avisado = true; al.className = 'au-alerta warn'; al.textContent = w.join(' ') + ' Si los datos son correctos, pulsa «Siguiente» de nuevo para continuar.'; al.hidden = false; return; }
       R0.avisado = false;
       R0.paso++;
       if (R0.paso === 4) R0.validado = true;

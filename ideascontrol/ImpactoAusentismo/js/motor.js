@@ -186,8 +186,9 @@
   }
 
   /* ---------- Hallazgos: solo hechos que soportan los datos ---------- */
-  const pc = (x, d) => (x * 100).toLocaleString('es-CO', { maximumFractionDigits: d == null ? 2 : d, minimumFractionDigits: d == null ? 2 : d }) + ' %';
-  const n0 = (x, d) => (x || 0).toLocaleString('es-CO', { maximumFractionDigits: d || 0, minimumFractionDigits: d || 0 });
+  // Presentación: cantidades sin decimales y porcentajes con 2 decimales (el segundo argumento se ignora a propósito)
+  const pc = (x) => (x * 100).toLocaleString('es-CO', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + ' %';
+  const n0 = (x) => (x || 0).toLocaleString('es-CO', { maximumFractionDigits: 0, minimumFractionDigits: 0 });
   const mon = (x) => '$' + Math.round(x || 0).toLocaleString('es-CO');
   function hallazgos(r) {
     const t = r.total, h = [];
@@ -211,7 +212,7 @@
     }
     if (r.pareto.length > 2) {
       const k = r.pareto.findIndex((x) => x.acumulado >= 0.8) + 1;
-      h.push({ tipo: 'patron', dim: 'pareto', texto: k + ' de ' + r.pareto.length + ' combinaciones área · categoría concentran el 80 % de los días perdidos.' });
+      h.push({ tipo: 'patron', dim: 'pareto', texto: k + ' de ' + r.pareto.length + ' combinaciones área · categoría concentran el 80,00 % de los días perdidos.' });
     }
     const cob = t.heCosto + t.reemplazos;
     if (cob > 0) h.push({ tipo: 'dato', texto: 'La cobertura (horas extra y reemplazos) suma ' + mon(cob) + ', el ' + pc(div(cob, t.total), 1) + ' del impacto' + (t.heHoras > 0 ? '; se informaron ' + n0(t.heHoras, 1) + ' horas extra de cobertura' : '') + '.' });
