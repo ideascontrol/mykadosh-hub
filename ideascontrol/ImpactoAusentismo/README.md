@@ -4,8 +4,8 @@ Microapp pública (MVP) del Centro de herramientas empresariales.
 URL: `https://www.mykadosh.com/ideascontrol/ImpactoAusentismo/`
 Identificadores de captura: `APP-010` · `LAN-006` · fuente `Calculadora Impacto Ausentismo`.
 
-Fuentes oficiales: Modelo Excel Auditado V3 (cálculos), Especificación Funcional V3 (flujo y reglas),
-PPTX Concepto Visual V2 (diseño), PPTX Modelo Financiero-Comercial V1 (oferta), Informe de Auditoría V2→V3.
+Fuentes oficiales: Modelo Excel Auditado (cálculos), Especificación Funcional (flujo y reglas),
+PPTX Concepto Visual V2 (diseño), PPTX Modelo Financiero-Comercial V1 (oferta), Informe de Auditoría.
 
 ## Cómo se ejecuta
 
@@ -38,15 +38,15 @@ categoría, casos, días, afectados, horas extra y costos) y llaman a `AUS.motor
 | Archivo | Función |
 | --- | --- |
 | `js/motor.js` | Motor unificado: fórmulas de la hoja MOTOR, totales, segmentos, Pareto, mapa de calor, escenarios, hallazgos y recomendaciones. Funciona en navegador y en Node (pruebas). |
-| `js/sim-datos.js` | Datos ficticios SIM_POBLACION / SIM_AUSENCIAS copiados sin cambios del Excel V3. |
+| `js/sim-datos.js` | Datos ficticios SIM_POBLACION / SIM_AUSENCIAS copiados sin cambios del Excel. |
 | `js/importar.js` | Lectura de la plantilla (Excel u 2 CSV) y validaciones de la Especificación §7. |
 | `js/app.js` | Flujo de 14 etapas, vistas, dashboard, informe, exportación y limpieza de sesión. |
 | `js/lead.js` | Formulario comercial único y reutilizable (modal) para todos los CTA. |
 | `js/config.js` | IDs, API, texto de autorización, oferta y precios de referencia (hipótesis editables). |
 | `css/aus.css` | Estilos (paleta del concepto visual, responsive e impresión del informe). |
-| `plantilla/Plantilla_Impacto_Ausentismo_IC.xlsx` | Plantilla oficial de carga (hojas y columnas del modelo V3). |
+| `plantilla/Plantilla_Impacto_Ausentismo_IC.xlsx` | Plantilla oficial de carga (hojas y columnas del modelo). |
 
-## Fórmulas (Modelo Excel Auditado V3)
+## Fórmulas (Modelo Excel Auditado)
 
 Por periodo: días disponibles = Σ trabajadores × días laborales · costo salarial = Σ(trabajadores × salario) ÷ días
 disponibles × días de ausencia · impacto = salarial + horas extra + reemplazos + administración · tasa = días ÷ disponibles ·
@@ -69,7 +69,7 @@ disponibles × días de ausencia · impacto = salarial + horas extra + reemplazo
 6. **Recomendaciones:** base = hoja PLAN_ACCION (5 frentes, mismo orden de prioridad). La «señal» se calcula con hechos de los datos
    (segmentos por encima de la tasa total, categoría con más días, peso de la cobertura). No se definieron umbrales nuevos:
    el **semáforo queda pendiente** hasta que se formalicen sus reglas (Especificación §10).
-7. **Costos indirectos:** el modelo V3 no los calcula; se muestran como «No estimado».
+7. **Costos indirectos:** el modelo no los calcula; se muestran como «No estimado».
 
 ## Captura comercial
 
@@ -115,8 +115,8 @@ impacto económico con origen de cada costo · escenarios editables · recomenda
 | # | Prueba | Resultado |
 | --- | --- | --- |
 | 1 | Diagnóstico rápido con datos válidos | OK (tasa 120 ÷ 6.600 = 1,82 %) |
-| 2 | Simulación = Excel V3 | OK: 192 casos, 468,21 días, 3,3221 %, $89.447.979, $465.875/caso, $191.042/día, 29,63 % |
-| 3 | Carga de plantilla válida (Excel y CSV) | OK, reproduce el Excel V3 |
+| 2 | Simulación = Excel | OK: 192 casos, 468,21 días, 3,3221 %, $89.447.979, $465.875/caso, $191.042/día, 29,63 % |
+| 3 | Carga de plantilla válida (Excel y CSV) | OK, reproduce el Excel |
 | 4 | Columnas incorrectas | Bloquea con mensaje claro |
 | 5 | Negativos y texto en números | Rechazados (fila y columna) |
 | 6 | Datos incompletos | Error por fila |
@@ -133,5 +133,5 @@ La prueba 14 se ejecutó contra una API simulada; el envío real a la Base_Maest
 
 ## Limitaciones conocidas
 
-Prototipo apto para pruebas; no certificado para producción (dictamen de auditoría V3). Costos estimados; población afectada
+Prototipo apto para pruebas; no certificado para producción (dictamen de auditoría). Costos estimados; población afectada
 es un proxy; escenarios no causales ni garantizados; recomendaciones sin diagnóstico médico.

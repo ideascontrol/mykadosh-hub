@@ -1,11 +1,11 @@
 /* =====================================================================
    Calculadora de Impacto del Ausentismo — CONFIGURACIÓN
    Sin credenciales: la URL del Apps Script es pública por diseño (el backend valida).
-   Precios y textos comerciales = HIPÓTESIS de la Especificación V3 / PPTX financiero;
+   Precios y textos comerciales = HIPÓTESIS de la Especificación / PPTX financiero;
    se editan aquí sin tocar el motor de cálculos.
    ===================================================================== */
 window.AUS_CFG = {
-  version: '1.0.0',
+  version: '1.0.1',
 
   /* Captura comercial: misma API y Base_Maestra que las demás landings de Ideas Control */
   API_URL: 'https://script.google.com/macros/s/AKfycbwGt0M2Uk2DiwVphpiPgTutLdjUGhw2N7yvQ6nc9s2IrbxQY1qCDLrAn3-i5WXm3R1u/exec',

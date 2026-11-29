@@ -4,7 +4,7 @@
    simulador y análisis completo). Cada modalidad convierte sus datos al
    formato normalizado y llama a calcular().
 
-   Fórmulas = Modelo Excel Auditado V3, hoja MOTOR (por periodo mensual):
+   Fórmulas = Modelo Excel Auditado, hoja MOTOR (por periodo mensual):
      Población promedio   = Σ Trabajadores_Promedio
      Días disponibles     = Σ Trabajadores × Días_Laborales_Periodo
      Casos / Días / HE    = Σ de ausencias
@@ -19,7 +19,7 @@
 
    Cambios documentados frente al Excel (ver README):
    - Costo por caso / por día: el Excel devuelve 0 cuando no hay casos o días (IFERROR);
-     la Especificación V3 indica «No calcular si casos = 0»: aquí se devuelve null («No aplica»).
+     la Especificación indica «No calcular si casos = 0»: aquí se devuelve null («No aplica»).
    - Campo interno «meses» en población (solo diagnóstico rápido, por defecto 1): permite
      un periodo de varios meses sin alterar la fórmula salarial (salario mensual × meses).
    - Los segmentos (área, sede, turno, categoría) usan la misma fórmula del MOTOR
@@ -28,7 +28,7 @@
 (function (root) {
   'use strict';
 
-  const PARAMETROS = {               // hoja PARAMETROS del Excel V3
+  const PARAMETROS = {               // hoja PARAMETROS del Excel
     moneda: 'COP',
     jornada: 8,                      // B3
     diasSemana: 5,                   // B4
@@ -220,7 +220,7 @@
     return h;
   }
 
-  /* ---------- Recomendaciones: base PLAN_ACCION del Excel V3 + señal de los datos ---------- */
+  /* ---------- Recomendaciones: base PLAN_ACCION del Excel + señal de los datos ---------- */
   // tipo 'auto' = generada con reglas explicables sobre los indicadores; 'profesional' = requiere validación con un consultor.
   function recomendaciones(r) {
     const t = r.total, rec = [];

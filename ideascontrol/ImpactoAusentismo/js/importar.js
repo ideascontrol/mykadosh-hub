@@ -1,7 +1,7 @@
 /* =====================================================================
    Calculadora de Impacto del Ausentismo — IMPORTACIÓN Y VALIDACIÓN
    Lee la plantilla oficial (Excel con hojas PLANTILLA_POBLACION y PLANTILLA_AUSENCIAS,
-   o dos archivos CSV con los mismos encabezados), valida según la Especificación V3 §7
+   o dos archivos CSV con los mismos encabezados), valida según la Especificación §7
    y entrega los datos en el formato normalizado del motor.
    El archivo se lee SOLO en el navegador: no se envía ni se guarda en ningún servidor.
    SheetJS no ejecuta fórmulas ni macros: solo se leen valores.
@@ -9,7 +9,7 @@
 (function (root) {
   'use strict';
 
-  // Columnas exactas del Modelo Excel Auditado V3 (no cambiar nombres)
+  // Columnas exactas del Modelo Excel Auditado (no cambiar nombres)
   const COL_POB = ['Periodo', 'Area', 'Sede', 'Turno', 'Trabajadores_Promedio', 'Dias_Laborales_Periodo', 'Horas_Jornada_Dia', 'Salario_Promedio_Mensual'];
   const COL_AUS = ['Periodo', 'Area', 'Sede', 'Turno', 'Categoria_Ausencia', 'Casos', 'Dias_Ausencia_Laborales', 'Trabajadores_Afectados', 'Horas_Extra_Cobertura', 'Costo_Horas_Extra', 'Costo_Reemplazos', 'Horas_Administrativas', 'Costo_Administrativo'];
   const HOJAS_POB = ['PLANTILLA_POBLACION', 'POBLACION'], HOJAS_AUS = ['PLANTILLA_AUSENCIAS', 'AUSENCIAS'];
@@ -81,7 +81,7 @@
   }
   const texto = (v) => String(v == null ? '' : v).replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[=+\-@]+/, '').slice(0, 80);
 
-  /* ---------- Validación (Especificación V3 §7) ---------- */
+  /* ---------- Validación (Especificación §7) ---------- */
   function validar(crudo, PARAM) {
     const E = [], W = [];
     const err = (hoja, fila, msg) => E.push({ hoja, fila, msg });

@@ -196,7 +196,19 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .86em; 
 .au-tipo { display: inline-block; font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 3px 9px; }
 .au-tipo.auto { background: var(--info-f); color: var(--pri); }
 .au-tipo.profesional { background: #FBF4DE; color: #6B4E00; }
-.au-plan td { font-size: 13px; }
+.au-plan { table-layout: fixed; width: 100%; }
+.au-plan th { white-space: normal; }
+.au-plan td { font-size: 13px; overflow-wrap: anywhere; hyphens: auto; }
+.au-plan .au-tipo { white-space: normal; line-height: 1.3; hyphens: none; overflow-wrap: normal; word-break: normal; }
+.au-plan th { hyphens: none; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .au-plan colgroup, .au-plan thead { display: none; }
+  .au-plan, .au-plan tbody, .au-plan tr, .au-plan td { display: block; width: 100%; }
+  .au-plan tr { border: 1px solid var(--linea); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+  .au-plan td { border: 0; padding: 3px 0; text-align: left !important; }
+  .au-plan td:first-child { display: inline; } .au-plan td:nth-child(2) { display: inline; margin-left: 6px; font-size: 15px; }
+  .au-plan td[data-l]::before { content: attr(data-l) ': '; font-weight: 700; color: var(--suave); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+}
 .au-cta { display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap; background: linear-gradient(120deg, var(--osc), #0E4C7A); color: #fff; border-radius: 16px; padding: 22px 26px; margin-top: 10px; }
 .au-cta h3 { color: #fff; margin: 0 0 4px; font-size: 18px; }
 .au-cta p { margin: 0; color: #CFE0EE; font-size: 14px; max-width: 520px; }
@@ -309,5 +321,8 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .86em; 
   .print-only { display: block; }
   .inf-sec { break-inside: avoid; }
   .au-tipo { border: 1px solid #ccc; }
+  .au-plan td, .au-plan th { font-size: 8.5pt; padding: 5px 4px; }
+  .au-plan th { letter-spacing: 0; font-size: 6.5pt; }
+  .au-plan .au-tipo { font-size: 7pt; padding: 2px 5px; }
   a { color: inherit; text-decoration: none; }
 }

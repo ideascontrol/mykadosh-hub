@@ -1,6 +1,6 @@
 /* =====================================================================
    Calculadora de Impacto del Ausentismo — APLICACIÓN
-   Flujo (Especificación V3 §4): 1 Presentación · 2 Simulación · 3 Decisión · 4 Registro ·
+   Flujo (Especificación §4): 1 Presentación · 2 Simulación · 3 Decisión · 4 Registro ·
    5 Condiciones · 6 Descarga de estructura · 7 Ingreso · 8 Configuración · 9 Validación ·
    10 Procesamiento · 11 Resultados · 12 Exportación · 13 Opciones finales · 14 Finalizar.
    Las tres modalidades convierten sus datos al formato normalizado y usan AUS.motor.calcular().
@@ -53,6 +53,8 @@ AUS.app = (function () {
   }
   function limpiarGraficas() { graficas.forEach((g) => { try { g.dispose(); } catch (e) { /* ya cerrada */ } }); graficas = []; }
   window.addEventListener('resize', () => graficas.forEach((g) => g.resize()));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => graficas.forEach((g) => g.resize()));
+  window.addEventListener('beforeprint', () => graficas.forEach((g) => g.resize()));
   const ejeCat = (data, extra) => Object.assign({ type: 'category', data, axisTick: { show: false }, axisLine: { lineStyle: { color: COL.linea } }, axisLabel: { color: COL.gris, fontSize: 11 } }, extra || {});
   const ejeVal = (fmt, extra) => Object.assign({ type: 'value', splitLine: { lineStyle: { color: '#EEF2F5' } }, axisLabel: { color: COL.suave, fontSize: 10, formatter: fmt } }, extra || {});
   const tip = (fmt) => ({ trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: '#fff', borderColor: COL.linea, textStyle: { color: COL.tinta, fontSize: 12 }, formatter: fmt });
@@ -87,7 +89,7 @@ AUS.app = (function () {
   }
   function pie() {
     return '<footer class="au-pie"><p>Ideas Control Equipos y Soluciones S.A.S. · Datos agregados: sin nombres, cédulas ni diagnósticos individuales · <a href="' + C.POLITICA_URL + '" target="_blank" rel="noopener">Política de Tratamiento de Datos Personales</a></p>' +
-      '<p class="au-muted">Modelo de cálculo: Modelo Excel Auditado V3 · Versión ' + esc(C.version) + ' · Prototipo apto para pruebas; no certificado para producción.</p></footer>';
+      '<p class="au-muted">Modelo de cálculo: Modelo Excel Auditado · Versión ' + esc(C.version) + ' · Prototipo apto para pruebas; no certificado para producción.</p></footer>';
   }
 
   /* ======================= 1 · PRESENTACIÓN Y 3 · DECISIÓN ======================= */
@@ -109,7 +111,7 @@ AUS.app = (function () {
       (C.MOSTRAR_PRECIOS ? '<section class="au-sec"><h2>De la herramienta gratuita al acompañamiento</h2><p class="au-muted">Valores de referencia en validación durante el piloto; no son precios definitivos.</p><div class="au-oferta">' +
         C.OFERTA.map((o) => '<div class="au-of au-of--' + o.id + '"><span class="au-pill">' + esc(o.etiqueta) + '</span><b>' + esc(o.nombre) + '</b><strong>' + esc(o.precio) + '</strong><small>' + esc(o.alcance) + '</small>' +
           (o.id === 'premium' ? '<button type="button" class="au-link" data-cta="acompanado" data-origen="oferta">Solicitar →</button>' : o.id === 'ic' ? '<button type="button" class="au-link" data-cta="demo" data-origen="oferta">Agendar demo →</button>' : o.id === 'report' ? '<button type="button" class="au-link" data-ir="completo">Iniciar →</button>' : o.id === 'continuity' ? '<button type="button" class="au-link" data-cta="asesoria" data-origen="oferta seguimiento">Consultar →</button>' : '<button type="button" class="au-link" data-ir="rapido">Empezar →</button>') + '</div>').join('') + '</div></section>' : '') +
-      '<section class="au-sec au-metodo"><h2>Cómo calculamos</h2><div class="au-formulas">' +
+      '<section class="au-sec au-metodo"><h2>¿Cómo estimamos el impacto del ausentismo?</h2><div class="au-formulas">' +
       '<div><b>Tasa de ausentismo</b><code>Días de ausencia laborales ÷ días disponibles</code><small>Días disponibles = trabajadores promedio × días laborales del periodo</small></div>' +
       '<div><b>Costo salarial estimado</b><code>Días de ausencia × salario mensual ÷ días laborales</code><small>Aproximación del valor de los días perdidos</small></div>' +
       '<div><b>Impacto económico estimado</b><code>Costo salarial + horas extra + reemplazos + administración</code><small>Los costos de cobertura y administración los informa la empresa</small></div></div></section>';
@@ -119,7 +121,7 @@ AUS.app = (function () {
   const CAMPOS_R = {
     1: [['periodo', 'Mes inicial del periodo', 'month', 'Primer mes que quiere analizar'], ['meses', 'Número de meses', 'meses', 'De 1 a 12 meses'], ['trabajadores', 'Trabajadores promedio', 'n', 'Promedio de personas en el periodo', true],
       ['diasMes', 'Días laborales por mes', 'n', 'Días laborables de un mes típico (1 a 31)', true], ['horas', 'Horas de la jornada diaria', 'n', 'Horas estándar por día', true]],
-    2: [['casos', 'Casos de ausencia', 'n', 'Eventos de ausencia en el periodo', true], ['dias', 'Días de ausencia laborales', 'n', 'Días laborales perdidos (no calendario)', true], ['afectados', 'Trabajadores afectados (opcional)', 'n', 'Personas con al menos una ausencia']],
+    2: [['casos', 'Casos de ausencia', 'n', 'Número total de eventos de ausencia registrados durante el período analizado.', true], ['dias', 'Días de ausencia laborales', 'n', 'Total de días laborales perdidos por ausencias durante el período analizado.', true], ['afectados', 'Trabajadores afectados (opcional)', 'n', 'Número de personas que tuvieron al menos una ausencia durante el período analizado. Cada persona se cuenta una sola vez.']],
     3: [['salario', 'Salario promedio mensual (opcional)', 'mon', 'Si lo deja vacío se usa el supuesto del modelo: $' + nf(0).format(M.PARAMETROS.salarioDefecto)], ['heHoras', 'Horas extra para cubrir ausencias', 'n', 'Opcional'], ['heCosto', 'Costo de esas horas extra', 'mon', 'Opcional, en pesos'],
       ['reemplazos', 'Costo de reemplazos temporales', 'mon', 'Opcional, sin incluir lo ya sumado en horas extra'], ['admHoras', 'Horas de gestión administrativa', 'n', 'Opcional'], ['admCosto', 'Costo administrativo', 'mon', 'Opcional, en pesos']]
   };
@@ -243,7 +245,7 @@ AUS.app = (function () {
       '<div class="au-tab" id="auTab">' + (S.tab === 'segmentos' ? tSegmentos() : S.tab === 'economico' ? tEconomico() : S.tab === 'escenarios' ? tEscenarios() : S.tab === 'recomendaciones' ? tRecomendaciones() : S.tab === 'informe' ? tInforme() : tResumen()) + '</div>' +
       (S.tab !== 'informe' ? bandaCta('dashboard') : '');
   }
-  const bandaSim = () => '<div class="au-sim" role="note"><b>DATOS FICTICIOS — SIMULACIÓN — NO CORRESPONDE A UNA EMPRESA REAL</b><span>Datos de prueba del Modelo Excel Auditado V3. No son benchmark de mercado.</span></div>';
+  const bandaSim = () => '<div class="au-sim" role="note"><b>DATOS FICTICIOS — SIMULACIÓN — NO CORRESPONDE A UNA EMPRESA REAL</b><span><b>EXPLORA EL POTENCIAL DE LA HERRAMIENTA</b> · Estás viendo un ejemplo con datos simulados para descubrir cómo transformar el ausentismo en información para tomar decisiones.</span></div>';
   function panelSim() {
     return '<section class="au-simvars"><h3>Variables de la simulación</h3><p class="au-muted">Cambie las variables y observe cómo responden los resultados. Se aplican sobre los datos ficticios antes del motor de cálculo.</p><div class="au-simvars__g">' +
       '<label>Intensidad del ausentismo <output id="oInt">' + Math.round(S.sim.intensidad * 100) + ' %</output><input type="range" id="sInt" min="0" max="200" step="10" value="' + Math.round(S.sim.intensidad * 100) + '"><small>Multiplica casos, días, afectados, horas extra y costos de ausencia. 100 % = simulación original; 0 % = sin ausencias.</small></label>' +
@@ -374,14 +376,14 @@ AUS.app = (function () {
       '<section class="au-card"><header><h3>Desglose y origen de cada costo</h3></header><div class="au-tabla"><table><thead><tr><th>Componente</th><th class="n">Valor</th><th class="n">%</th><th>Origen</th></tr></thead><tbody>' +
       cs.map((c) => '<tr><td><b>' + c.nombre + '</b><span class="sec">' + c.grupo + ' · ' + esc(c.expl) + '</span></td><td class="n">' + mon(c.v) + '</td><td class="n">' + pct(t.total ? c.v / t.total : 0, 1) + '</td><td><span class="au-origen">' + c.origen + '</span></td></tr>').join('') +
       '<tr class="tot"><td>Impacto económico estimado</td><td class="n">' + mon(t.total) + '</td><td class="n">100 %</td><td></td></tr>' +
-      '<tr><td><b>Costos indirectos</b><span class="sec">Productividad, calidad, clima laboral</span></td><td class="n">No estimado</td><td></td><td><span class="au-origen">Fuera del modelo V3</span></td></tr></tbody></table></div></section></div>' +
+      '<tr><td><b>Costos indirectos</b><span class="sec">Productividad, calidad, clima laboral</span></td><td class="n">No estimado</td><td></td><td><span class="au-origen">Fuera del modelo</span></td></tr></tbody></table></div></section></div>' +
       '<div class="au-alerta info"><b>Cómo leer este impacto.</b> Es una <b>estimación</b>: el costo salarial se calcula con el salario promedio y los costos de cobertura y administración son los que ' + (S.datos.fuente === 'SIMULACION' ? 'trae la simulación (ficticios)' : 'informó la empresa') + '. Para evitar doble conteo, los reemplazos no deben incluir horas extra ya informadas, y el costo salarial no debe sumarse si su nómina ya lo registra como otro rubro. Los costos indirectos no se incluyen en el modelo. Nada de esto es un ahorro garantizado.</div>';
   }
   function graficasEconomico() {
     const t = R.total; if (!t.total) return;
     const cs = componentes(t);
     grafica(document.getElementById('gEco'), { grid: { left: 4, right: 96, top: 8, bottom: 4, containLabel: true }, tooltip: tip((p) => cs[p[0].dataIndex].nombre + '<br><b>' + mon(cs[p[0].dataIndex].v) + '</b> · ' + pct(cs[p[0].dataIndex].v / t.total, 1)),
-      xAxis: ejeVal(null, { show: false }), yAxis: ejeCat(['Costo salarial estimado', 'Horas extra', 'Reemplazos', 'Administración'], { inverse: true, axisLabel: { color: COL.tinta, fontSize: 12 } }),
+      xAxis: ejeVal(null, { show: false }), yAxis: ejeCat(['Costo salarial\nestimado', 'Horas extra', 'Reemplazos', 'Administración'], { inverse: true, axisLabel: { color: COL.tinta, fontSize: 12, lineHeight: 15, width: 110, overflow: 'break' } }),
       series: [{ type: 'bar', data: cs.map((c) => Math.round(c.v)), barMaxWidth: 22, itemStyle: { color: COL.osc, borderRadius: [0, 4, 4, 0] }, label: { show: true, position: 'right', color: COL.tinta, fontSize: 11, formatter: (p) => monM(p.value) } }] });
   }
 
@@ -406,8 +408,8 @@ AUS.app = (function () {
 
   /* ---------- Pestaña: Recomendaciones ---------- */
   function tablaPlan(rec) {
-    return '<div class="au-tabla"><table class="au-plan"><thead><tr><th class="n">#</th><th>Frente</th><th>Señal en sus datos</th><th>Acción sugerida</th><th>Responsable</th><th>Horizonte</th><th>Indicador</th><th>Tipo</th></tr></thead><tbody>' +
-      rec.map((r) => '<tr><td class="n"><b>' + r.prioridad + '</b></td><td><b>' + r.frente + '</b></td><td>' + esc(r.senal) + '</td><td>' + esc(r.accion) + '</td><td>' + r.responsable + '</td><td>' + r.horizonte + '</td><td>' + r.kpi + '</td><td><span class="au-tipo ' + r.tipo + '">' + (r.tipo === 'auto' ? 'Automática' : 'Requiere acompañamiento profesional') + '</span></td></tr>').join('') + '</tbody></table></div>';
+    return '<div class="au-tabla"><table class="au-plan"><colgroup><col style="width:4%"><col style="width:11%"><col style="width:19%"><col style="width:21%"><col style="width:11%"><col style="width:9%"><col style="width:11%"><col style="width:14%"></colgroup><thead><tr><th class="n">#</th><th>Frente</th><th>Señal en sus datos</th><th>Acción sugerida</th><th>Responsable</th><th>Horizonte</th><th>Indicador</th><th>Tipo</th></tr></thead><tbody>' +
+      rec.map((r) => '<tr><td class="n"><b>' + r.prioridad + '</b></td><td><b>' + r.frente + '</b></td><td data-l="Señal">' + esc(r.senal) + '</td><td data-l="Acción">' + esc(r.accion) + '</td><td data-l="Responsable">' + r.responsable + '</td><td data-l="Horizonte">' + r.horizonte + '</td><td data-l="Indicador">' + r.kpi + '</td><td><span class="au-tipo ' + r.tipo + '">' + (r.tipo === 'auto' ? 'Automática' : 'Con acompañamiento profesional') + '</span></td></tr>').join('') + '</tbody></table></div>';
   }
   function tRecomendaciones() {
     return '<section class="au-card"><header><h3>Recomendaciones y plan de acción</h3><span>Priorizado según la hoja PLAN_ACCION del modelo</span></header>' + tablaPlan(R.recomendaciones) +
@@ -431,7 +433,7 @@ AUS.app = (function () {
       '<img src="/ideascontrol/assets/ideascontrol.webp" alt="Ideas Control"><p class="au-kicker">Informe ejecutivo</p><h1>Impacto del ausentismo laboral</h1>' +
       '<p class="inf-emp">' + esc(S.empresaInforme || (sim ? 'Empresa ficticia de simulación' : 'Empresa')) + '</p><p>Periodo analizado: <b>' + esc(rango) + '</b> · Modalidad: ' + esc(S.modalidad) + ' · Generado el ' + new Date().toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }) + '</p></header>' +
       sec(1, 'Resumen ejecutivo', '<ul class="inf-l">' + R.hallazgos.slice(0, 3).map((h) => '<li>' + esc(h.texto) + '</li>').join('') + '</ul>') +
-      sec(2, 'Alcance', '<p>Fuente: ' + (sim ? 'datos ficticios del Modelo Excel Auditado V3' : d.fuente === 'RAPIDO' ? 'datos resumidos ingresados en el diagnóstico rápido (sin detalle por área, sede, turno ni categoría)' : 'plantilla agregada cargada por la empresa (' + esc((d.meta.archivos || []).join(', ')) + ')') + '. ' + (filtrosTxt ? 'Filtros aplicados: ' + esc(filtrosTxt) + '.' : 'Sin filtros.') + ' Solo datos agregados; sin información personal de trabajadores.</p>') +
+      sec(2, 'Alcance', '<p>Fuente: ' + (sim ? 'datos ficticios del Modelo Excel Auditado' : d.fuente === 'RAPIDO' ? 'datos resumidos ingresados en el diagnóstico rápido (sin detalle por área, sede, turno ni categoría)' : 'plantilla agregada cargada por la empresa (' + esc((d.meta.archivos || []).join(', ')) + ')') + '. ' + (filtrosTxt ? 'Filtros aplicados: ' + esc(filtrosTxt) + '.' : 'Sin filtros.') + ' Solo datos agregados; sin información personal de trabajadores.</p>') +
       sec(3, 'Periodo analizado', '<p>' + esc(rango) + ' · ' + num(t.periodos) + ' periodo(s) · ' + num(t.disponibles) + ' días disponibles.</p>') +
       sec(4, 'Indicadores principales', '<div class="inf-kpis">' + [['Días de ausencia', num(t.dias, 2)], ['Casos', num(t.casos)], ['Tasa de ausentismo', pct(t.tasa)], ['Impacto económico estimado', mon(t.total)], ['Costo por caso', t.costoCaso == null ? 'No aplica' : mon(t.costoCaso)], ['Costo por día', t.costoDia == null ? 'No aplica' : mon(t.costoDia)], ['Población promedio', num(t.poblacion, t.poblacion % 1 ? 2 : 0)], ['Población afectada (proxy)', d.fuente !== 'RAPIDO' || d.meta.afectadosInformado ? pct(t.pctAfectados, 1) : 'No informada']].map((k) => '<div><span>' + k[0] + '</span><b>' + k[1] + '</b></div>').join('') + '</div>') +
       sec(5, 'Tendencias', R.disponible.tendencia ? '<div class="au-graf inf-g" id="iTasa"></div>' : vacio) +
@@ -447,7 +449,7 @@ AUS.app = (function () {
       sec(15, 'Plan de acción', tablaPlan(R.recomendaciones)) +
       sec(16, 'Limitaciones', '<ul class="inf-l">' + limitaciones().map((x) => '<li>' + x + '</li>').join('') + '</ul>') +
       sec(17, 'Próximos pasos con Ideas Control', '<p>Valide estos resultados con un consultor de Ideas Control: interpretación de hallazgos, priorización de acciones y seguimiento mensual. Conozca cómo TimeVision convierte las marcaciones en indicadores de ausentismo, cobertura y costo.</p><p class="no-print"><button type="button" class="au-btn au-btn--pri" data-cta="acompanado" data-origen="informe">Solicitar diagnóstico acompañado</button> <button type="button" class="au-btn au-btn--sec" data-cta="demo" data-origen="informe">Agendar demostración de TimeVision</button></p><p class="print-only">Contacto: info@ideascontrol.com · +57 321 318 4853 · www.ideascontrol.com</p>') +
-      '<footer class="inf-pie">Ideas Control Equipos y Soluciones S.A.S. · Calculadora de Impacto del Ausentismo · Modelo Excel Auditado V3 · Estimaciones con datos agregados; no es una auditoría financiera, legal ni médica.</footer></article>';
+      '<footer class="inf-pie">Ideas Control Equipos y Soluciones S.A.S. · Calculadora de Impacto del Ausentismo · Modelo Excel Auditado · Estimaciones con datos agregados; no es una auditoría financiera, legal ni médica.</footer></article>';
   }
   function limitaciones() {
     const d = S.datos, l = [
