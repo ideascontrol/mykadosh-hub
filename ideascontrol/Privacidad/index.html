@@ -17,9 +17,11 @@
   header.top { background: #fff; border-bottom: 1px solid var(--linea); }
   header.top .w { max-width: 1140px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; gap: 14px; }
   header.top img { height: 42px; display: block; }
-  .hero { background: var(--navy); color: #fff; }
-  .hero .w { max-width: 1140px; margin: 0 auto; padding: 38px 20px 34px; }
-  .hero .eyebrow { margin: 0 0 8px; font-size: 12.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--oro); }
+  /* Encabezado con la identidad de las landings de IC (Centro de herramientas / Artículos), sin cambiar su altura */
+  .hero { background: radial-gradient(1200px 400px at 85% -10%, rgba(21, 144, 144, .45), transparent 60%), linear-gradient(135deg, #0B2945 0%, #0E4C7A 55%, #0E76BC 100%); color: #fff; position: relative; overflow: hidden; }
+  .hero::after { content: ''; position: absolute; right: -80px; bottom: -160px; width: 340px; height: 340px; border-radius: 50%; border: 56px solid rgba(255, 255, 255, .05); pointer-events: none; }
+  .hero .w { max-width: 1140px; margin: 0 auto; padding: 38px 20px 34px; position: relative; z-index: 1; }
+  .hero .eyebrow { margin: 0 0 8px; font-size: 12.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #8FE0D8; }
   .hero h1 { margin: 0 0 10px; font-size: clamp(26px, 4vw, 38px); line-height: 1.15; letter-spacing: -.3px; }
   .hero p { margin: 0; max-width: 760px; color: #C9D6E2; font-size: 15.5px; }
   .meta { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 18px; font-size: 14px; color: #DCE6EE; }
