@@ -112,9 +112,10 @@ AUS.app = (function () {
         C.OFERTA.map((o) => '<div class="au-of au-of--' + o.id + '"><span class="au-pill">' + esc(o.etiqueta) + '</span><b>' + esc(o.nombre) + '</b><strong>' + esc(o.precio) + '</strong><small>' + esc(o.alcance) + '</small>' +
           (o.id === 'premium' ? '<button type="button" class="au-link" data-cta="acompanado" data-origen="oferta">Solicitar →</button>' : o.id === 'ic' ? '<button type="button" class="au-link" data-cta="demo" data-origen="oferta">Agendar demo →</button>' : o.id === 'report' ? '<button type="button" class="au-link" data-ir="completo">Iniciar →</button>' : o.id === 'continuity' ? '<button type="button" class="au-link" data-cta="asesoria" data-origen="oferta seguimiento">Consultar →</button>' : '<button type="button" class="au-link" data-ir="rapido">Empezar →</button>') + '</div>').join('') + '</div></section>' : '') +
       '<section class="au-sec au-metodo"><h2>¿Cómo estimamos el impacto del ausentismo?</h2><div class="au-formulas">' +
-      '<div><b>Tasa de ausentismo</b><code>Días de ausencia laborales ÷ días disponibles</code><small>Días disponibles = trabajadores promedio × días laborales del periodo</small></div>' +
-      '<div><b>Costo salarial estimado</b><code>Días de ausencia × salario mensual ÷ días laborales</code><small>Aproximación del valor de los días perdidos</small></div>' +
-      '<div><b>Impacto económico estimado</b><code>Costo salarial + horas extra + reemplazos + administración</code><small>Los costos de cobertura y administración los informa la empresa</small></div></div></section>';
+      '<div><b>Tasa de ausentismo</b><p>Proporción de tiempo laboral perdido por ausencias, frente al tiempo laboral disponible durante el período.</p><strong>Mide la pérdida de capacidad laboral.</strong></div>' +
+      '<div><b>Costo salarial estimado</b><p>Estimación del valor salarial correspondiente a los días laborales perdidos.</p><strong>Cuantifica el valor salarial de las ausencias.</strong></div>' +
+      '<div><b>Impacto económico estimado</b><p>Incluye el costo salarial estimado y otros costos asociados, como cobertura, reemplazos y administración, cuando se dispone de la información.</p><strong>Ofrece una visión del impacto económico del ausentismo.</strong></div></div>' +
+      '<p class="au-metodo__nota">Los resultados son estimaciones y dependen de la calidad, cobertura y precisión de los datos suministrados.</p></section>';
   }
 
   /* ======================= MODALIDAD 1 · DIAGNÓSTICO RÁPIDO ======================= */
