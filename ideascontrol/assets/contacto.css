@@ -1,5 +1,5 @@
 /* Bloque de contacto compartido · Ideas Control
-   Usado en /ideascontrol/Herramientas/ y /ideascontrol/Recursos/ */
+   Usado en /ideascontrol/Herramientas/ y /ideascontrol/Recursos/ (con assets/ic-centro.css y assets/js/ic-contacto.js) */
 .ic-contacto {
   --c-azul: #0E76BC; --c-teal: #159090; --c-oro: #E0B93A; --c-navy: #0B2945;
   --c-tinta: #1D2B36; --c-gris: #5B6770; --c-linea: #E3E8EC;
