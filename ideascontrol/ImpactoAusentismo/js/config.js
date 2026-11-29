@@ -26,8 +26,8 @@ window.AUS_CFG = {
   OFERTA: [
     { id: 'free', etiqueta: 'Gratis', nombre: 'Diagnóstico rápido', precio: '$0', alcance: 'Formulario corto e indicadores básicos.' },
     { id: 'report', etiqueta: 'Informe', nombre: 'Informe completo', precio: '$299.000 COP', alcance: 'Informe ejecutivo, segmentación disponible, costos, escenarios y recomendaciones.' },
-    { id: 'premium', etiqueta: 'Acompañado', nombre: 'Diagnóstico acompañado', precio: '$600.000 – $1.200.000 COP', alcance: 'Sesión, interpretación, validación, priorización y plan.' },
-    { id: 'continuity', etiqueta: 'Seguimiento', nombre: 'Seguimiento mensual', precio: '$300.000 – $800.000 COP/mes', alcance: 'KPI, acciones, comparativo y seguimiento.' },
+    { id: 'premium', etiqueta: 'Acompañado', nombre: 'Diagnóstico acompañado', precio: 'Cotización', alcance: 'Sesión, interpretación, validación, priorización y plan.' },
+    { id: 'continuity', etiqueta: 'Seguimiento', nombre: 'Seguimiento mensual', precio: 'Cotización', alcance: 'KPI, acciones, comparativo y seguimiento.' },
     { id: 'ic', etiqueta: 'Solución IC', nombre: 'Demostración TimeVision', precio: 'Cotización', alcance: 'Demostración o propuesta tecnológica de Ideas Control.' }
   ],
 
