@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/ideascontrol/assets/contacto.css?v=1.0.0">
-<link rel="stylesheet" href="/ideascontrol/assets/ic-centro.css?v=1.0.0">
+<link rel="stylesheet" href="/ideascontrol/assets/ic-centro.css?v=1.0.1">
 </head>
 <body>
 <header class="barra"><div class="barra__in"><img src="/ideascontrol/assets/ideascontrol.webp" alt="Ideas Control Equipos y Soluciones S.A.S.">
@@ -19,8 +19,6 @@
   <p class="kicker">Herramientas gratuitas para su empresa</p>
   <h1>Centro de herramientas <span>empresariales</span></h1>
   <p class="lema">Del dato a la decisión. De la decisión al resultado. Diagnósticos y calculadoras para medir el tiempo, la asistencia y su impacto en la operación.</p>
-  <label class="buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="q" type="search" placeholder="Buscar una herramienta…" aria-label="Buscar una herramienta" autocomplete="off"></label>
   <div class="datos" id="datos"></div>
 </div></section>
 
@@ -78,7 +76,6 @@ const cats = [...new Set(HERRAMIENTAS.map((h) => h.cat))];
 document.getElementById('datos').innerHTML = '<div><b>' + HERRAMIENTAS.length + '</b><small>herramientas</small></div><div><b>' + cats.length + '</b><small>categorías</small></div><div><b>Gratis</b><small>sin instalar nada</small></div>';
 document.getElementById('chips').innerHTML = ['Todas'].concat(cats).map((c, i) => '<button type="button" data-c="' + (i ? esc(c) : '') + '"' + (i ? '' : ' class="on"') + '>' + esc(c) + '</button>').join('');
 document.querySelectorAll('#chips button').forEach((b) => { b.onclick = () => { cat = b.dataset.c; document.querySelectorAll('#chips button').forEach((x) => x.classList.toggle('on', x === b)); pintar(); }; });
-document.getElementById('q').addEventListener('input', (e) => { q = e.target.value; pintar(); });
 pintar();
 /* Artículos del Centro de conocimiento (los 3 más recientes) */
 (function () {

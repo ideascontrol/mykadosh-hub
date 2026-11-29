@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/ideascontrol/assets/contacto.css?v=1.0.0">
-<link rel="stylesheet" href="/ideascontrol/assets/ic-centro.css?v=1.0.0">
+<link rel="stylesheet" href="/ideascontrol/assets/ic-centro.css?v=1.0.1">
 </head>
 <body>
 <header class="barra"><div class="barra__in"><a href="/ideascontrol/Herramientas/"><img src="/ideascontrol/assets/ideascontrol.webp" alt="Ideas Control Equipos y Soluciones S.A.S."></a>
@@ -24,8 +24,6 @@
   <p class="kicker">Centro de conocimiento</p>
   <h1>Artículos sobre tiempo <span>y asistencia</span></h1>
   <p class="lema">Del dato a la decisión. Ideas prácticas para controlar la asistencia, las horas extra y la nómina con información a tiempo. Cada artículo trae una herramienta gratuita para aplicarlo en tu empresa.</p>
-  <label class="buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="q" type="search" placeholder="Buscar un tema…" aria-label="Buscar un artículo" autocomplete="off"></label>
   <div class="datos" id="datos"></div>
 </div></section>
 
@@ -54,7 +52,6 @@
   var chips = document.getElementById('chips');
   chips.innerHTML = ['Todos'].concat(temas).map(function (t, i) { return '<button type="button" data-t="' + (i ? esc(t) : '') + '"' + (i ? '' : ' class="on"') + '>' + esc(t) + '</button>'; }).join('');
   chips.querySelectorAll('button').forEach(function (b) { b.onclick = function () { tema = b.dataset.t; chips.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); pintar(); }; });
-  document.getElementById('q').addEventListener('input', function (e) { q = e.target.value; pintar(); });
   function pintar() {
     var t = norm(q).split(/\s+/).filter(Boolean);
     var l = A.filter(function (a) { return (!tema || a.tema === tema) && t.every(function (x) { return norm(a.titulo + ' ' + a.resumen + ' ' + a.tema).indexOf(x) >= 0; }); });
