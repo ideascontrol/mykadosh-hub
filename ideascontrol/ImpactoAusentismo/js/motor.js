@@ -20,6 +20,8 @@
    Cambios documentados frente al Excel (ver README):
    - Costo por caso / por día: el Excel devuelve 0 cuando no hay casos o días (IFERROR);
      la Especificación indica «No calcular si casos = 0»: aquí se devuelve null («No aplica»).
+   - % de ausentismo pago (meta.pagoAus, por defecto 100 %): el costo salarial estimado se multiplica por
+     la parte de los días de ausencia que paga la empresa. Con 100 % el resultado es igual al Excel.
    - Campo interno «meses» en población (solo diagnóstico rápido, por defecto 1): permite
      un periodo de varios meses sin alterar la fórmula salarial (salario mensual × meses).
    - Los segmentos (área, sede, turno, categoría) usan la misma fórmula del MOTOR
@@ -65,7 +67,7 @@
       pob: [{ periodo: f.periodo, area: g, sede: g, turno: g, trabajadores: num(f.trabajadores), dias: num(f.diasMes) * (f.meses || 1), horas: num(f.horas) || PARAMETROS.jornada, salario: num(f.salario), meses: f.meses || 1 }],
       aus: [{ periodo: f.periodo, area: g, sede: g, turno: g, categoria: 'Total', casos: num(f.casos), dias: num(f.dias), afectados: num(f.afectados),
         heHoras: num(f.heHoras), heCosto: num(f.heCosto), reemplazos: num(f.reemplazos), admHoras: num(f.admHoras), admCosto: num(f.admCosto) }],
-      meta: { meses: f.meses || 1, salarioSupuesto: !!f.salarioSupuesto, origenCostos: 'reportado', afectadosInformado: f.afectados != null && f.afectados !== '' }
+      meta: { meses: f.meses || 1, pagoAus: f.pago == null || f.pago === '' || isNaN(f.pago) ? 1 : Math.min(100, Math.max(0, f.pago)) / 100, salarioSupuesto: !!f.salarioSupuesto, origenCostos: 'reportado', afectadosInformado: f.afectados != null && f.afectados !== '' }
     };
   }
 
@@ -85,8 +87,9 @@
   function vacio(periodo) {
     return { periodo, poblacion: 0, disponibles: 0, masa: 0, casos: 0, dias: 0, afectados: 0, heHoras: 0, heCosto: 0, reemplazos: 0, admHoras: 0, admCosto: 0, salarial: 0, total: 0 };
   }
-  function cerrar(m) {
-    m.salarial = div(m.masa, m.disponibles) * m.dias;                      // MOTOR!G
+  // pago = % de ausentismo pago (0 a 1). 1 = 100 % = fórmula original del Excel.
+  function cerrar(m, pago) {
+    m.salarial = div(m.masa, m.disponibles) * m.dias * (pago == null ? 1 : pago);   // MOTOR!G × % pagado
     m.total = m.salarial + m.heCosto + m.reemplazos + m.admCosto;            // MOTOR!K
     m.tasa = div(m.dias, m.disponibles);                                     // MOTOR!L
     m.pctAfectados = div(Math.min(m.poblacion, m.afectados), m.poblacion);   // MOTOR!M (proxy)
@@ -94,12 +97,12 @@
     m.costoDia = divNull(m.total, m.dias);                                   // MOTOR!O
     return m;
   }
-  function indicadores(pob, aus) {
+  function indicadores(pob, aus, pago) {
     const mp = new Map();
     const de = (p) => { let m = mp.get(p); if (!m) mp.set(p, m = vacio(p)); return m; };
     pob.forEach((r) => { const m = de(r.periodo); m.poblacion += r.trabajadores; m.disponibles += r.trabajadores * r.dias; m.masa += r.trabajadores * r.salario * (r.meses || 1); });
     aus.forEach((r) => { const m = de(r.periodo); m.casos += r.casos; m.dias += r.dias; m.afectados += r.afectados; m.heHoras += r.heHoras; m.heCosto += r.heCosto; m.reemplazos += r.reemplazos; m.admHoras += r.admHoras; m.admCosto += r.admCosto; });
-    const meses = Array.from(mp.values()).sort((a, b) => (a.periodo < b.periodo ? -1 : 1)).map(cerrar);
+    const meses = Array.from(mp.values()).sort((a, b) => (a.periodo < b.periodo ? -1 : 1)).map((m) => cerrar(m, pago));
     // Fila TOTAL / PROMEDIO
     const t = vacio('TOTAL');
     meses.forEach((m) => { ['disponibles', 'casos', 'dias', 'afectados', 'heHoras', 'heCosto', 'reemplazos', 'admHoras', 'admCosto', 'salarial', 'total'].forEach((k) => { t[k] += m[k]; }); });
@@ -123,12 +126,12 @@
     const v = valores(datos, dim).filter((x) => x !== SIN_DETALLE && x !== 'Total');
     return v.length > 1;
   }
-  function porDimension(sub, dim) {
+  function porDimension(sub, dim, pago) {
     const vals = valores(sub, dim);
     return vals.map((v) => {
       const pob = dim === 'categoria' ? sub.pob : sub.pob.filter((r) => r[dim] === v);
       const aus = sub.aus.filter((r) => r[dim] === v);
-      return { valor: v, ...indicadores(pob, aus).total };
+      return { valor: v, ...indicadores(pob, aus, pago).total };
     }).sort((a, b) => b.dias - a.dias);
   }
   // Pareto: concentración de días de ausencia por área · categoría
@@ -140,11 +143,11 @@
     return Array.from(m.entries()).sort((a, b) => b[1] - a[1]).filter((x) => x[1] > 0).map(([k, d]) => { acc += d; return { clave: k, dias: d, pct: div(d, tot), acumulado: div(acc, tot) }; });
   }
   // Mapa de calor: tasa por área × periodo
-  function calor(sub) {
+  function calor(sub, pago) {
     const areas = valores(sub, 'area'), periodos = Array.from(new Set(sub.pob.map((r) => r.periodo))).sort();
     const celdas = [];
     areas.forEach((a, i) => {
-      const ind = indicadores(sub.pob.filter((r) => r.area === a), sub.aus.filter((r) => r.area === a)).meses;
+      const ind = indicadores(sub.pob.filter((r) => r.area === a), sub.aus.filter((r) => r.area === a), pago).meses;
       periodos.forEach((p, j) => { const m = ind.find((x) => x.periodo === p); celdas.push([j, i, m ? m.tasa : 0, m ? m.dias : 0]); });
     });
     return { areas, periodos, celdas };
@@ -165,19 +168,20 @@
   /* ---------- Cálculo completo ---------- */
   function calcular(datos, f, pcts) {
     const sub = filtrar(datos, f);
-    const ind = indicadores(sub.pob, sub.aus);
+    const pago = datos.meta && datos.meta.pagoAus != null ? datos.meta.pagoAus : 1;
+    const ind = indicadores(sub.pob, sub.aus, pago);
     const disp = {};
     DIMS.forEach((d) => { disp[d] = dimDisponible(datos, d); });
     disp.tendencia = ind.meses.length > 1 && datos.fuente !== 'RAPIDO';
     const out = {
       fuente: datos.fuente, filtro: f || {}, meta: datos.meta || {},
       total: ind.total, meses: ind.meses, disponible: disp,
-      porArea: disp.area ? porDimension(sub, 'area') : [],
-      porSede: disp.sede ? porDimension(sub, 'sede') : [],
-      porTurno: disp.turno ? porDimension(sub, 'turno') : [],
-      porCategoria: disp.categoria ? porDimension(sub, 'categoria') : [],
+      porArea: disp.area ? porDimension(sub, 'area', pago) : [],
+      porSede: disp.sede ? porDimension(sub, 'sede', pago) : [],
+      porTurno: disp.turno ? porDimension(sub, 'turno', pago) : [],
+      porCategoria: disp.categoria ? porDimension(sub, 'categoria', pago) : [],
       pareto: disp.area && disp.categoria ? pareto(sub) : [],
-      calor: disp.area && disp.tendencia ? calor(sub) : null,
+      calor: disp.area && disp.tendencia ? calor(sub, pago) : null,
       escenarios: escenarios(ind.total, pcts)
     };
     out.hallazgos = hallazgos(out);

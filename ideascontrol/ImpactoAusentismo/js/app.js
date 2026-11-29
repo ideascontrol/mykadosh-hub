@@ -18,7 +18,7 @@ AUS.app = (function () {
   let S;
   function nuevaSesion() {
     S = { id: uid(), modalidad: null, datos: null, filtro: {}, pcts: M.PARAMETROS.escenarios.slice(), tab: 'resumen',
-      rapido: { paso: 1, v: { periodo: mesAnterior(), meses: 1, diasMes: 22, horas: M.PARAMETROS.jornada } },
+      rapido: { paso: 1, v: { periodo: mesAnterior(), meses: 1, diasMes: 22, horas: M.PARAMETROS.jornada, pago: 100 } },
       completo: { paso: 1, registrado: false, validacion: null, archivos: null },
       sim: { intensidad: 1, salario: 1 }, empresaInforme: '', leads: [] };
   }
@@ -159,8 +159,8 @@ AUS.app = (function () {
     1: [['periodo', 'Mes inicial del periodo', 'month', 'Primer mes que quieres analizar'], ['meses', 'Número de meses', 'meses', 'De 1 a 12 meses'], ['trabajadores', 'Trabajadores promedio', 'n', 'Promedio de personas en el periodo', true],
       ['diasMes', 'Días laborales por mes', 'n', 'Días laborables de un mes típico (1 a 31)', true], ['horas', 'Horas de la jornada diaria', 'n', 'Horas estándar por día', true]],
     2: [['casos', 'Casos de ausencia', 'n', 'Número total de episodios de ausencia registrados durante el período analizado.', true], ['dias', 'Días de ausencia laborales', 'n', 'Total de días laborales perdidos por ausencias durante el período analizado.', true], ['afectados', 'Trabajadores afectados (opcional)', 'n', 'Número de personas que tuvieron al menos una ausencia durante el período analizado. Cada persona se cuenta una sola vez.']],
-    3: [['salario', 'Salario promedio mensual (opcional)', 'mon', 'Si lo deja vacío se usa el supuesto del modelo: $' + nf(0).format(M.PARAMETROS.salarioDefecto)], ['heHoras', 'Horas extra para cubrir ausencias', 'n', 'Opcional'], ['heCosto', 'Costo de esas horas extra', 'mon', 'Opcional, en pesos'],
-      ['reemplazos', 'Costo de reemplazos temporales', 'mon', 'Opcional, sin incluir lo ya sumado en horas extra'], ['admHoras', 'Horas de gestión administrativa', 'n', 'Opcional'], ['admCosto', 'Costo administrativo', 'mon', 'Opcional, en pesos']]
+    3: [['salario', 'Salario promedio mensual (opcional)', 'mon', 'Si lo dejas vacío se usa el supuesto del modelo: $' + nf(0).format(M.PARAMETROS.salarioDefecto)], ['heHoras', 'Horas extra para cubrir ausencias', 'n', 'Opcional'], ['heCosto', 'Costo de esas horas extra', 'mon', 'Opcional, en pesos'],
+      ['reemplazos', 'Costo de reemplazos temporales', 'mon', 'Opcional, sin incluir lo ya sumado en horas extra'], ['admHoras', 'Horas de gestión administrativa', 'n', 'Opcional'], ['admCosto', 'Costo administrativo', 'mon', 'Opcional, en pesos'], ['pago', '% de ausentismo pago', 'pct', 'Parte de los días de ausencia que la empresa paga, de 0 % a 100 %', true]]
   };
   const TIT_R = { 1: 'Periodo y población', 2: 'Ausencias del periodo', 3: 'Costos (opcionales)' };
   function vValidacionRapida() {
@@ -172,7 +172,7 @@ AUS.app = (function () {
       '<p class="au-muted">Validamos la estructura y la coherencia de tus datos. Si algo no cuadra, vuelve a editarlo.</p></div>' +
       '<div class="au-resumen-datos"><div><span>Periodo</span><b>' + esc(per(v.periodo)) + (v.meses > 1 ? ' + ' + (v.meses - 1) + ' mes(es)' : '') + '</b></div><div><span>Trabajadores</span><b>' + num(v.trabajadores, v.trabajadores % 1 ? 2 : 0) + '</b></div>' +
       '<div><span>Días disponibles</span><b>' + num(disp) + '</b></div><div><span>Casos</span><b>' + num(v.casos) + '</b></div><div><span>Días de ausencia</span><b>' + num(v.dias, v.dias % 1 ? 2 : 0) + '</b></div>' +
-      '<div><span>Salario promedio</span><b>' + (salSup ? '$' + nf(0).format(M.PARAMETROS.salarioDefecto) + ' *' : '$' + nf(0).format(v.salario)) + '</b></div></div>' +
+      '<div><span>Ausentismo pago</span><b>' + nf(0).format(v.pago) + ' %</b></div><div><span>Salario promedio</span><b>' + (salSup ? '$' + nf(0).format(M.PARAMETROS.salarioDefecto) + ' *' : '$' + nf(0).format(v.salario)) + '</b></div></div>' +
       '<ul class="au-checks">' +
       fila(true, 'Población, días laborales y jornada con valores válidos.') +
       fila(true, 'Días de ausencia dentro de los días disponibles (' + num(v.dias, 2) + ' de ' + num(disp) + ').') +
@@ -190,7 +190,7 @@ AUS.app = (function () {
       let ctrl;
       if (tipo === 'month') ctrl = '<input type="month" id="r_' + k + '" data-k="' + k + '" value="' + esc(v[k] || '') + '" min="2015-01" max="2035-12">';
       else if (tipo === 'meses') ctrl = '<select id="r_' + k + '" data-k="' + k + '">' + Array.from({ length: 12 }, (_, i) => '<option value="' + (i + 1) + '"' + (+v[k] === i + 1 ? ' selected' : '') + '>' + (i + 1) + (i ? ' meses' : ' mes') + '</option>').join('') + '</select>';
-      else ctrl = '<div class="au-in">' + (tipo === 'mon' ? '<em>$</em>' : '') + '<input type="text" inputmode="decimal" id="r_' + k + '" data-k="' + k + '" data-t="' + tipo + '" value="' + esc(fmtIn(v[k])) + '" autocomplete="off"' + (k === 'salario' ? ' placeholder="' + nf(0).format(M.PARAMETROS.salarioDefecto) + '"' : '') + '></div>';
+      else ctrl = '<div class="au-in">' + (tipo === 'mon' ? '<em>$</em>' : '') + '<input type="text" inputmode="decimal" id="r_' + k + '" data-k="' + k + '" data-t="' + tipo + '" value="' + esc(tipo === 'pct' ? (v[k] == null || v[k] === '' || isNaN(v[k]) ? '' : nf(0).format(v[k])) : fmtIn(v[k])) + '" autocomplete="off"' + (k === 'salario' ? ' placeholder="' + nf(0).format(M.PARAMETROS.salarioDefecto) + '"' : '') + '>' + (tipo === 'pct' ? '<em class="suf">%</em>' : '') + '</div>';
       return '<div class="au-campo"><label for="r_' + k + '">' + lbl + (req ? ' <span class="req">*</span>' : '') + '</label>' + ctrl + '<small>' + esc(ayuda) + '</small><p class="au-err" id="e_' + k + '"></p></div>';
     };
     return '<section class="au-panel au-wizard"><div class="au-wiz-cab"><p class="au-kicker">Diagnóstico rápido · gratis</p><h1>' + TIT_R[p] + '</h1>' +
@@ -228,7 +228,10 @@ AUS.app = (function () {
       // Consistencia: si cada caso es al menos un día completo, días ≥ casos. Es alerta, no bloqueo (puede haber ausencias parciales).
       if (!e.casos && !e.dias && v.dias < v.casos) w.push(MSG_DIAS_CASOS);
     }
-    if (paso === 3) ['salario', 'heHoras', 'heCosto', 'reemplazos', 'admHoras', 'admCosto'].forEach(opc);
+    if (paso === 3) {
+      ['salario', 'heHoras', 'heCosto', 'reemplazos', 'admHoras', 'admCosto'].forEach(opc);
+      req('pago'); if (!e.pago && (v.pago > 100 || v.pago % 1)) e.pago = 'Escribe un porcentaje entero entre 0 y 100.';
+    }
     return { e, w };
   }
 
@@ -262,6 +265,7 @@ AUS.app = (function () {
       html += '<h1>Carga tu archivo</h1><label class="au-drop" id="cDrop" for="cFile"><input type="file" id="cFile" accept=".xlsx,.xls,.csv" multiple>' +
         '<b>Arrastra aquí la plantilla diligenciada</b><span>o haz clic para elegirla · Excel (.xlsx) o dos archivos CSV · máximo 5 MB</span>' + (P.archivos ? '<em>' + esc(P.archivos.join(', ')) + '</em>' : '') + '</label>' +
         '<div id="cEstado" aria-live="polite">' + (V ? vValidacion(V) : '') + '</div>' +
+        (V && !V.errores.length && V.datos ? '<div class="au-config"><h3>Configuración</h3><div class="au-campo"><label for="cPago">% de ausentismo pago <span class="req">*</span></label><div class="au-in au-in--pct0"><input type="text" inputmode="numeric" id="cPago" value="' + nf(0).format(P.pago == null ? 100 : P.pago) + '"><em class="suf">%</em></div><small>Parte de los días de ausencia que la empresa paga, de 0 % a 100 %. Se aplica al costo salarial estimado.</small><p class="au-err" id="e_cPago"></p></div></div>' : '') +
         '<div class="au-wiz-pie"><button type="button" class="au-btn au-btn--sec" id="cAtras">← Plantilla</button>' + (V && !V.errores.length && V.datos ? '<button type="button" class="au-btn au-btn--pri" id="cProcesar">' + (V.advertencias.length ? 'Procesar con advertencias →' : 'Procesar y ver resultados →') + '</button>' : '') + '</div>';
     }
     return html + '</section>';
@@ -426,10 +430,11 @@ AUS.app = (function () {
   }
 
   /* ---------- Pestaña: Impacto económico ---------- */
+  const pagoPct = () => Math.round(((S.datos && S.datos.meta && S.datos.meta.pagoAus != null) ? S.datos.meta.pagoAus : 1) * 100);
   function componentes(t) {
     const sim = S.datos.fuente === 'SIMULACION', rep = sim ? 'Ficticio (simulación)' : 'Reportado por la empresa';
     return [
-      { k: 'salarial', grupo: 'Costo directo', nombre: 'Costo salarial estimado de los días perdidos', v: t.salarial, origen: sim ? 'Ficticio · calculado' : S.datos.meta.salarioSupuesto ? 'Estimado con salario supuesto' : 'Estimado (calculado)', expl: 'Σ(trabajadores × salario mensual) ÷ días disponibles × días de ausencia, por periodo.' },
+      { k: 'salarial', grupo: 'Costo directo', nombre: 'Costo salarial estimado de los días perdidos', v: t.salarial, origen: sim ? 'Ficticio · calculado' : S.datos.meta.salarioSupuesto ? 'Estimado con salario supuesto' : 'Estimado (calculado)', expl: 'Σ(trabajadores × salario mensual) ÷ días disponibles × días de ausencia, por periodo' + (pagoPct() < 100 ? ', × ' + pagoPct() + ' % de ausentismo pago.' : '. Ausentismo pago: 100 %.') },
       { k: 'he', grupo: 'Costo de cobertura', nombre: 'Horas extra de cobertura', v: t.heCosto, origen: rep, expl: num(t.heHoras, 1) + ' horas extra informadas para cubrir ausencias.' },
       { k: 'rem', grupo: 'Costo de cobertura', nombre: 'Reemplazos temporales', v: t.reemplazos, origen: rep, expl: 'No debe incluir lo ya sumado en horas extra.' },
       { k: 'adm', grupo: 'Costo administrativo', nombre: 'Gestión administrativa', v: t.admCosto, origen: rep, expl: num(t.admHoras, 1) + ' horas administrativas informadas.' }
@@ -528,6 +533,7 @@ AUS.app = (function () {
     ];
     if (d.fuente === 'SIMULACION') l.unshift('Datos ficticios de simulación: no corresponden a una empresa real ni son benchmark de mercado.');
     if (d.fuente === 'RAPIDO') l.unshift('Diagnóstico rápido: sin detalle mensual, por área, sede, turno ni categoría; los análisis segmentados no aplican.');
+    l.push('El costo salarial considera un ' + pagoPct() + ' % de ausentismo pago' + (d.fuente === 'SIMULACION' ? ' (valor de la simulación).' : ', según lo informado.'));
     if (d.meta && d.meta.salarioSupuesto) l.push('Se usó el salario de referencia del modelo ($' + nf(0).format(M.PARAMETROS.salarioDefecto) + ') porque no se informó salario.');
     if (!R.total.heCosto && !R.total.reemplazos && R.total.dias) l.push('No se informaron costos de cobertura: el impacto puede estar subestimado.');
     return l;
@@ -547,7 +553,7 @@ AUS.app = (function () {
     const t = R.total, wb = XLSX.utils.book_new(), sim = S.datos.fuente === 'SIMULACION';
     const hoja = (n, filas) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(filas), n);
     hoja('RESUMEN', [['Calculadora de Impacto del Ausentismo · Ideas Control'], [sim ? 'DATOS FICTICIOS — SIMULACIÓN — NO CORRESPONDE A UNA EMPRESA REAL' : 'Modalidad: ' + S.modalidad], ['Generado', new Date().toISOString().slice(0, 10)], [],
-      ['Indicador', 'Valor'], ['Población promedio', t.poblacion], ['Días disponibles', t.disponibles], ['Casos', t.casos], ['Días de ausencia', t.dias], ['Tasa de ausentismo', t.tasa], ['Horas extra cobertura', t.heHoras],
+      ['Indicador', 'Valor'], ['% de ausentismo pago', pagoPct() / 100], ['Población promedio', t.poblacion], ['Días disponibles', t.disponibles], ['Casos', t.casos], ['Días de ausencia', t.dias], ['Tasa de ausentismo', t.tasa], ['Horas extra cobertura', t.heHoras],
       ['Costo salarial estimado', Math.round(t.salarial)], ['Costo horas extra', t.heCosto], ['Costo reemplazos', t.reemplazos], ['Costo administrativo', t.admCosto], ['Impacto económico estimado', Math.round(t.total)],
       ['Costo por caso', t.costoCaso == null ? 'No aplica' : Math.round(t.costoCaso)], ['Costo por día', t.costoDia == null ? 'No aplica' : Math.round(t.costoDia)], ['% población afectada (proxy)', t.pctAfectados]]);
     hoja('MENSUAL', [['Periodo', 'Población', 'Días disponibles', 'Casos', 'Días ausencia', 'Horas extra', 'Costo salarial', 'Costo HE', 'Reemplazos', 'Administración', 'Costo total', 'Tasa', '% afectados (proxy)']].concat(R.meses.map((m) => [m.periodo, m.poblacion, m.disponibles, m.casos, m.dias, m.heHoras, Math.round(m.salarial), m.heCosto, m.reemplazos, m.admCosto, Math.round(m.total), m.tasa, m.pctAfectados])));
@@ -685,7 +691,14 @@ AUS.app = (function () {
       drop.addEventListener('drop', (e) => { if (e.dataTransfer.files.length) cargarArchivos(e.dataTransfer.files); });
     }
     const pr = document.getElementById('cProcesar');
-    if (pr) pr.onclick = () => procesar(() => { S.datos = P.validacion.datos; S.modalidad = MODOS.CLIENTE; S.filtro = {}; S.tab = 'resumen'; ir('resultados/resumen'); });
+    const cp = document.getElementById('cPago'); if (cp) cp.oninput = () => { P.pago = leerNum(cp.value); document.getElementById('e_cPago').textContent = ''; };
+    if (pr) pr.onclick = () => {
+      const pg = P.pago == null ? 100 : P.pago;
+      if (pg == null || isNaN(pg) || pg < 0 || pg > 100 || pg % 1) { document.getElementById('e_cPago').textContent = 'Escribe un porcentaje entero entre 0 y 100.'; cp.focus(); return; }
+      P.validacion.datos.meta.pagoAus = pg / 100;
+      prOrig();
+    };
+    const prOrig = () => procesar(() => { S.datos = P.validacion.datos; S.modalidad = MODOS.CLIENTE; S.filtro = {}; S.tab = 'resumen'; ir('resultados/resumen'); });
   }
   function enlazarResultados() {
     raiz.querySelectorAll('[data-f]').forEach((s) => { s.onchange = () => {

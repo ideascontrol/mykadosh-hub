@@ -108,6 +108,10 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .86em; 
 .au-in:focus-within { border-color: var(--pri); box-shadow: 0 0 0 3px rgba(14, 118, 188, .15); }
 .au-in input { border: 0 !important; outline: 0; box-shadow: none !important; font: 600 15px Montserrat, Arial, sans-serif; padding: 10px 12px; width: 100%; min-width: 0; }
 .au-in em { font-style: normal; color: var(--suave); padding: 0 0 0 12px; font-size: 14px; }
+.au-in em.suf { padding: 0 12px 0 0; }
+.au-in--pct0 { max-width: 160px; }
+.au-config { border-top: 1px solid var(--linea); margin-top: 16px; padding-top: 14px; }
+.au-config h3 { margin: 0 0 8px; }
 .au-in--pct { width: 96px; }
 .au-in--pct em { padding: 0 10px 0 0; }
 .au-in--pct input { text-align: right; padding: 7px 6px; font-size: 14px; }
@@ -145,7 +149,7 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .86em; 
 .au-det summary { cursor: pointer; font-weight: 600; font-size: 13.5px; color: var(--pri); padding: 6px 0; }
 
 /* Validación del diagnóstico rápido */
-.au-resumen-datos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0 14px; }
+.au-resumen-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 18px 0 14px; }
 .au-resumen-datos div { background: var(--fondo); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; }
 .au-resumen-datos span { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--suave); }
 .au-resumen-datos b { font-size: 17px; color: var(--osc); }

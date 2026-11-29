@@ -69,6 +69,13 @@ disponibles × días de ausencia · impacto = salarial + horas extra + reemplazo
 6. **Recomendaciones:** base = hoja PLAN_ACCION (5 frentes, mismo orden de prioridad). La «señal» se calcula con hechos de los datos
    (segmentos por encima de la tasa total, categoría con más días, peso de la cobertura). No se definieron umbrales nuevos:
    el **semáforo queda pendiente** hasta que se formalicen sus reglas (Especificación §10).
+8. **% de ausentismo pago** (extensión solicitada por Ideas Control, no está en el Excel): se captura en el diagnóstico rápido y en
+   la configuración del análisis completo (entero de 0 a 100, por defecto 100 %). Multiplica el costo salarial estimado; con 100 %
+   el resultado es idéntico al Excel. La simulación usa 100 %.
+9. **Presentación:** cantidades sin decimales y porcentajes con 2 decimales. Casos = episodios de ausencia (entero > 0 en el
+   diagnóstico rápido); si los días son menores que los casos se muestra una alerta, no un bloqueo.
+10. **Sugerencia de costos en el diagnóstico rápido:** valor hora = salario ÷ (días laborales del mes × horas de jornada);
+    horas extra × valor hora × 1,25 (recargo del 25 %) y horas administrativas × valor hora.
 7. **Costos indirectos:** el modelo no los calcula; se muestran como «No estimado».
 
 ## Captura comercial
