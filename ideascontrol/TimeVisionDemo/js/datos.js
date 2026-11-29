@@ -106,11 +106,11 @@ TV.datos = (function () {
   function costoSupervisores(f) {
     const meses = f.mesHasta - f.mesDesde + 1;
     return D.supervisores.reduce((s, sp) => {
-      const equipo = D.empleados.filter((e) => e.sup === sp.id);
+      const equipo = sp.nivel === 'Senior' ? D.empleados : D.empleados.filter((e) => e.sup === sp.id);   // el senior responde por todos
       const dentro = equipo.filter((e) => (!f.area || e.area === f.area) && (!f.turno || e.turno === f.turno) && (!f.sup || e.sup === f.sup) && (!f.emp || e.id === f.emp)).length;
       return s + (equipo.length ? sp.salario * (1 + sp.prest) * meses * dentro / equipo.length : 0);
     }, 0);
   }
 
-  return { cargar, desdeExcel, filtrar, total, porMes, porSemana, porDia, porArea, porTurno, porEmpleado, porAreaMes, costoSupervisores, get D() { return D; }, F };
+  return { preparar, cargar, desdeExcel, filtrar, total, porMes, porSemana, porDia, porArea, porTurno, porEmpleado, porAreaMes, costoSupervisores, get D() { return D; }, F };
 })();

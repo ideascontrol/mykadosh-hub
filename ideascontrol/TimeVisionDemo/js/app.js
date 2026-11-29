@@ -14,10 +14,11 @@
   // ---------- Paleta (validada: 5 categorías, plan/real, estado) ----------
   const C = {
     plan: '#A9B8C8', real: '#257de0', prod: '#00b894', ok: '#1F8A4C', bad: '#C0392B', warn: '#B7791F',
-    cat: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac'],
+    cat: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#6a4ce2'],
     ink: '#1D2B36', muted: '#5B6770', suave: '#8A96A0', grid: '#E8EEF3', navy: '#0B2545'
   };
   const TABS = [
+    ['capacidad', '0', 'Calculadora de capacidad', '¿Cuántas personas necesito para cubrir las horas requeridas? Ajuste los datos y simule 6 meses de Plan vs Real'],
     ['resumen', '1', 'Resumen ejecutivo', 'Resultado acumulado, tendencia y áreas con mayor desviación'],
     ['plan', '2', 'Plan vs Real', 'Programación frente a ejecución, por mes, semana, turno y área'],
     ['asistencia', '3', 'Asistencia y novedades', 'Ausentismo, tardanzas, salidas tempranas, reductores y horas extra'],
@@ -36,6 +37,14 @@
   const mesTxt = (k, largo) => { const [y, m] = k.split('-').map(Number); return (largo ? ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'][m - 1] : MESES[m - 1]) + (largo ? ' ' + y : ''); };
   const diaTxt = (iso) => { const [, m, d] = iso.split('-').map(Number); return d + ' ' + MESES[m - 1]; };
   const safe = (a, b) => (b ? a / b : 0);
+  /* Cumplimiento esperado de horas: el plan ya descuenta ausentismo, tardanzas y salidas tempranas */
+  const esperado = () => 1 - D.reductores.filter((r) => r.categoria === 'Disponibilidad').reduce((s, r) => s + r.pctPlan, 0);
+  const estado = (v) => (v >= esperado() - 0.01 ? 'ok' : v >= esperado() - 0.03 ? 'warn' : 'bad');
+  /* Demanda de horas productivas del periodo filtrado: horas requeridas al mes, proporcional a días y personas */
+  function demanda(filas) {
+    const P = D.meta.params, c = P.capacidad, dias = new Set(filas.map((r) => r[T.F.dia])).size, hc = new Set(filas.map((r) => r[T.F.emp])).size;
+    return P.horasReq * dias / (P.horasSemana / P.horasPlanDia * TV.sim.SEMANAS_MES) * hc / c.contratar;
+  }
 
   // ---------- Encabezado, pestañas y filtros ----------
   function marco() {
@@ -45,15 +54,14 @@
       '<div class="tv-marca"><span class="tv-ico">' + icoBarras() + '</span><div><b>TimeVision <em>T&amp;A</em></b><span>Control de Tiempo y Asistencia · Plan vs Real</span></div></div>' +
       '<div class="tv-periodo" id="tvPer"></div><div class="tv-esp"></div>' +
       '<button class="tv-btn" id="bPres" title="Modo presentación (pantalla completa, ← → para cambiar de tablero)">⛶ Presentar</button>' +
-      '<label class="tv-btn" title="Ver otro Excel con la misma estructura (solo en esta sesión)">⬆ Excel<input type="file" id="fXls" accept=".xlsx" hidden></label>' +
+      '<button class="tv-btn" id="bXls" title="Descargar en Excel los datos simulados (capacidad y Plan vs Real diario)">⬇ Excel</button>' +
       IC.portal.boton() + '<div class="ic-avatar tv-av" title="' + esc(yo.email) + '">' + esc(U.fmt.iniciales(yo.nombre)) + '</div></header>' +
       '<nav class="tv-tabs" id="tvTabs">' + TABS.map((t) => '<a href="#' + t[0] + '" data-t="' + t[0] + '"><i>' + t[1] + '</i>' + t[2] + '</a>').join('') + '</nav>' +
       '<section class="tv-filtros" id="tvF"></section>' +
       '<main class="tv-main" id="tvV"></main>' +
-      '<footer class="tv-pie">Datos ficticios de demostración · ' + esc(D.empleados.length) + ' colaboradores · ' + esc(D.supervisores.length) + ' supervisores · ' +
-      esc(D.areas.length) + ' áreas · fuente: <span id="tvFuente">' + esc(D.meta.fuente) + '</span> · TimeVision es una solución de Ideas Control</footer>';
+      '<footer class="tv-pie" id="tvPie"></footer>';
     raiz.querySelector('#bPres').onclick = presentar;
-    raiz.querySelector('#fXls').onchange = (e) => cargarExcel(e.target.files[0]);
+    raiz.querySelector('#bXls').onclick = exportar;
     filtros();
   }
   function icoBarras() { return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V11M10 20V5M15 20v-7M20 20V8"/></svg>'; }
@@ -92,13 +100,19 @@
   }
 
   // ---------- Vista ----------
-  function tabActual() { const h = (location.hash || '#resumen').slice(1); return TABS.some((t) => t[0] === h) ? h : 'resumen'; }
+  function tabActual() { const h = (location.hash || '#capacidad').slice(1); return TABS.some((t) => t[0] === h) ? h : 'capacidad'; }
   function pintar() {
     graficas.splice(0).forEach((g) => g.dispose());
     const t = tabActual(), info = TABS.find((x) => x[0] === t);
     document.querySelectorAll('#tvTabs a').forEach((a) => a.classList.toggle('on', a.dataset.t === t));
-    const filas = T.filtrar(f), v = document.getElementById('tvV');
-    v.innerHTML = '<div class="tv-tit"><h1><i>' + info[1] + '</i>' + esc(info[2]) + '</h1><p>' + esc(info[3]) + chipsFiltro() + '</p></div>';
+    document.getElementById('tvF').hidden = t === 'capacidad';
+    const nSup = D.supervisores.filter((x) => x.nivel !== 'Senior').length, nSen = D.supervisores.length - nSup;
+    document.getElementById('tvPie').innerHTML = 'Simulación ficticia de demostración · ' + D.empleados.length + ' colaboradores · ' + nSup + ' supervisores' + (nSen ? ' · ' + nSen + ' senior' : '') + ' · ' + D.areas.length + ' áreas · ' +
+      num(D.meta.params.horasReq) + ' h requeridas al mes · TimeVision es una solución de Ideas Control';
+    const v = document.getElementById('tvV');
+    v.innerHTML = '<div class="tv-tit"><h1><i>' + info[1] + '</i>' + esc(info[2]) + '</h1><p>' + esc(info[3]) + (t === 'capacidad' ? '' : chipsFiltro()) + '</p></div>';
+    if (t === 'capacidad') { TV.capacidad.pintar(v); return; }
+    const filas = T.filtrar(f);
     if (!filas.length) { v.innerHTML += '<div class="tv-vacio">No hay datos para estos filtros.</div>'; return; }
     ({ resumen, plan, asistencia, costos })[t](v, filas);
   }
@@ -117,7 +131,7 @@
   const delta = (v, txt, buenoSiSube) => { const bien = buenoSiSube ? v >= 0 : v <= 0; return '<em class="' + (bien ? 'up' : 'dn') + '">' + (v >= 0 ? '▲ ' : '▼ ') + txt + '</em>'; };
   const card = (id, titulo, sub, clase) => '<section class="tv-card ' + (clase || '') + '"><header><h3>' + esc(titulo) + '</h3>' + (sub ? '<span>' + sub + '</span>' : '') + '</header><div class="tv-g" id="' + id + '"></div></section>';
   const tabla = (titulo, sub, cab, filas, clase) => '<section class="tv-card ' + (clase || '') + '"><header><h3>' + esc(titulo) + '</h3>' + (sub ? '<span>' + sub + '</span>' : '') + '</header><div class="tv-tabla"><table><thead><tr>' + cab.map((h, i) => '<th' + (i ? ' class="n"' : '') + '>' + h + '</th>').join('') + '</tr></thead><tbody>' + filas + '</tbody></table></div></section>';
-  const chipCump = (v) => '<span class="tv-chip ' + (v >= 0.97 ? 'ok' : v >= 0.94 ? 'warn' : 'bad') + '">' + (v >= 0.97 ? '● ' : v >= 0.94 ? '◐ ' : '○ ') + pct(v) + '</span>';
+  const chipCump = (v) => { const e = estado(v); return '<span class="tv-chip ' + e + '">' + ({ ok: '● ', warn: '◐ ', bad: '○ ' })[e] + pct(v) + '</span>'; };
   const varTd = (v, txt) => '<td class="n ' + (v < 0 ? 'neg' : 'pos') + '">' + txt + '</td>';
   function hallazgos(l) { return '<section class="tv-card tv-hall"><header><h3>💡 Hallazgos clave</h3><span>Se recalculan con cada filtro</span></header><ul>' + l.map((x) => '<li>' + x + '</li>').join('') + '</ul></section>'; }
 
@@ -133,22 +147,22 @@
   // =====================================================================
   function resumen(v, filas) {
     const t = T.total(filas), cump = safe(t.hReal, t.hPlan), asis = 1 - safe(t.aus, t.jornadas);
-    const prodP = safe(t.pPlan, t.hPlan), prodR = safe(t.pReal, t.hReal), hc = new Set(filas.map((r) => r[T.F.emp])).size;
+    const prodP = safe(t.pPlan, t.hPlan), prodR = safe(t.pReal, t.hPlan), hc = new Set(filas.map((r) => r[T.F.emp])).size;
     const meses = f.mesHasta - f.mesDesde + 1, semanas = new Set(filas.map((r) => D.semDe[r[T.F.dia]])).size;
     v.innerHTML += '<div class="tv-kpis k8">' +
       kpi('Colaboradores', num(hc), meses + ' mes' + (meses > 1 ? 'es' : '') + ' · ' + semanas + ' semanas') +
       kpi('Horas plan', num(t.hPlan), num(safe(t.hPlan, hc * semanas), 1) + ' h/semana por persona') +
       kpi('Horas reales', num(t.hReal), delta(t.hReal - t.hPlan, signo(t.hReal - t.hPlan) + ' h', true), t.hReal >= t.hPlan ? 'ok' : 'bad') +
-      kpi('Cumplimiento', pct(cump), delta(cump - 1, pp(cump - 1) + ' vs plan', true), cump >= 0.97 ? 'ok' : cump >= 0.94 ? 'warn' : 'bad', 'Horas reales ÷ horas plan') +
+      kpi('Cumplimiento', pct(cump), 'esperado ' + pct(esperado()) + ' · ' + delta(cump - esperado(), pp(cump - esperado()), true), estado(cump), 'Horas reales ÷ horas plan. El plan ya prevé ausentismo, tardanzas y salidas tempranas.') +
       kpi('Asistencia', pct(asis), num(t.aus) + ' ausencias de ' + num(t.jornadas) + ' jornadas', asis >= 0.96 ? 'ok' : 'warn') +
       kpi('Horas extra', num(t.he, 1), 'pagables, con recargo ' + pct(D.meta.params.recargoHE, 0)) +
-      kpi('Productividad plan', pct(prodP), 'horas productivas ÷ horas plan', '', 'Horas productivas plan ÷ horas plan') +
-      kpi('Productividad real', pct(prodR), delta(prodR - prodP, pp(prodR - prodP) + ' vs plan', true), prodR >= prodP ? 'ok' : 'bad', 'Horas productivas reales ÷ horas reales') +
+      kpi('Productividad esperada', pct(prodP), 'horas productivas ÷ horas contratadas', '', 'Igual a la calculadora de capacidad: horas disponibles ÷ capacidad') +
+      kpi('Productividad real', pct(prodR), delta(prodR - prodP, pp(prodR - prodP) + ' vs plan', true), prodR >= prodP ? 'ok' : 'bad', 'Horas productivas reales ÷ horas contratadas (plan). Misma base que la productividad esperada.') +
       '</div><div class="tv-grid g-res">' +
       card('gMes', 'Plan vs Real · horas por mes', 'Barras: horas plan y reales · etiqueta: cumplimiento', 'span2') +
-      card('gGauge', 'Cumplimiento de horas', 'Horas reales ÷ horas plan') +
+      card('gGauge', 'Cobertura de la demanda', 'Horas productivas reales ÷ horas requeridas') +
       card('gArea', 'Cumplimiento por área', 'Clic en una barra para filtrar el área') +
-      card('gProd', 'Productividad por mes', 'Horas productivas ÷ horas (plan y real)') +
+      card('gProd', 'Productividad por mes', 'Horas productivas ÷ horas contratadas') +
       '<div id="hall"></div></div>';
     // Plan vs Real por mes
     const pm = T.porMes(filas), ks = Array.from(pm.keys()).sort((a, b) => a - b), mx = ks.map((k) => mesTxt(D.meses[k]));
@@ -158,17 +172,18 @@
       series: [barra('Horas plan', ks.map((k) => Math.round(pm.get(k).hPlan)), C.plan),
         barra('Horas reales', ks.map((k) => Math.round(pm.get(k).hReal)), C.real, { label: { show: true, position: 'top', color: C.muted, fontSize: 11, formatter: (p) => pct(safe(pm.get(ks[p.dataIndex]).hReal, pm.get(ks[p.dataIndex]).hPlan)) } })]
     });
-    // Gauge
+    // Gauge: cobertura de la demanda (horas requeridas de la calculadora de capacidad)
+    const dem = demanda(filas), cob = safe(t.pReal, dem), estCob = cob >= 1 ? 'ok' : cob >= 0.97 ? 'warn' : 'bad';
     grafica(document.getElementById('gGauge'), {
-      series: [{ type: 'gauge', startAngle: 210, endAngle: -30, min: 80, max: 100, radius: '96%', center: ['50%', '58%'], splitNumber: 4,
+      series: [{ type: 'gauge', startAngle: 210, endAngle: -30, min: 80, max: 120, radius: '96%', center: ['50%', '56%'], splitNumber: 4,
         axisLine: { lineStyle: { width: 16, color: [[1, '#EEF2F6']] } },
-        progress: { show: true, width: 16, itemStyle: { color: cump >= 0.97 ? C.ok : cump >= 0.94 ? C.warn : C.bad } },
+        progress: { show: true, width: 16, itemStyle: { color: C[estCob] } },
         pointer: { show: false }, axisTick: { show: false }, splitLine: { length: 6, lineStyle: { color: '#fff', width: 2 } },
         axisLabel: { color: C.suave, fontSize: 10, distance: 22, formatter: (x) => x + '%' },
-        title: { offsetCenter: [0, '34%'], color: C.muted, fontSize: 12 },
-        detail: { offsetCenter: [0, '2%'], fontSize: 34, fontWeight: 800, color: C.ink, formatter: (x) => nf(1).format(x) + '%' },
-        data: [{ value: Math.min(100, Math.round(cump * 1000) / 10), name: (cump >= 1 ? 'Sobre el plan' : 'Faltan ' + num(t.hPlan - t.hReal) + ' h') }] }],
-      graphic: [{ type: 'text', left: 'center', bottom: 18, style: { text: '● ≥ 97 % en meta   ◐ 94–97 % atención   ○ < 94 % crítico', fill: C.suave, fontSize: 11 } }]
+        title: { offsetCenter: [0, '28%'], color: C.muted, fontSize: 12 },
+        detail: { offsetCenter: [0, '0%'], fontSize: 34, fontWeight: 800, color: C.ink, formatter: (x) => nf(1).format(x) + '%' },
+        data: [{ value: Math.max(80, Math.min(120, Math.round(cob * 1000) / 10)), name: num(t.pReal) + ' / ' + num(dem) + ' h' }] }],
+      graphic: [{ type: 'text', left: 'center', bottom: 18, style: { text: '● ≥ 100 % cubre la demanda   ◐ 97–100 %   ○ < 97 % no alcanza', fill: C.suave, fontSize: 11 } }]
     });
     // Cumplimiento por área
     const pa = T.porArea(filas), areas = D.areas.filter((a) => pa.has(a.id)).map((a) => ({ a, c: safe(pa.get(a.id).hReal, pa.get(a.id).hPlan) })).sort((x, y) => x.c - y.c);
@@ -186,17 +201,20 @@
       xAxis: ejeX(mx, { boundaryGap: false }), yAxis: ejeY((x) => Math.round(x * 100) + '%', { min: (x) => Math.floor(x.min * 20) / 20, max: (x) => Math.ceil(x.max * 20) / 20 }),
       series: [
         { name: 'Plan', type: 'line', data: ks.map((k) => safe(pm.get(k).pPlan, pm.get(k).hPlan)), symbolSize: 8, lineStyle: { width: 2, type: 'dashed', color: C.plan }, itemStyle: { color: C.plan } },
-        { name: 'Real', type: 'line', data: ks.map((k) => safe(pm.get(k).pReal, pm.get(k).hReal)), symbolSize: 8, lineStyle: { width: 2.5, color: C.real }, itemStyle: { color: C.real, borderColor: '#fff', borderWidth: 2 }, areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(37,125,224,.18)' }, { offset: 1, color: 'rgba(37,125,224,0)' }]) },
+        { name: 'Real', type: 'line', data: ks.map((k) => safe(pm.get(k).pReal, pm.get(k).hPlan)), symbolSize: 8, lineStyle: { width: 2.5, color: C.real }, itemStyle: { color: C.real, borderColor: '#fff', borderWidth: 2 }, areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(37,125,224,.18)' }, { offset: 1, color: 'rgba(37,125,224,0)' }]) },
           endLabel: { show: true, formatter: (p) => pct(p.value), color: C.real, fontWeight: 700 } }]
     });
     // Hallazgos
     const peor = areas[0], mejor = areas[areas.length - 1];
-    const redT = t.red.reduce((s, x) => s + x, 0), iMax = t.red.indexOf(Math.max.apply(null, t.red));
+    const noPausa = (i) => D.reductores[i].categoria !== 'Pausas';
+    const redT = t.red.reduce((s, x, i) => s + (noPausa(i) ? x : 0), 0), iMax = t.red.reduce((m, x, i) => (noPausa(i) && (m < 0 || x > t.red[m]) ? i : m), -1);
+    const mesCorto = ks.map((k) => [k, safe(pm.get(k).pReal, demanda(filas.filter((r) => D.mesDe[r[T.F.dia]] === k)))]).filter((x) => x[1] < 1);
     const l = [
-      'Se ejecutó el <b>' + pct(cump) + '</b> de las horas programadas: <b>' + num(t.hPlan - t.hReal) + ' horas</b> ' + (t.hReal < t.hPlan ? 'no trabajadas' : 'por encima del plan') + ' en el periodo.',
+      'Con <b>' + num(hc) + ' personas</b> se cubrió el <b>' + pct(cob) + '</b> de la demanda de horas productivas (' + num(t.pReal) + ' de ' + num(dem) + ' h)' + (mesCorto.length ? '; no alcanzó en <b>' + mesCorto.map((x) => mesTxt(D.meses[x[0]], true)).join(', ') + '</b>, ' + (mesCorto.length > 1 ? 'meses' : 'mes') + ' con menos días hábiles o más ausencias.' : '.'),
+      'Se ejecutó el <b>' + pct(cump) + '</b> de las horas contratadas (esperado ' + pct(esperado()) + '): <b>' + num(t.hPlan - t.hReal) + ' horas</b> se perdieron por ausencias, tardanzas y salidas tempranas.',
       'La productividad real fue <b>' + pct(prodR) + '</b>, ' + (prodR >= prodP ? '<b>' + pp(prodR - prodP) + '</b> por encima' : '<b>' + pp(prodR - prodP) + '</b> por debajo') + ' de lo planeado (' + pct(prodP) + ').',
       areas.length > 1 ? 'El área con mayor desviación es <b>' + esc(peor.a.nombre) + '</b> (' + pct(peor.c) + ' de cumplimiento); la mejor, <b>' + esc(mejor.a.nombre) + '</b> (' + pct(mejor.c) + ').' : '',
-      'El reductor que más horas consume es <b>' + esc(D.reductores[iMax].nombre.toLowerCase()) + '</b>: ' + num(t.red[iMax]) + ' h, el ' + pct(safe(t.red[iMax], redT), 0) + ' de todos los reductores.',
+      'Sin contar las pausas planeadas, el reductor que más horas consume es <b>' + esc(D.reductores[iMax].nombre.toLowerCase()) + '</b>: ' + num(t.red[iMax]) + ' h, el ' + pct(safe(t.red[iMax], redT), 0) + ' de esos reductores.',
       'Se pagaron <b>' + num(t.he, 1) + ' horas extra</b> mientras se dejaron de trabajar ' + num(t.hPlan - t.hReal) + ' horas plan: TimeVision permite ver dónde se puede reprogramar en vez de pagar recargo.'
     ].filter(Boolean);
     document.getElementById('hall').outerHTML = hallazgos(l);
@@ -262,8 +280,8 @@
     const cab = ['', 'Horas plan', 'Horas reales', 'Variación', 'Var. %', 'Horas extra', 'Cumplimiento'];
     const pt = T.porTurno(filas);
     const filaTu = (nombre, sub, g, extra) => '<tr' + (extra || '') + '><td><b>' + esc(nombre) + '</b>' + (sub ? '<span class="sec" style="margin-left:0">' + esc(sub) + '</span>' : '') + '</td><td class="n">' + num(g.hPlan) + '</td><td class="n">' + num(g.hReal) + '</td>' + varTd(g.hReal - g.hPlan, signo(g.hReal - g.hPlan)) + '<td class="n">' + chipCump(safe(g.hReal, g.hPlan)) + '</td></tr>';
-    document.getElementById('tTur').outerHTML = tabla('Por turno', 'Clic en una fila para filtrar', ['Turno', 'Plan', 'Real', 'Variación', 'Cumplimiento'],
-      D.turnos.filter((x) => pt.has(x.id)).map((x) => filaTu(x.nombre, x.inicio + '–' + x.fin + ' · ' + D.supNom[(D.supervisores.find((sp) => sp.turno === x.id) || {}).id], pt.get(x.id), ' data-k="turno" data-v="' + x.id + '"')).join('') + filaTu('Total', '', t, ' class="tot"'));
+    document.getElementById('tTur').outerHTML = tabla('Por turno', 'Clic en una fila para filtrar', ['Turno', 'Plan', 'Real', 'Var.', 'Cumpl.'],
+      D.turnos.filter((x) => pt.has(x.id)).map((x) => { const ns = D.supervisores.filter((sp) => sp.turno === x.id && sp.nivel !== 'Senior').length; return filaTu(x.nombre, x.inicio + '–' + x.fin + (ns ? ' · ' + ns + ' supervisor' + (ns === 1 ? '' : 'es') : ''), pt.get(x.id), ' data-k="turno" data-v="' + x.id + '"'); }).join('') + filaTu('Total', '', t, ' class="tot"'), 'compacta');
     const pa = T.porArea(filas);
     document.getElementById('tAre').outerHTML = tabla('Por área', 'Clic en una fila para filtrar', ['Área'].concat(cab.slice(1)),
       D.areas.filter((x) => pa.has(x.id)).map((x) => filaT(x.nombre, pa.get(x.id), ' data-k="area" data-v="' + x.id + '"')).join('') + filaT('Total', t, ' class="tot"'), 'span2');
@@ -298,14 +316,14 @@
         { type: 'text', left: 'center', top: '47%', style: { text: num(redT) + ' h', fontSize: 12, fill: C.muted, textAlign: 'center' } }],
       series: [{ type: 'pie', radius: ['52%', '74%'], center: ['50%', '42%'], padAngle: 1.5, itemStyle: { borderRadius: 5, borderColor: '#fff', borderWidth: 2 },
         label: { show: true, formatter: (p) => pct(safe(p.value, t.hPlan)), color: C.ink, fontSize: 11, fontWeight: 600 }, labelLine: { length: 6, length2: 6 },
-        data: nombres.map((n, i) => ({ name: n, value: Math.round(t.red[i] * 10) / 10, itemStyle: { color: C.cat[i % 5] } })) }]
+        data: nombres.map((n, i) => ({ name: n, value: Math.round(t.red[i] * 10) / 10, itemStyle: { color: C.cat[i % 6] } })) }]
     });
     // Evolución mensual % sobre plan
     const pm = T.porMes(filas), ks = Array.from(pm.keys()).sort((a, b) => a - b);
     grafica(document.getElementById('gEvo'), {
       grid: { left: 8, right: 16, top: 36, bottom: 4, containLabel: true }, legend: leyenda(), tooltip: Object.assign(tipEje((x) => pct(x)), { axisPointer: { type: 'line' } }),
       xAxis: ejeX(ks.map((k) => mesTxt(D.meses[k])), { boundaryGap: false }), yAxis: ejeY((x) => nf(1).format(x * 100) + '%'),
-      series: nombres.map((n, i) => ({ name: n, type: 'line', data: ks.map((k) => safe(pm.get(k).red[i], pm.get(k).hPlan)), symbolSize: 7, lineStyle: { width: 2, color: C.cat[i % 5] }, itemStyle: { color: C.cat[i % 5], borderColor: '#fff', borderWidth: 1.5 },
+      series: nombres.map((n, i) => ({ name: n, type: 'line', data: ks.map((k) => safe(pm.get(k).red[i], pm.get(k).hPlan)), symbolSize: 7, lineStyle: { width: 2, color: C.cat[i % 6] }, itemStyle: { color: C.cat[i % 6], borderColor: '#fff', borderWidth: 1.5 },
       }))
     });
     // Calendario
@@ -332,7 +350,7 @@
     grafica(document.getElementById('gRedA'), {
       grid: { left: 4, right: 16, top: 36, bottom: 4, containLabel: true }, legend: leyenda(), tooltip: tipEje((x) => num(x, 1) + ' h'),
       xAxis: ejeY((x) => num(x)), yAxis: { type: 'category', data: ar.map((a) => a.nombre), axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: C.ink, fontSize: 12 } },
-      series: nombres.map((n, i) => ({ name: n, type: 'bar', stack: 'r', barMaxWidth: 22, data: ar.map((a) => Math.round(pa.get(a.id).red[i] * 10) / 10), itemStyle: { color: C.cat[i % 5], borderColor: '#fff', borderWidth: 1 },
+      series: nombres.map((n, i) => ({ name: n, type: 'bar', stack: 'r', barMaxWidth: 22, data: ar.map((a) => Math.round(pa.get(a.id).red[i] * 10) / 10), itemStyle: { color: C.cat[i % 6], borderColor: '#fff', borderWidth: 1 },
         label: { show: i === 0, position: 'insideLeft', color: '#fff', fontSize: 10, fontWeight: 700, formatter: (p) => p.value > 40 ? num(p.value) : '' } }))
     }, (p) => filtrarPor('area', ar[p.dataIndex].id));
   }
@@ -391,14 +409,14 @@
           label: { show: true, position: 'top', color: C.ink, fontSize: 11, fontWeight: 600, formatter: (p) => { const s = pasos[p.dataIndex]; return s[2] ? mill(s[1]) : millS(s[1]); } } }]
     });
     // Tabla de costo de reductores
-    const filasR = D.reductores.map((r, i) => '<tr><td><span class="tv-dot" style="background:' + C.cat[i % 5] + '"></span><b>' + esc(r.nombre) + '</b><span class="sec">' + esc(r.categoria) + '</span></td><td class="n">' + num(t.red[i]) + '</td><td class="n">' + pct(safe(t.red[i], t.hPlan)) + '</td><td class="n">' + pct(r.pctPlan) + '</td><td class="n"><b>' + mill(t.redCosto[i], 2) + '</b></td><td class="n">' + pct(safe(t.redCosto[i], t.costoReal)) + '</td></tr>').join('');
+    const filasR = D.reductores.map((r, i) => '<tr><td><span class="tv-dot" style="background:' + C.cat[i % 6] + '"></span><b>' + esc(r.nombre) + '</b><span class="sec">' + esc(r.categoria) + '</span></td><td class="n">' + num(t.red[i]) + '</td><td class="n">' + pct(safe(t.red[i], t.hPlan)) + '</td><td class="n">' + pct(r.pctPlan) + '</td><td class="n"><b>' + mill(t.redCosto[i], 2) + '</b></td><td class="n">' + pct(safe(t.redCosto[i], t.costoReal)) + '</td></tr>').join('');
     const hT = t.red.reduce((s, x) => s + x, 0);
     document.getElementById('tRed').outerHTML = tabla('Costo de los reductores', 'Horas no productivas valoradas al costo hora con prestaciones', ['Reductor', 'Horas', '% horas plan', 'Meta plan', 'Costo', '% costo real'],
       filasR + '<tr class="tot"><td><b>Total</b></td><td class="n">' + num(hT) + '</td><td class="n">' + pct(safe(hT, t.hPlan)) + '</td><td class="n">' + pct(D.reductores.reduce((s, r) => s + r.pctPlan, 0)) + '</td><td class="n"><b>' + mill(t.costoRed, 2) + '</b></td><td class="n">' + pct(safe(t.costoRed, t.costoReal)) + '</td></tr>', 'span2');
-    const iMax = t.redCosto.indexOf(Math.max.apply(null, t.redCosto));
+    const iMax = t.redCosto.reduce((m, x, i) => (D.reductores[i].categoria !== 'Pausas' && (m < 0 || x > t.redCosto[m]) ? i : m), -1);   // sin las pausas planeadas
     document.getElementById('hall').outerHTML = hallazgos([
       varC <= 0 ? 'El costo real fue <b>' + millS(varC) + '</b> frente al plan (' + pct(safe(varC, t.costoPlan)) + '), principalmente por horas no trabajadas.' : 'El costo real superó el plan en <b>' + millS(varC) + '</b> (' + pct(safe(varC, t.costoPlan)) + ').',
-      'Los reductores cuestan <b>' + mill(t.costoRed) + '</b>, el ' + pct(safe(t.costoRed, t.costoReal)) + ' del costo real; el más costoso es <b>' + esc(D.reductores[iMax].nombre.toLowerCase()) + '</b> (' + mill(t.redCosto[iMax]) + ').',
+      'Los reductores cuestan <b>' + mill(t.costoRed) + '</b>, el ' + pct(safe(t.costoRed, t.costoReal)) + ' del costo real; sin contar las pausas planeadas, el más costoso es <b>' + esc(D.reductores[iMax].nombre.toLowerCase()) + '</b> (' + mill(t.redCosto[iMax]) + ').',
       'Las horas extra suman <b>' + mill(t.costoHE, 2) + '</b> con recargo: cada hora extra cuesta ' + pct(D.meta.params.recargoHE, 0) + ' más que una hora ordinaria.',
       'Las ausencias representan <b>' + mill(t.costoAus) + '</b> de costo plan sin ejecutar: con TimeVision se detectan el mismo día para reprogramar.'
     ]);
@@ -419,18 +437,28 @@
     if (e.key === 'ArrowLeft') location.hash = TABS[(i + TABS.length - 1) % TABS.length][0];
   });
 
-  // ---------- Otro Excel (solo esta sesión) ----------
-  async function cargarExcel(archivo) {
-    if (!archivo) return;
-    U.aviso('Leyendo ' + archivo.name + '…', 'info', 4000);
-    try {
-      const d = T.desdeExcel(await archivo.arrayBuffer(), archivo.name);
-      if (!d.filas.length) throw new Error('El Excel no tiene filas en PLAN_VS_REAL');
-      D = d; Object.assign(f, { mesDesde: 0, mesHasta: D.meses.length - 1, area: '', turno: '', sup: '', emp: '' });
-      marco(); pintar();
-      U.aviso('Mostrando «' + archivo.name + '» (' + num(D.filas.length) + ' registros). Es solo para esta sesión: para dejarlo fijo, envíe el Excel para publicarlo.', 'ok', 9000);
-    } catch (e) { console.error(e); U.aviso('No se pudo leer el Excel: ' + e.message, 'err', 9000); }
+  // ---------- Excel con los datos simulados ----------
+  function exportar() {
+    const P = D.meta.params, c = P.capacidad, wb = XLSX.utils.book_new();
+    const cap = [['Cálculo de capacidad', ''], ['Horas requeridas al mes', P.horasReq], ['Horas semanales', P.horasSemana], ['Capacidad persona-mes', c.cap], ['Horas disponibles persona-mes', c.disp], ['Productividad esperada', c.prod],
+      ['Personas necesarias', c.personas], ['Personas a contratar', c.contratar], ['Supervisores', c.sup], ['Supervisor senior', c.senior], ['Costo mensual (personas necesarias)', c.costoMes], [''], ['Reductor', '% plan', 'Mín. simulación', 'Máx. simulación']]
+      .concat(D.reductores.map((r) => [r.nombre, r.pctPlan, r.min, r.max]));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(cap), 'CAPACIDAD');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(D.empleados.map((e) => ({ Empleado_ID: e.id, Nombre: e.nombre, Area: D.areaNom[e.area], Supervisor: D.supNom[e.sup], Turno: D.turnoNom[e.turno], Valor_Hora: Math.round(e.vh) }))), 'EMPLEADOS');
+    const F = T.F, cab = ['Fecha', 'Empleado_ID', 'Area', 'Turno', 'Horas_Plan', 'Horas_Real', 'Productivas_Plan', 'Productivas_Real', 'HE', 'Ausente', 'Tardanza_Min', 'Salida_Temprano_Min', 'Costo_Plan', 'Costo_Real'].concat(D.reductores.map((r) => 'H_' + r.nombre.replace(/\s+/g, '_')));
+    const filas = D.filas.map((r) => { const e = D.empleados[r[F.emp]]; return [D.dias[r[F.dia]], e.id, D.areaNom[e.area], D.turnoNom[e.turno], r[F.hPlan], r[F.hReal], r[F.pPlan], r[F.pReal], r[F.he], r[F.aus], r[F.tardMin], r[F.salMin], r[F.costoPlan], r[F.costoReal]].concat(D.reductores.map((x, i) => r[F['r' + i]])); });
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cab].concat(filas)), 'PLAN_VS_REAL');
+    XLSX.writeFile(wb, 'TimeVision_Simulacion_' + P.horasReq + 'h.xlsx');
   }
+
+  // Nueva simulación desde la calculadora de capacidad
+  TV.aplicarSimulacion = function (datos) {
+    D = T.preparar(datos);
+    Object.assign(f, { mesDesde: 0, mesHasta: D.meses.length - 1, area: '', turno: '', sup: '', emp: '' });
+    filtros();
+    if (location.hash === '#resumen') pintar(); else location.hash = 'resumen';
+  };
+  TV.datosActuales = () => D;
 
   // ---------- Arranque ----------
   async function arrancar() {
@@ -446,8 +474,7 @@
       const m = IC.permisos.puede('APP-120.abrir');
       const puede = m === null ? CFG.admins.indexOf(email) >= 0 : m;   // sin matriz activa: solo la Dirección de Operaciones
       if (!puede) { U.pantalla(raiz, { logo: CFG.logo, titulo: 'Sin acceso', texto: 'Pida a la Dirección de Operaciones acceso a «TimeVision · Demo Plan vs Real» en la Matriz de permisos.', boton: 'Volver al portal', alClic: () => IC.portal.volver() }); return; }
-      U.pantalla(raiz, { logo: CFG.logo, cargando: true, titulo: 'Cargando datos…', texto: 'Simulación ficticia de Plan vs Real' });
-      D = await T.cargar(CFG.datos);
+      D = T.preparar(TV.sim.simular(TV.capacidad.parametros()));
       f.mesDesde = 0; f.mesHasta = D.meses.length - 1;
       marco(); pintar();
       window.addEventListener('hashchange', pintar);
