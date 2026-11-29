@@ -51,11 +51,16 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .86em; 
 .au-cab__acc { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
 .au-etapas { list-style: none; margin: 0 auto; padding: 0 20px 10px; max-width: 1200px; display: flex; gap: 6px; overflow-x: auto; }
 .au-etapas li { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--suave); white-space: nowrap; padding: 4px 10px 4px 4px; border-radius: 999px; background: var(--fondo); }
-.au-etapas li span { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 1px solid var(--linea); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+.au-etapas li .n { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 1px solid var(--linea); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+.au-etapas li button, .au-etapas li .et { display: flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0; font: inherit; color: inherit; }
+.au-etapas li button { cursor: pointer; }
+.au-etapas li:not(.hecha):not(.actual) button { color: var(--pri); }
+.au-etapas li:has(button):hover { background: #E4EEF6; }
+.au-etapas li button:hover { text-decoration: underline; }
 .au-etapas li.hecha { color: var(--teal); }
-.au-etapas li.hecha span { background: var(--teal); border-color: var(--teal); color: #fff; }
+.au-etapas li.hecha .n { background: var(--teal); border-color: var(--teal); color: #fff; }
 .au-etapas li.actual { color: #fff; background: var(--osc); }
-.au-etapas li.actual span { background: var(--oro); border-color: var(--oro); color: var(--osc); }
+.au-etapas li.actual .n { background: var(--oro); border-color: var(--oro); color: var(--osc); }
 
 /* Inicio */
 .au-hero { background: linear-gradient(135deg, #0B2945 0%, #0E4C7A 60%, #0E76BC 100%); color: #fff; border-radius: 20px; padding: 40px 36px 30px; margin-bottom: 26px; box-shadow: var(--sombra); }
@@ -136,6 +141,19 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .86em; 
 .au-procesando { position: fixed; inset: 0; background: rgba(243, 246, 249, .85); justify-content: center; z-index: 50; font-size: 16px; }
 .au-det { margin: 10px 0; }
 .au-det summary { cursor: pointer; font-weight: 600; font-size: 13.5px; color: var(--pri); padding: 6px 0; }
+
+/* Validación del diagnóstico rápido */
+.au-resumen-datos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0 14px; }
+.au-resumen-datos div { background: var(--fondo); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; }
+.au-resumen-datos span { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--suave); }
+.au-resumen-datos b { font-size: 17px; color: var(--osc); }
+.au-checks { list-style: none; padding: 0; margin: 0; }
+.au-checks li { padding: 8px 0 8px 30px; position: relative; font-size: 14px; border-bottom: 1px solid #F0F3F5; }
+.au-checks li::before { position: absolute; left: 4px; top: 7px; width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; }
+.au-checks li.ok::before { content: '✓'; background: var(--ok-f); color: var(--ok); }
+.au-checks li.warn::before { content: '!'; background: var(--warn-f); color: var(--warn); }
+.au-checks li.info::before { content: 'i'; background: var(--info-f); color: var(--pri); }
+@media (max-width: 600px) { .au-resumen-datos { grid-template-columns: 1fr 1fr; } }
 
 /* Resultados */
 .au-sim { background: repeating-linear-gradient(-45deg, #FFF6DB, #FFF6DB 12px, #FFF0C2 12px, #FFF0C2 24px); border: 1.5px solid var(--oro); border-radius: 12px; padding: 10px 16px; margin-bottom: 16px; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }

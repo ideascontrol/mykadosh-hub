@@ -78,13 +78,48 @@ AUS.app = (function () {
     window.scrollTo(0, 0);
   }
 
+  /* Etapas visibles según la modalidad (Especificación §4). Se puede volver a cualquier etapa ya alcanzada. */
+  function etapas() {
+    const sim = S.modalidad === MODOS.SIMULACION;
+    return sim ? [['inicio', 'Presentación'], ['resultados', 'Simulación'], ['informe', 'Informe']]
+      : [['inicio', 'Presentación'], ['datos', 'Datos'], ['validacion', 'Validación'], ['resultados', 'Resultados'], ['informe', 'Informe']];
+  }
+  function etapaActual(vista) {
+    if (vista === 'inicio') return 'inicio';
+    if (vista === 'resultados') return S.tab === 'informe' ? 'informe' : 'resultados';
+    if (vista === 'rapido') return S.rapido.paso >= 4 ? 'validacion' : 'datos';
+    if (vista === 'completo') return S.completo.paso >= 3 ? 'validacion' : 'datos';
+    return 'datos';
+  }
+  function etapaDisponible(id) {
+    if (id === 'inicio') return true;
+    if (id === 'resultados' || id === 'informe') return !!S.datos && (!S.modalidad || S.datos.fuente === ({ [MODOS.RAPIDO]: 'RAPIDO', [MODOS.SIMULACION]: 'SIMULACION', [MODOS.CLIENTE]: 'CLIENTE' })[S.modalidad]);
+    if (S.modalidad === MODOS.RAPIDO) return id === 'datos' || (id === 'validacion' && (S.rapido.validado || S.rapido.paso >= 4));
+    if (S.modalidad === MODOS.CLIENTE) return C.REGISTRO_ANALISIS_COMPLETO && !S.completo.registrado ? id === 'datos' : true;
+    return false;
+  }
+  function irEtapa(id) {
+    if (!etapaDisponible(id)) return;
+    if (id === 'inicio') return ir('inicio');
+    if (id === 'resultados') return ir('resultados/resumen');
+    if (id === 'informe') return ir('resultados/informe');
+    if (S.modalidad === MODOS.RAPIDO) {
+      S.rapido.paso = 1;
+      if (id === 'validacion') { S.rapido.paso = 4; for (let p = 1; p <= 3; p++) if (Object.keys(validarRapido(p).e).length) { S.rapido.paso = p; break; } }
+      return ir('rapido');
+    }
+    if (S.modalidad === MODOS.CLIENTE) { S.completo.paso = id === 'validacion' ? 3 : (S.completo.registrado || !C.REGISTRO_ANALISIS_COMPLETO ? 2 : 1); return ir('completo'); }
+  }
   function cabecera(vista) {
-    const etapas = [['inicio', 'Presentación'], ['datos', 'Datos'], ['validacion', 'Validación'], ['resultados', 'Resultados'], ['informe', 'Informe']];
-    const act = vista === 'inicio' ? 0 : vista === 'resultados' ? (S.tab === 'informe' ? 4 : 3) : vista === 'completo' && S.completo.paso >= 3 ? 2 : 1;
+    const et = etapas(), actId = etapaActual(vista), act = Math.max(0, et.findIndex((e) => e[0] === actId));
     return '<header class="au-cab"><div class="au-cab__in"><a class="au-marca" href="#inicio" aria-label="Inicio"><img src="/ideascontrol/assets/ideascontrol.webp" alt="Ideas Control"><span><b>Calculadora de Impacto del Ausentismo</b><small>Del dato a la decisión</small></span></a>' +
       '<div class="au-cab__acc">' + (S.datos || S.modalidad ? '<button type="button" class="au-btn au-btn--sec au-btn--sm" data-acc="finalizar">Finalizar y limpiar sesión</button>' : '') +
       '<button type="button" class="au-btn au-btn--pri au-btn--sm" data-cta="contacto" data-origen="encabezado">Contactar a Ideas Control</button></div></div>' +
-      (vista !== 'inicio' ? '<ol class="au-etapas" aria-label="Etapas">' + etapas.map((e, i) => '<li class="' + (i < act ? 'hecha' : i === act ? 'actual' : '') + '"' + (i === act ? ' aria-current="step"' : '') + '><span>' + (i + 1) + '</span>' + e[1] + '</li>').join('') + '</ol>' : '') +
+      (vista !== 'inicio' ? '<ol class="au-etapas" aria-label="Etapas">' + et.map((e, i) => {
+        const cls = i < act ? 'hecha' : i === act ? 'actual' : '', ok = i !== act && etapaDisponible(e[0]);
+        return '<li class="' + cls + '">' + (ok ? '<button type="button" data-etapa="' + e[0] + '" title="Ir a ' + e[1] + '">' : '<span class="et"' + (i === act ? ' aria-current="step"' : '') + '>') +
+          '<span class="n">' + (i + 1) + '</span>' + e[1] + (ok ? '</button>' : '</span>') + '</li>';
+      }).join('') + '</ol>' : '') +
       '</header>';
   }
   function pie() {
@@ -127,7 +162,27 @@ AUS.app = (function () {
       ['reemplazos', 'Costo de reemplazos temporales', 'mon', 'Opcional, sin incluir lo ya sumado en horas extra'], ['admHoras', 'Horas de gestión administrativa', 'n', 'Opcional'], ['admCosto', 'Costo administrativo', 'mon', 'Opcional, en pesos']]
   };
   const TIT_R = { 1: 'Periodo y población', 2: 'Ausencias del periodo', 3: 'Costos (opcionales)' };
+  function vValidacionRapida() {
+    const v = S.rapido.v, disp = (v.trabajadores || 0) * (v.diasMes || 0) * (v.meses || 1);
+    const salSup = v.salario == null || v.salario === '' || isNaN(v.salario);
+    const cob = (v.heCosto || 0) + (v.reemplazos || 0);
+    const fila = (ok, txt) => '<li class="' + (ok === true ? 'ok' : ok === 'warn' ? 'warn' : 'info') + '">' + txt + '</li>';
+    return '<section class="au-panel au-wizard"><div class="au-wiz-cab"><p class="au-kicker">Diagnóstico rápido · validación</p><h1>Revisa antes de procesar</h1>' +
+      '<p class="au-muted">Validamos la estructura y la coherencia de tus datos. Si algo no cuadra, vuelve a editarlo.</p></div>' +
+      '<div class="au-resumen-datos"><div><span>Periodo</span><b>' + esc(per(v.periodo)) + (v.meses > 1 ? ' + ' + (v.meses - 1) + ' mes(es)' : '') + '</b></div><div><span>Trabajadores</span><b>' + num(v.trabajadores, v.trabajadores % 1 ? 2 : 0) + '</b></div>' +
+      '<div><span>Días disponibles</span><b>' + num(disp) + '</b></div><div><span>Casos</span><b>' + num(v.casos) + '</b></div><div><span>Días de ausencia</span><b>' + num(v.dias, v.dias % 1 ? 2 : 0) + '</b></div>' +
+      '<div><span>Salario promedio</span><b>' + (salSup ? '$' + nf(0).format(M.PARAMETROS.salarioDefecto) + ' *' : '$' + nf(0).format(v.salario)) + '</b></div></div>' +
+      '<ul class="au-checks">' +
+      fila(true, 'Población, días laborales y jornada con valores válidos.') +
+      fila(true, 'Días de ausencia dentro de los días disponibles (' + num(v.dias, 2) + ' de ' + num(disp) + ').') +
+      fila(v.casos > 0 && !v.dias || v.dias > 0 && !v.casos ? 'warn' : true, v.casos > 0 && !v.dias ? 'Hay casos pero 0 días de ausencia.' : v.dias > 0 && !v.casos ? 'Hay días de ausencia pero 0 casos.' : 'Casos y días de ausencia coherentes.') +
+      fila(v.afectados == null || v.afectados === '' ? 'info' : true, v.afectados == null || v.afectados === '' ? 'Trabajadores afectados no informado: no se calcula la población afectada.' : 'Trabajadores afectados dentro de la población.') +
+      fila(salSup ? 'warn' : true, salSup ? '* Sin salario: se usará el supuesto del modelo ($' + nf(0).format(M.PARAMETROS.salarioDefecto) + ').' : 'Salario promedio informado.') +
+      fila(cob ? true : 'warn', cob ? 'Costos de cobertura informados.' : 'Sin costos de horas extra ni reemplazos: el impacto puede quedar subestimado.') +
+      '</ul><div class="au-wiz-pie"><button type="button" class="au-btn au-btn--sec" id="rEditar2">← Editar datos</button><button type="button" class="au-btn au-btn--pri" id="rProcesar">Procesar y ver resultados →</button></div></section>';
+  }
   function vRapido() {
+    if (S.rapido.paso >= 4) return vValidacionRapida();
     const R = S.rapido, v = R.v, p = R.paso;
     const campo = (c) => {
       const [k, lbl, tipo, ayuda, req] = c;
@@ -536,9 +591,10 @@ AUS.app = (function () {
     }; });
     raiz.querySelectorAll('[data-cta]').forEach((b) => { b.onclick = () => AUS.lead.abrir({ cta: b.dataset.cta, origen: b.dataset.origen, modalidad: S.modalidad || 'Presentación' }); });
     raiz.querySelectorAll('[data-acc="finalizar"]').forEach((b) => { b.onclick = finalizar; });
+    raiz.querySelectorAll('[data-etapa]').forEach((b) => { b.onclick = () => irEtapa(b.dataset.etapa); });
     raiz.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => ir('resultados/' + b.dataset.tab); });
 
-    if (vista === 'rapido') enlazarRapido();
+    if (vista === 'rapido') { if (S.rapido.paso >= 4) enlazarValidacionRapida(); else enlazarRapido(); }
     if (vista === 'completo') enlazarCompleto();
     if (vista === 'resultados') enlazarResultados();
   }
@@ -560,14 +616,22 @@ AUS.app = (function () {
       if (Object.keys(e).length) { al.textContent = 'Revisa los datos marcados.'; al.hidden = false; const first = f.querySelector('#r_' + Object.keys(e)[0]); if (first) first.focus(); return; }
       if (w.length && !R0.avisado) { R0.avisado = true; al.className = 'au-alerta warn'; al.textContent = w.join(' ') + ' Si es correcto, pulsa de nuevo para continuar.'; al.hidden = false; return; }
       R0.avisado = false;
-      if (R0.paso < 3) { R0.paso++; render(); return; }
+      R0.paso++;
+      if (R0.paso === 4) R0.validado = true;
+      render();
+    });
+  }
+  function enlazarValidacionRapida() {
+    const R0 = S.rapido;
+    document.getElementById('rEditar2').onclick = () => { R0.paso = 1; render(); };
+    document.getElementById('rProcesar').onclick = () => {
       procesar(() => {
         const v = R0.v, salSup = v.salario == null || v.salario === '' || isNaN(v.salario);
         S.datos = M.desdeRapido(Object.assign({}, v, { salario: salSup ? M.PARAMETROS.salarioDefecto : v.salario, salarioSupuesto: salSup }));
         S.modalidad = MODOS.RAPIDO; S.filtro = {}; S.tab = 'resumen';
         ir('resultados/resumen');
       });
-    });
+    };
   }
   // Etapa 10 · Procesamiento: indicador visible y cálculo en el siguiente ciclo
   function procesar(fn) {
