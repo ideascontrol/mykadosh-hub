@@ -7,68 +7,160 @@
 <meta name="description" content="Herramientas gratuitas de Ideas Control: diagnósticos, calculadoras y soluciones de Tiempo y Asistencia para tomar mejores decisiones.">
 <link rel="icon" href="/ideascontrol/assets/ideascontrol.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/ideascontrol/assets/contacto.css?v=1.0.0">
 <style>
-  :root { --teal: #159090; --tinta: #1D2B36; --gris: #5B6770; --suave: #8A96A0; --linea: #E3E8EC; --fondo: #F4F7F9; --blanco: #fff; }
+  :root { --navy: #0B2945; --azul: #0E76BC; --teal: #159090; --oro: #E0B93A; --tinta: #1D2B36; --gris: #5B6770; --suave: #8A96A0; --linea: #E3E8EC; --fondo: #F1F5F8; --blanco: #fff; --err: #B42318; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: Inter, system-ui, Arial, sans-serif; color: var(--tinta); background: var(--fondo); -webkit-font-smoothing: antialiased; }
-  .caja { max-width: 980px; margin: 32px auto; background: var(--blanco); border: 1px solid var(--linea); border-radius: 16px; padding: 28px 28px 34px; box-shadow: 0 8px 30px rgba(29, 43, 54, .05); }
-  .marca { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  @media (max-width: 480px) { .marca img { height: 38px; } .tabs a { padding: 6px 10px; font-size: 13px; } }
-  .marca img { height: 48px; display: block; }
-  h1 { margin: 0; color: var(--teal); font-size: 26px; font-weight: 700; letter-spacing: -.2px; }
-  h2 { margin: 14px 0 4px; font-size: 18px; font-weight: 600; }
-  .lema { margin: 0 0 20px; font-size: 13.5px; color: var(--gris); }
-  .buscar { width: 100%; font: inherit; font-size: 15px; padding: 12px 18px; border: 1px solid #D5DCE1; border-radius: 999px; outline: none; transition: border-color .15s, box-shadow .15s; }
-  .buscar:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(21, 144, 144, .12); }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 20px; }
-  .chips button { font: inherit; font-size: 13.5px; font-weight: 500; padding: 6px 14px; border: 1px solid #D5DCE1; border-radius: 999px; background: var(--blanco); color: var(--tinta); cursor: pointer; transition: all .15s; }
-  .chips button:hover { border-color: var(--tinta); }
-  .chips button.on { background: var(--tinta); border-color: var(--tinta); color: #fff; }
-  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-  .card { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; border: 1px solid var(--linea); border-radius: 12px; text-decoration: none; color: inherit; background: var(--blanco); transition: transform .15s, border-color .15s, box-shadow .15s; }
-  .card:hover { transform: translateY(-2px); border-color: var(--teal); box-shadow: 0 8px 22px rgba(21, 144, 144, .12); }
-  .card svg { width: 22px; height: 22px; color: var(--teal); margin-bottom: 4px; }
-  .card h3 { margin: 0; font-size: 16.5px; font-weight: 700; }
-  .card p { margin: 0; font-size: 13px; color: var(--gris); line-height: 1.45; }
-  .card .cat { margin-top: auto; padding-top: 8px; font-size: 12.5px; color: var(--suave); }
-  .card .ir { font-size: 12.5px; font-weight: 600; color: var(--teal); opacity: 0; transition: opacity .15s; }
-  .card:hover .ir { opacity: 1; }
-  .vacio { grid-column: 1 / -1; text-align: center; padding: 30px; color: var(--gris); font-size: 14px; }
-  .pie { max-width: 980px; margin: 0 auto 30px; padding: 0 28px; font-size: 12px; color: var(--suave); text-align: center; }
+  a { color: var(--azul); }
+
+  /* Barra superior */
+  .barra { background: #fff; border-bottom: 1px solid var(--linea); position: sticky; top: 0; z-index: 10; }
+  .barra__in { max-width: 1120px; margin: 0 auto; padding: 10px 24px; display: flex; align-items: center; gap: 12px; }
+  .barra img { height: 42px; display: block; }
   .tabs { margin-left: auto; display: flex; gap: 4px; }
-  .tabs a { text-decoration: none; color: var(--gris); font-weight: 600; font-size: 14px; padding: 7px 13px; border-radius: 999px; }
-  .tabs a:hover { background: var(--fondo); }
-  .tabs a.on { background: rgba(21, 144, 144, .1); color: var(--teal); }
-  .arts-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 30px 0 12px; }
-  .arts-cab h2 { margin: 0; }
-  .arts-cab a { font-size: 13.5px; font-weight: 600; color: var(--teal); }
+  .tabs a { text-decoration: none; color: var(--gris); font-weight: 600; font-size: 14px; padding: 8px 14px; border-radius: 999px; }
+  .tabs a:hover { background: var(--fondo); color: var(--navy); }
+  .tabs a.on { background: rgba(21, 144, 144, .12); color: var(--teal); }
+  .tabs a.cta { background: var(--azul); color: #fff; }
+  .tabs a.cta:hover { background: #0B63A0; }
+
+  /* Portada */
+  .hero { background: radial-gradient(1200px 400px at 85% -10%, rgba(21, 144, 144, .45), transparent 60%), linear-gradient(135deg, #0B2945 0%, #0E4C7A 55%, #0E76BC 100%); color: #fff; padding: 54px 24px 96px; position: relative; overflow: hidden; }
+  .hero::after { content: ''; position: absolute; right: -80px; bottom: -120px; width: 380px; height: 380px; border-radius: 50%; border: 60px solid rgba(255, 255, 255, .05); }
+  .hero__in { max-width: 1120px; margin: 0 auto; position: relative; z-index: 1; }
+  .kicker { margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8FE0D8; }
+  .hero h1 { margin: 0 0 12px; font-size: 42px; line-height: 1.1; font-weight: 800; letter-spacing: -.5px; max-width: 720px; }
+  .hero h1 span { color: var(--oro); }
+  .hero p.lema { margin: 0 0 28px; font-size: 18px; color: #D6E6F3; max-width: 620px; line-height: 1.5; }
+  .buscar { display: flex; align-items: center; gap: 10px; max-width: 620px; background: #fff; border-radius: 999px; padding: 6px 6px 6px 20px; box-shadow: 0 12px 30px rgba(0, 0, 0, .18); }
+  .buscar svg { width: 20px; height: 20px; color: var(--suave); flex: none; }
+  .buscar input { flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; font-size: 16px; color: var(--tinta); padding: 10px 0; background: transparent; }
+  .datos { display: flex; gap: 26px; flex-wrap: wrap; margin-top: 30px; }
+  .datos div { display: flex; flex-direction: column; }
+  .datos b { font-size: 26px; font-weight: 800; color: #fff; }
+  .datos small { font-size: 13px; color: #B9CDE0; }
+
+  /* Contenido */
+  .caja { max-width: 1120px; margin: -58px auto 0; padding: 0 24px 10px; position: relative; z-index: 2; }
+  .panel { background: #fff; border-radius: 20px; padding: 24px 26px 28px; box-shadow: 0 14px 40px rgba(11, 41, 69, .10); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
+  .chips button { font: inherit; font-size: 13.5px; font-weight: 600; padding: 8px 16px; border: 1px solid #D5DCE1; border-radius: 999px; background: #fff; color: var(--tinta); cursor: pointer; transition: all .15s; }
+  .chips button:hover { border-color: var(--navy); }
+  .chips button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { --c: var(--azul); display: flex; flex-direction: column; gap: 8px; padding: 20px; border: 1px solid var(--linea); border-radius: 16px; text-decoration: none; color: inherit; background: linear-gradient(180deg, #fff 0%, #fff 60%, #F8FBFD 100%); position: relative; overflow: hidden; transition: transform .18s, box-shadow .18s, border-color .18s; }
+  .card::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--c); }
+  .card:hover { transform: translateY(-3px); border-color: var(--c); box-shadow: 0 14px 30px rgba(11, 41, 69, .12); }
+  .card .ico { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 12%, #fff); color: var(--c); margin-bottom: 4px; }
+  .card .ico svg { width: 24px; height: 24px; }
+  .card h3 { margin: 0; font-size: 17px; font-weight: 700; color: var(--navy); }
+  .card p { margin: 0; font-size: 13.5px; color: var(--gris); line-height: 1.5; }
+  .card .pie-card { margin-top: auto; padding-top: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .card .cat { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--c); background: color-mix(in srgb, var(--c) 10%, #fff); border-radius: 999px; padding: 3px 10px; }
+  .card .ir { font-size: 13px; font-weight: 700; color: var(--c); transition: transform .15s; }
+  .card:hover .ir { transform: translateX(3px); }
+  .card.c-diag { --c: #159090; } .card.c-calc { --c: #0E76BC; } .card.c-tya { --c: #B8860B; } .card.c-prod { --c: #0B2945; }
+  .vacio { grid-column: 1 / -1; text-align: center; padding: 30px; color: var(--gris); font-size: 14px; }
+
+  /* Artículos */
+  .arts { max-width: 1120px; margin: 34px auto 0; padding: 0 24px; }
+  .arts-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 14px; }
+  .arts-cab h2 { margin: 0; font-size: 22px; color: var(--navy); }
+  .arts-cab a { font-size: 14px; font-weight: 600; color: var(--teal); }
+  .arts .card { --c: var(--teal); }
   .card .tema { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--teal); }
-  .card .rel { font-size: 12px; color: var(--suave); }
-  @media (min-width: 900px) { .grid { grid-template-columns: repeat(3, 1fr); } }
-  @media (max-width: 640px) { .caja { margin: 0; border-radius: 0; border-width: 0 0 1px; padding: 22px 16px 26px; } .grid { grid-template-columns: 1fr; } .pie { padding: 0 16px; } }
+  .card .rel { font-size: 12px; color: var(--suave); margin-top: auto; padding-top: 8px; }
+
+  /* Valor */
+  .valor { max-width: 1120px; margin: 34px auto 0; padding: 0 24px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .valor div { background: var(--navy); color: #fff; border-radius: 16px; padding: 20px 22px; }
+  .valor div:nth-child(2) { background: #0E4C7A; } .valor div:nth-child(3) { background: var(--teal); }
+  .valor b { display: block; font-size: 16px; margin-bottom: 4px; }
+  .valor span { font-size: 13.5px; color: rgba(255, 255, 255, .82); line-height: 1.5; }
+
+  /* Contacto con el formulario estándar de IC */
+  .ic-contacto { --c-ancho: 1120px; --c-gutter: 24px; margin-top: 40px; }
+  .ic-contacto__caja { grid-template-columns: 1.15fr 1fr; }
+  .ic-contacto__texto { margin-bottom: 14px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+  .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .field-full { grid-column: 1 / -1; }
+  .field label { font-weight: 600; font-size: 13.5px; color: var(--tinta); }
+  .field .req { color: var(--err); }
+  .field input, .field select { font: 500 14.5px Inter, Arial, sans-serif; border: 1px solid #CBD6E0; border-radius: 10px; padding: 10px 11px; width: 100%; background: #fff; color: var(--tinta); min-width: 0; }
+  .field input:focus, .field select:focus { outline: 0; border-color: var(--azul); box-shadow: 0 0 0 3px rgba(14, 118, 188, .15); }
+  .field .invalid { border-color: var(--err); background: #FFF8F7; }
+  .error-text { color: var(--err); font-size: 12.5px; font-weight: 600; }
+  .icf-ayuda { color: var(--suave); font-size: 12px; }
+  .consent-box { display: flex; gap: 10px; align-items: flex-start; font-size: 12.5px; color: var(--gris); background: #F4F7F9; border-radius: 10px; padding: 12px; line-height: 1.5; }
+  .consent-box input { margin-top: 3px; width: 18px; height: 18px; flex: none; accent-color: var(--azul); }
+  .consent-box .req { color: var(--err); }
+  .enviar { margin-top: 14px; width: 100%; font: 700 15px Inter, Arial, sans-serif; color: #fff; background: var(--azul); border: 0; border-radius: 999px; padding: 13px 18px; cursor: pointer; transition: background .15s; }
+  .enviar:hover { background: #0B63A0; }
+  .enviar[disabled] { opacity: .65; cursor: progress; }
+  .alerta { display: none; margin-top: 12px; background: #FDECEA; color: var(--err); border: 1px solid #F5C2BC; border-radius: 10px; padding: 10px 12px; font-size: 13.5px; }
+  .gracias { display: none; text-align: center; padding: 18px 8px; }
+  .gracias svg { width: 54px; height: 54px; color: #1F7A4D; }
+  .gracias h3 { margin: 10px 0 6px; font-size: 21px; color: var(--navy); }
+  .gracias p { margin: 0; color: var(--gris); font-size: 14.5px; line-height: 1.55; }
+  .ic-contacto__datos { background: #F7FAFC; border: 1px solid var(--linea); border-radius: 14px; padding: 20px; }
+
+  .pie { max-width: 1120px; margin: 0 auto 30px; padding: 0 24px; font-size: 12px; color: var(--suave); text-align: center; }
+  @media (max-width: 960px) { .grid { grid-template-columns: repeat(2, 1fr); } .valor { grid-template-columns: 1fr; } }
+  @media (max-width: 760px) { .ic-contacto__caja { grid-template-columns: 1fr; } }
+  @media (max-width: 640px) {
+    .barra__in { padding: 8px 16px; } .barra img { height: 34px; } .tabs a { padding: 6px 10px; font-size: 13px; } .tabs a.art { display: none; }
+    .hero { padding: 36px 16px 84px; } .hero h1 { font-size: 30px; } .hero p.lema { font-size: 15.5px; }
+    .datos { gap: 18px; } .datos b { font-size: 21px; }
+    .caja, .arts, .valor { padding: 0 16px; } .panel { padding: 18px 16px 20px; border-radius: 16px; }
+    .grid { grid-template-columns: 1fr; } .form-grid { grid-template-columns: 1fr; } .icf-tel { grid-template-columns: 1fr !important; }
+    .ic-contacto { --c-gutter: 16px; } .pie { padding: 0 16px; }
+  }
 </style>
 </head>
 <body>
-<main class="caja">
-  <div class="marca"><h1><img src="/ideascontrol/assets/ideascontrol.webp" alt="Ideas Control Equipos y Soluciones S.A.S."></h1><nav class="tabs"><a href="/ideascontrol/Herramientas/" class="on">Herramientas</a><a href="/ideascontrol/Recursos/">Artículos</a><a href="#contacto">Contacto</a></nav></div>
-  <h2>Centro de herramientas empresariales</h2>
-  <p class="lema">Del dato a la decisión. De la decisión al resultado.</p>
-  <input class="buscar" id="q" type="search" placeholder="Buscar una herramienta..." aria-label="Buscar una herramienta" autocomplete="off">
+<header class="barra"><div class="barra__in"><img src="/ideascontrol/assets/ideascontrol.webp" alt="Ideas Control Equipos y Soluciones S.A.S.">
+  <nav class="tabs"><a href="/ideascontrol/Herramientas/" class="on">Herramientas</a><a href="/ideascontrol/Recursos/" class="art">Artículos</a><a href="#contacto" class="cta">Contacto</a></nav></div></header>
+
+<section class="hero"><div class="hero__in">
+  <p class="kicker">Herramientas gratuitas para su empresa</p>
+  <h1>Centro de herramientas <span>empresariales</span></h1>
+  <p class="lema">Del dato a la decisión. De la decisión al resultado. Diagnósticos y calculadoras para medir el tiempo, la asistencia y su impacto en la operación.</p>
+  <label class="buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Buscar una herramienta…" aria-label="Buscar una herramienta" autocomplete="off"></label>
+  <div class="datos" id="datos"></div>
+</div></section>
+
+<main class="caja"><div class="panel">
   <div class="chips" id="chips" role="group" aria-label="Categorías"></div>
   <div class="grid" id="grid"></div>
-  <div id="arts"></div>
-</main>
+</div></main>
+
+<section class="valor" aria-label="Cómo le ayudamos">
+  <div><b>Mida</b><span>Convierta asistencia, ausencias y horas en indicadores claros.</span></div>
+  <div><b>Entienda</b><span>Identifique dónde se concentran los costos y las oportunidades.</span></div>
+  <div><b>Actúe</b><span>Priorice acciones con el acompañamiento de Ideas Control.</span></div>
+</section>
+
+<div id="arts"></div>
+
 <section class="ic-contacto" id="contacto" aria-labelledby="ic-contacto-titulo">
   <div class="ic-contacto__caja">
     <div>
       <p class="ic-contacto__kicker">Contáctenos</p>
       <h2 id="ic-contacto-titulo">¿Hablamos de su operación?</h2>
-      <p class="ic-contacto__texto">Si una herramienta o un artículo le dejó preguntas, nuestro equipo le ayuda a aterrizarlas en su empresa: control de acceso, biometría y Tiempo y Asistencia.</p>
-      <div class="ic-contacto__ctas">
-        <a class="ic-btn ic-btn--wa" href="https://wa.me/573213184853?text=Hola%20Ideas%20Control%2C%20vengo%20del%20Centro%20de%20herramientas%20y%20quiero%20m%C3%A1s%20informaci%C3%B3n." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.4a.5.5 0 0 0 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.2-.2-.5-.3Z"/></svg>Escríbanos por WhatsApp</a>
-        <a class="ic-btn ic-btn--web" href="https://www.ideascontrol.com" target="_blank" rel="noopener">Visite ideascontrol.com</a>
+      <p class="ic-contacto__texto">Si una herramienta o un artículo le dejó preguntas, déjenos sus datos y nuestro equipo le ayuda a aterrizarlas en su empresa: control de acceso, biometría y Tiempo y Asistencia.</p>
+      <form id="leadForm" novalidate>
+        <div id="icfCont"></div>
+        <button type="submit" class="enviar" id="submitBtn">Quiero que me contacten</button>
+        <div class="alerta" id="formError" role="alert"></div>
+      </form>
+      <div class="gracias" id="thanks" tabindex="-1">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 25l7 7 13-15" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <h3>¡Gracias por tu interés!</h3>
+        <p>Hemos recibido tus datos. El equipo de Ideas Control se comunicará contigo para conocer tus necesidades y compartirte información sobre nuestra solución.</p>
       </div>
     </div>
     <div class="ic-contacto__datos">
@@ -79,11 +171,12 @@
       <div class="ic-dato"><span class="ic-dato__icono" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span>
         <div><p class="ic-dato__label">Móviles</p><a href="tel:+573213184853">+57 321 318 4853</a><a href="tel:+573108626973">+57 310 862 6973</a><a href="tel:+573142089877">+57 314 208 9877</a></div></div>
       <div class="ic-dato"><span class="ic-dato__icono" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span>
-        <div><p class="ic-dato__label">Redes</p><div class="ic-redes"><a href="https://www.facebook.com/BiometricosenColombia" target="_blank" rel="noopener">Facebook</a><a href="https://www.instagram.com/ideascontrol.co" target="_blank" rel="noopener">Instagram</a><a href="https://www.youtube.com/@ideascontrooficial" target="_blank" rel="noopener">YouTube</a></div></div></div>
+        <div><p class="ic-dato__label">Web y redes</p><a href="https://www.ideascontrol.com" target="_blank" rel="noopener">www.ideascontrol.com</a><div class="ic-redes"><a href="https://www.facebook.com/BiometricosenColombia" target="_blank" rel="noopener">Facebook</a><a href="https://www.instagram.com/ideascontrol.co" target="_blank" rel="noopener">Instagram</a><a href="https://www.youtube.com/@ideascontrooficial" target="_blank" rel="noopener">YouTube</a></div></div></div>
     </div>
   </div>
 </section>
 <p class="pie">Ideas Control Equipos y Soluciones S.A.S. · Herramientas gratuitas para su empresa · <a href="/ideascontrol/Privacidad/" style="color:inherit">Política de Tratamiento de Datos Personales</a></p>
+
 <script src="/ideascontrol/Recursos/articulos.js?v=1.0.0"></script>
 <script>
 /* Herramientas públicas de Ideas Control. Para agregar una: sume una entrada aquí (icono: diag, huella, calc, vision). */
@@ -94,6 +187,7 @@ const HERRAMIENTAS = [
   { nombre: 'Piloto de Tiempo y Asistencia', texto: 'Digitaliza y optimiza el control de asistencia de tus colaboradores.', cat: 'Tiempo y Asistencia', url: '/ideascontrol/PilotoTyA/', icono: 'huella' },
   { nombre: 'TimeVision', texto: 'Convierte las marcaciones en decisiones: costo, capacidad y cumplimiento.', cat: 'Productividad', url: '/ideascontrol/TimeVision/', icono: 'vision' }
 ];
+const COLOR_CAT = { 'Diagnósticos': 'c-diag', 'Calculadoras': 'c-calc', 'Tiempo y Asistencia': 'c-tya', 'Productividad': 'c-prod' };
 const ICONOS = {
   diag: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/><path d="M15 8h4v4"/>',
   calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h2M12 18h4"/>',
@@ -108,15 +202,17 @@ const UTM = (() => { try { const p = new URLSearchParams(location.search), o = n
   ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach((k) => { const v = p.get(k); if (v) o.set(k, v.slice(0, 100)); });
   return o.toString(); } catch (e) { return ''; } })();
 const conUtm = (u) => UTM ? u + (u.indexOf('?') < 0 ? '?' : '&') + UTM : u;
+const icono = (k) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONOS[k] || '') + '</svg>';
 function pintar() {
   const t = norm(q).split(/\s+/).filter(Boolean);
   const lista = HERRAMIENTAS.filter((h) => (!cat || h.cat === cat) && t.every((x) => norm(h.nombre + ' ' + h.texto + ' ' + h.cat).includes(x)));
   document.getElementById('grid').innerHTML = lista.length ? lista.map((h) =>
-    '<a class="card" href="' + esc(conUtm(h.url)) + '" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONOS[h.icono] || '') + '</svg>' +
-    '<h3>' + esc(h.nombre) + '</h3><p>' + esc(h.texto) + '</p><span class="cat">' + esc(h.cat) + '</span></a>').join('')
+    '<a class="card ' + (COLOR_CAT[h.cat] || '') + '" href="' + esc(conUtm(h.url)) + '" target="_blank" rel="noopener"><span class="ico">' + icono(h.icono) + '</span>' +
+    '<h3>' + esc(h.nombre) + '</h3><p>' + esc(h.texto) + '</p><span class="pie-card"><span class="cat">' + esc(h.cat) + '</span><span class="ir">Abrir →</span></span></a>').join('')
     : '<div class="vacio">No encontramos herramientas con ese criterio.</div>';
 }
 const cats = [...new Set(HERRAMIENTAS.map((h) => h.cat))];
+document.getElementById('datos').innerHTML = '<div><b>' + HERRAMIENTAS.length + '</b><small>herramientas</small></div><div><b>' + cats.length + '</b><small>categorías</small></div><div><b>Gratis</b><small>sin instalar nada</small></div>';
 document.getElementById('chips').innerHTML = ['Todas'].concat(cats).map((c, i) => '<button type="button" data-c="' + (i ? esc(c) : '') + '"' + (i ? '' : ' class="on"') + '>' + esc(c) + '</button>').join('');
 document.querySelectorAll('#chips button').forEach((b) => { b.onclick = () => { cat = b.dataset.c; document.querySelectorAll('#chips button').forEach((x) => x.classList.toggle('on', x === b)); pintar(); }; });
 document.getElementById('q').addEventListener('input', (e) => { q = e.target.value; pintar(); });
@@ -124,8 +220,53 @@ pintar();
 /* Artículos del Centro de conocimiento (los 3 más recientes) */
 (function () {
   const A = window.IC_ARTICULOS || []; if (!A.length) return;
-  document.getElementById('arts').innerHTML = '<div class="arts-cab"><h2>Artículos para leer</h2><a href="/ideascontrol/Recursos/">Ver todos (' + A.length + ') →</a></div><div class="grid">' +
-    A.slice(0, 3).map((a) => '<a class="card" href="/ideascontrol/Recursos/' + esc(a.slug) + '/"><span class="tema">' + esc(a.tema) + '</span><h3>' + esc(a.titulo) + '</h3><p>' + esc(a.resumen) + '</p><span class="rel">' + esc(a.minutos) + ' min · Herramienta: ' + esc(a.herramienta) + '</span><span class="ir">Leer artículo →</span></a>').join('') + '</div>';
+  document.getElementById('arts').innerHTML = '<section class="arts"><div class="arts-cab"><h2>Artículos para leer</h2><a href="/ideascontrol/Recursos/">Ver todos (' + A.length + ') →</a></div><div class="grid">' +
+    A.slice(0, 3).map((a) => '<a class="card" href="/ideascontrol/Recursos/' + esc(a.slug) + '/"><span class="tema">' + esc(a.tema) + '</span><h3>' + esc(a.titulo) + '</h3><p>' + esc(a.resumen) + '</p><span class="rel">' + esc(a.minutos) + ' min · Herramienta: ' + esc(a.herramienta) + '</span></a>').join('') + '</div></section>';
+})();
+</script>
+<script src="/ideascontrol/assets/js/ic-paises.js?v=1.0.0"></script>
+<script src="/ideascontrol/assets/js/ic-validacion.js?v=1.1.0"></script>
+<script src="/ideascontrol/assets/js/ic-formulario.js?v=1.1.0"></script>
+<script>
+/* Contacto: formulario estándar de IC (mismo de PilotoTyA y las landings) → API central de microapps (Base_Maestra). */
+(function () {
+  'use strict';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbwGt0M2Uk2DiwVphpiPgTutLdjUGhw2N7yvQ6nc9s2IrbxQY1qCDLrAn3-i5WXm3R1u/exec';
+  const MICROAPP_ID = 'APP-004', LANDING_ID = 'LAN-007', FUENTE = 'Centro de herramientas';
+  const VERSION_POLITICA = '1.1', POLICY_URL = '/ideascontrol/Privacidad/';
+  /* Texto exacto de la autorización (se guarda con el consentimiento como evidencia). */
+  const TEXTO_AUTORIZACION = 'Autorizo de manera previa, expresa e informada a Ideas Control Equipos y Soluciones S.A.S. para tratar mis datos personales con la finalidad de atender mi solicitud, contactarme y compartirme información sobre sus soluciones, conforme a su Política de Tratamiento de Datos Personales.';
+  const form = document.getElementById('leadForm'), error = document.getElementById('formError'), btn = document.getElementById('submitBtn');
+  const formulario = IC_FORM.crear(document.getElementById('icfCont'), { prefijo: 'hc', textoAutorizacion: TEXTO_AUTORIZACION, politicaUrl: POLICY_URL });
+  let leadId = null, aceptadoEn = '';
+  form.addEventListener('change', (e) => { if (e.target.id === 'hc_acepta') aceptadoEn = e.target.checked ? new Date().toISOString() : ''; });
+  function apiPost(p) {
+    return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(p), redirect: 'follow', credentials: 'omit' })
+      .then((r) => r.text()).then((t) => { let d; try { d = JSON.parse(t); } catch (e) { throw new Error('Respuesta no válida'); } if (!d || d.ok !== true) throw new Error('API'); return d; });
+  }
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    error.style.display = 'none';
+    const d = formulario.validar();
+    if (!d) { error.textContent = 'Revisa los campos marcados.'; error.style.display = 'block'; return; }
+    btn.disabled = true; btn.textContent = 'Enviando…';
+    try {
+      const fecha = aceptadoEn || new Date().toISOString(), u = d.utm || {};
+      if (!leadId) {
+        const r = await apiPost({ action: 'crear_lead', nombre: d.nombre, apellido: d.apellido, email: d.email, codigo_pais: d.codigo_pais, telefono: d.telefono,
+          empresa: d.empresa, pais: d.pais, hp: d.hp, fuente: FUENTE, landing_id: LANDING_ID, microapp_id: MICROAPP_ID,
+          utm_source: u.utm_source || '', utm_medium: u.utm_medium || '', utm_campaign: u.utm_campaign || '', utm_content: u.utm_content || '', utm_term: u.utm_term || '' });
+        leadId = r.lead_id; if (!leadId) throw new Error('Sin identificador');
+      }
+      await apiPost({ action: 'registrar_consentimiento', lead_id: leadId, tipo: 'tratamiento_datos', version_politica: VERSION_POLITICA, aceptado: true,
+        fecha_aceptacion: fecha, texto_autorizacion: TEXTO_AUTORIZACION, url_pagina: location.href.split('#')[0], fuente: FUENTE });
+      form.style.display = 'none';
+      const g = document.getElementById('thanks'); g.style.display = 'block'; g.focus();
+    } catch (err) {
+      error.textContent = 'No pudimos guardar tus datos en este momento. Tus datos siguen aquí: inténtalo de nuevo en unos minutos.';
+      error.style.display = 'block'; btn.disabled = false; btn.textContent = 'Quiero que me contacten';
+    }
+  });
 })();
 </script>
 </body>
