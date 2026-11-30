@@ -154,7 +154,7 @@
           return { producto_id: l.producto_id, codigo: l.codigo, nombre: p.nombre || l.codigo, descripcion: l.descripcion, ficha_tecnica: l.ficha_tecnica, ciudad_sede: l.ciudad_sede || '',
             cantidad: Number(l.cantidad), precio_unitario: Number(l.precio_unitario), precio_base: Number(l.precio_unitario), moneda_base: cot.moneda || 'COP',
             precio_editable: !!(p.Title && !(App.productos.precioVigente(p.Title) || {}).valor), descripcion_editable: !!p.descripcion_editable,
-            descuento_porcentaje: Number(l.descuento_porcentaje || 0), aplica_iva: !!l.aplica_iva, garantia_meses: p.garantia_meses, escalas: !!(p.Title && App.productos.escalas(p.Title).length), rango_desde: null }; }),
+            descuento_porcentaje: Number(l.descuento_porcentaje || 0), aplica_iva: p.Title ? aplicaIva(p) : !!l.aplica_iva, garantia_meses: p.garantia_meses, escalas: !!(p.Title && App.productos.escalas(p.Title).length), rango_desde: null }; }),
         conds: conds.map((x) => x.condicion_id).filter(Boolean), introTocada: true,
         // Condiciones «editables al cotizar»: se conserva el texto que el comercial dejó en el borrador
         textos: conds.reduce((o, x) => { const m = D.condiciones.find((y) => y.Title === x.condicion_id); if (m && m.editable_al_cotizar) o[x.condicion_id] = x.texto || ''; return o; }, {}) };
@@ -385,7 +385,7 @@
     const base = pv ? Number(pv.valor) : 0, mb = pv ? pv.moneda || 'COP' : F.moneda;
     F.lineas.push({ producto_id: p.Title, codigo: p.codigo, nombre: p.nombre, descripcion: p.descripcion_corta || p.nombre, ficha_tecnica: p.ficha_tecnica || '',
       ciudad_sede: sede ? sede.ciudad || '' : '', _sedeAuto: true, cantidad: 1, precio_base: base, moneda_base: mb, precio_unitario: base > 0 ? precioEn(base, mb) : NaN,
-      precio_editable: !(base > 0), descripcion_editable: !!p.descripcion_editable, descuento_porcentaje: 0, aplica_iva: p.aplica_iva !== false, garantia_meses: p.garantia_meses });
+      precio_editable: !(base > 0), descripcion_editable: !!p.descripcion_editable, descuento_porcentaje: 0, aplica_iva: aplicaIva(p), garantia_meses: p.garantia_meses });
     if (base === 0) F.lineas[F.lineas.length - 1].moneda_base = F.moneda;
     const nl = F.lineas[F.lineas.length - 1]; nl.escalas = App.productos.escalas(p.Title).length > 0; nl.rango_desde = null; aplicarEscala(nl);
     pintarLineas(c); pintarDatos(c); pintarConds(c);
@@ -394,6 +394,8 @@
   }
   // Líneas de productos marcados «Aplica IVA: No»: se identifican en el editor, la ficha y el PDF, y los totales separan la base
   const SIN_IVA = '<span class="ic-sin-iva" style="display:inline-block;margin-top:3px;font-size:11px;font-weight:700;color:#7A5A00;background:#FFF4D6;border-radius:999px;padding:1px 8px" title="El producto está marcado «Aplica IVA: No»">Sin IVA</span>';
+  // «Aplica IVA» del producto (Sí por defecto). Acepta booleano o texto (No / false / 0) según cómo venga de SharePoint.
+  const aplicaIva = (p) => { const v = p ? p.aplica_iva : null; return !(v === false || v === 0 || /^(no|false|0)$/i.test(String(v == null ? '' : v).trim())); };
   const lineaSinIva = (l) => l.aplica_iva === false || l.aplica_iva === 'false' || (l.aplica_iva == null && !(Number(l.iva_porcentaje) > 0));
   function calcLinea(l) {
     const m = F.moneda, cant = Number(l.cantidad), pu = Number(l.precio_unitario), pct = Number(l.descuento_porcentaje || 0);
@@ -766,11 +768,12 @@
       const pv = l.producto_id ? App.productos.precioVigente(l.producto_id, Number(l.cantidad)) : null;   // con precios por volumen, el rango de la cantidad
       const pu = pv && Number(pv.valor) > 0 && (pv.moneda || 'COP') === (cot.moneda || 'COP') ? Number(pv.valor) : Number(l.precio_unitario);
       const m = cot.moneda || 'COP', sub = redondear(Number(l.cantidad) * pu, m), dsc = redondear(sub * Number(l.descuento_porcentaje || 0) / 100, m), neto = sub - dsc;
-      const iva = l.aplica_iva ? ivaPct() : 0, ivaV = redondear(neto * iva / 100, m);
+      const pr = l.producto_id ? productoDe(l.producto_id) : null, conIva = pr ? aplicaIva(pr) : !!l.aplica_iva;   // IVA según el producto actual
+      const iva = conIva ? ivaPct() : 0, ivaV = redondear(neto * iva / 100, m);
       tot.bruto += sub; tot.desc += dsc; tot.neto += neto; tot.iva += ivaV;
       await G.crear('COT_Detalle', { Title: 'DET-' + pad(nD++, 6), cotizacion_id: id, linea: l.linea, producto_id: l.producto_id, codigo: l.codigo, descripcion: l.descripcion, ficha_tecnica: l.ficha_tecnica,
         ciudad_sede: l.ciudad_sede, cantidad: l.cantidad, precio_unitario: pu, descuento_porcentaje: l.descuento_porcentaje, descuento_valor: dsc, subtotal_linea: sub, neto_linea: neto,
-        aplica_iva: l.aplica_iva, iva_porcentaje: iva, iva_valor: ivaV, total_linea: neto + ivaV });
+        aplica_iva: conIva, iva_porcentaje: iva, iva_valor: ivaV, total_linea: neto + ivaV });
     }
     await G.actualizar('COT_Cotizaciones', (await G.items('COT_Cotizaciones', { filtro: "fields/Title eq '" + id + "'" }))[0]._id,
       { subtotal_bruto: tot.bruto, descuento_total: tot.desc, subtotal_neto: tot.neto, iva_total: tot.iva, total: tot.bruto - tot.desc + tot.iva });
