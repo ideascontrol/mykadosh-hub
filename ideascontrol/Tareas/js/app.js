@@ -213,6 +213,17 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
       (!f.responsable || (f.responsable === '__SIN__' ? !nombreResp(t) : nombreResp(t) === f.responsable)) &&
       (!q || U.norm([t.Title, t.item, t.responsable, t.bitacora, t.cliente_nombre, t.plan].join(' ')).indexOf(q) >= 0));
   }
+  // En PC (≥ 1024 px) el título, los filtros y los encabezados de tabla quedan fijos; solo se desplaza la lista.
+  // Mide el encabezado de la app y el bloque fijo para ubicar debajo los títulos de columna.
+  function fijarCabecera(c) {
+    const fija = c.querySelector('.tar-fija'); if (!fija) return;
+    const medir = () => { const h = document.getElementById('encabezado'), alto = h && !h.hidden ? h.offsetHeight : 0;
+      c.style.setProperty('--tar-tope', alto + 'px'); c.style.setProperty('--tar-th', (alto + fija.offsetHeight) + 'px'); };
+    medir();
+    if (App._roFija) App._roFija.disconnect();
+    if (window.ResizeObserver) { App._roFija = new ResizeObserver(medir); App._roFija.observe(fija); }
+    window.removeEventListener('resize', App._medirFija || (() => {})); App._medirFija = medir; window.addEventListener('resize', medir);
+  }
   function vistaTareas(c) {
     const f = App.filtro;
     const sel = (id, op, v) => '<select id="' + id + '">' + U.opcionesHTML(op, v) + '</select>';
@@ -222,7 +233,7 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
       const otros = Array.from(new Set(App.tareas.map(nombreResp).filter((n) => n && !ops.some((o) => o[0] === n)))).sort();
       return ops.concat(otros.map((n) => [n, n, 'Valor anterior']));
     };
-    c.innerHTML = '<div class="ic-barra"><div><h1 class="ic-titulo">Tareas</h1><p class="ic-subtitulo" style="margin:0">Haga clic en una tarea para actualizarla o agregar una anotación a la bitácora.</p></div><span class="espacio"></span>' +
+    c.innerHTML = '<div class="tar-fija"><div class="ic-barra"><div><h1 class="ic-titulo">Tareas</h1><p class="ic-subtitulo" style="margin:0">Haga clic en una tarea para actualizarla o agregar una anotación a la bitácora.</p></div><span class="espacio"></span>' +
       '<button class="ic-btn sec" id="bExcel">⬇ Excel</button><button class="ic-btn" id="bNueva">+ Nueva tarea</button></div>' +
       '<div class="ic-filtros">' + sel('fCli', [['', 'Todos los clientes']].concat(clientesConTareas().map((x) => [x.id, x.nombre])), f.cliente) +
         sel('fEst', [['ACTIVAS', 'Pendientes activas'], ['TODAS', 'Todos los estados'], ['CERRADAS', 'Cerrada']].concat(CFG.estados.map((e) => [e, e])), f.estado) +
@@ -230,7 +241,8 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
         sel('fPri', [['', 'Toda prioridad']].concat(CFG.prioridades.map((p) => [p, p])), f.prioridad) +
         sel('fCat', [['', 'Toda categoría']].concat(categorias().map((p) => [p, p])), f.categoria) +
         sel('fRes', [['', 'Todas las personas']].concat(opsResponsables()).concat([['__SIN__', 'Sin responsable']]), f.responsable) +
-        '<input type="search" id="fQ" placeholder="Buscar…" value="' + esc(f.q) + '" style="flex:1;min-width:160px"></div><div id="lista"></div>';
+        '<input type="search" id="fQ" placeholder="Buscar…" value="' + esc(f.q) + '" style="flex:1;min-width:160px"></div></div><div id="lista"></div>';
+    fijarCabecera(c);
     const pintar = () => {
       const L = filtradas(), varios = !f.cliente;
       c.querySelector('#lista').innerHTML = '<p class="ic-conteo">' + L.length + ' tarea' + (L.length === 1 ? '' : 's') + '</p>' + (L.length ?
@@ -311,13 +323,14 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
     const sel = (id, op, v) => '<select id="' + id + '">' + U.opcionesHTML(op, v) + '</select>';
     const ops = U.opcionesPersonal(App.personal).map((o) => [o[1].replace(/ — inactivo$/, ''), o[1], o[2]]);
     const clientes = Array.from(new Set(App.tareas.map((t) => t.cliente_nombre).concat(App.clientes.map((x) => x.nombre)).filter(Boolean))).sort();
-    c.innerHTML = '<div class="ic-barra"><div><h1 class="ic-titulo">Pendientes</h1><p class="ic-subtitulo" style="margin:0">Todo lo abierto de la Programación y de Gestión de Clientes, por persona o por cliente. No incluye Proyectos.</p></div><span class="espacio"></span>' +
+    c.innerHTML = '<div class="tar-fija"><div class="ic-barra"><div><h1 class="ic-titulo">Pendientes</h1><p class="ic-subtitulo" style="margin:0">Todo lo abierto de la Programación y de Gestión de Clientes, por persona o por cliente. No incluye Proyectos.</p></div><span class="espacio"></span>' +
       '<button class="ic-btn sec" id="bCopiar">Copiar texto</button><button class="ic-btn sec" id="bExcelP">⬇ Excel</button></div>' +
       '<div class="ic-filtros"><div class="ic-chips" id="chPor"><button data-p="persona">Por persona</button><button data-p="cliente">Por cliente</button></div>' +
         sel('pOri', [['', 'Programación y Gestión Cliente'], ['PRG', 'Solo Programación'], ['TAR', 'Solo Gestión Cliente']], fp.origen) +
         '<select id="pPer"></select>' +
         '<input id="pCli" list="dlPendCli" placeholder="Cliente (cualquier parte del nombre)" value="' + esc(fp.cliente) + '" style="min-width:220px"><datalist id="dlPendCli">' + clientes.map((n) => '<option value="' + esc(n) + '">').join('') + '</datalist>' +
-        '<input type="search" id="pQ" placeholder="Buscar…" value="' + esc(fp.q) + '" style="flex:1;min-width:160px"></div><div id="lista"><div class="ic-vacio">Cargando…</div></div>';
+        '<input type="search" id="pQ" placeholder="Buscar…" value="' + esc(fp.q) + '" style="flex:1;min-width:160px"></div></div><div id="lista"><div class="ic-vacio">Cargando…</div></div>';
+    fijarCabecera(c);
     const pintar = () => {
       const todos = pendientes(), L = pendFiltrados(), G2 = agrupar(L);
       const extras = Array.from(new Set(todos.map((x) => x.persona).filter((n) => n && !ops.some((o) => o[0] === n)))).sort();

@@ -66,3 +66,14 @@
 .tar-pend { margin-bottom: 14px; } .tar-pend .cab h2 { display: flex; align-items: center; gap: 8px; }
 .tar-ori { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
 .tar-ori.o-prg { background: #e7f0fb; color: #0E5A9C; } .tar-ori.o-tar { background: #e3f4f2; color: #0b6b68; }
+
+/* PC: título, filtros y títulos de columna fijos; solo se desplaza la lista (no aplica en tablet ni móvil) */
+@media (min-width: 1024px) {
+  .tar-fija { position: sticky; top: var(--tar-tope, 0px); z-index: 12; background: var(--ic-fondo); margin: -24px -24px 0; padding: 24px 24px 2px; }
+  .tar-fija .ic-filtros { margin-bottom: 12px; }
+  .tar-caja, .tar-caja.ic-tabla-caja { overflow: visible; }
+  .tar-caja .tar-tabla thead th { position: sticky; top: var(--tar-th, 0px); z-index: 5; box-shadow: 0 1px 0 var(--ic-borde); }
+  .tar-caja .tar-tabla thead th:first-child { border-top-left-radius: var(--ic-radio); }
+  .tar-caja .tar-tabla thead th:last-child { border-top-right-radius: var(--ic-radio); }
+}
+@media print { .tar-fija, .tar-caja .tar-tabla thead th { position: static; } }
