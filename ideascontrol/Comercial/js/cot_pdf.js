@@ -138,10 +138,11 @@
     det.slice().sort((a, b) => Number(a.linea) - Number(b.linea)).forEach((l) => {
       const ficha = String(l.ficha_tecnica || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean).map((s) => '- ' + s).join('\n');
       const desc = limpio(l.descripcion || '') + (ficha ? '\n' + limpio(ficha) : '');
-      const cod = limpio(l.codigo || '') + (l.ciudad_sede ? '\n' + limpio(l.ciudad_sede) : '');
+      const sinIva = l.aplica_iva === false || l.aplica_iva === 'false' || (l.aplica_iva == null && !(Number(l.iva_porcentaje) > 0));
+      const cod = limpio(l.codigo || '') + (l.ciudad_sede ? '\n' + limpio(l.ciudad_sede) : '') + (sinIva ? '\nSin IVA' : '');
       const fila = [cod, desc, Number(l.cantidad).toLocaleString('es-CO'), dinero(l.precio_unitario, mon), dinero(l.subtotal_linea, mon)];
       if (hayFotos) fila.unshift('');
-      cuerpo.push({ fila, tipo: 'linea', foto: fotos[l.producto_id] || null });
+      cuerpo.push({ fila, tipo: 'linea', foto: fotos[l.producto_id] || null, sinIva, neto: Number(l.neto_linea != null ? l.neto_linea : Number(l.subtotal_linea || 0) - Number(l.descuento_valor || 0)) });
       if (Number(l.descuento_valor) > 0) {
         const fd = ['', 'Descuento por volumen (' + Number(l.descuento_porcentaje).toLocaleString('es-CO') + ' %)', '', '', '- ' + dinero(l.descuento_valor, mon)];
         if (hayFotos) fd.unshift('');
@@ -184,6 +185,9 @@
     const ivaPct = det.find((l) => Number(l.iva_porcentaje) > 0);
     const tot = [['Subtotal', dinero(c.subtotal_bruto, mon)]];
     if (desc > 0) { tot.push(['Descuentos', '- ' + dinero(desc, mon)]); tot.push(['Subtotal neto', dinero(c.subtotal_neto, mon)]); }
+    // Si hay productos sin IVA, se separa la base sobre la que se calcula el IVA
+    const baseSin = cuerpo.filter((r) => r.tipo === 'linea' && r.sinIva).reduce((x, r) => x + r.neto, 0);
+    if (baseSin > 0) { tot.push(['Base con IVA', dinero(Number(c.subtotal_neto) - baseSin, mon)]); tot.push(['Base sin IVA', dinero(baseSin, mon)]); }
     tot.push(['IVA' + (ivaPct ? ' ' + Number(ivaPct.iva_porcentaje).toLocaleString('es-CO') + ' %' : ''), dinero(c.iva_total, mon)]);
     tot.push(['TOTAL', dinero(c.total, mon)]);
     doc.autoTable({

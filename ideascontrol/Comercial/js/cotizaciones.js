@@ -295,7 +295,7 @@
     const tope = topePct();
     const fila = (l, i) => { const r = calcLinea(l);
       return '<tr data-fila="' + i + '"><td class="n">' + (i + 1) + '</td>' +
-        '<td class="prod"><b>' + esc(l.codigo) + '</b><span class="sec">' + esc(l.nombre) + '</span></td>' +
+        '<td class="prod"><b>' + esc(l.codigo) + '</b><span class="sec">' + esc(l.nombre) + '</span>' + (l.aplica_iva ? '' : SIN_IVA) + '</td>' +
         '<td class="desc">' + (l.descripcion_editable ? '<textarea rows="2" data-i="' + i + '" data-k="descripcion">' + esc(l.descripcion) + '</textarea>' : esc(l.descripcion)) +
           (l.ficha_tecnica ? '<span class="sec">+ ' + (function (n) { return n + (n === 1 ? ' línea' : ' líneas'); })(String(l.ficha_tecnica).split(/\r?\n/).filter(Boolean).length) + ' de ficha técnica (salen en el PDF)</span>' : '') + '</td>' +
         '<td><input data-i="' + i + '" data-k="ciudad_sede" value="' + esc(l.ciudad_sede) + '"></td>' +
@@ -392,6 +392,9 @@
     const q = c.querySelector('[data-i="' + (F.lineas.length - 1) + '"][data-k="' + (base > 0 ? 'cantidad' : 'precio_unitario') + '"]'); if (q) q.focus();
     void e;
   }
+  // Líneas de productos marcados «Aplica IVA: No»: se identifican en el editor, la ficha y el PDF, y los totales separan la base
+  const SIN_IVA = '<span class="ic-sin-iva" style="display:inline-block;margin-top:3px;font-size:11px;font-weight:700;color:#7A5A00;background:#FFF4D6;border-radius:999px;padding:1px 8px" title="El producto está marcado «Aplica IVA: No»">Sin IVA</span>';
+  const lineaSinIva = (l) => l.aplica_iva === false || l.aplica_iva === 'false' || (l.aplica_iva == null && !(Number(l.iva_porcentaje) > 0));
   function calcLinea(l) {
     const m = F.moneda, cant = Number(l.cantidad), pu = Number(l.precio_unitario), pct = Number(l.descuento_porcentaje || 0);
     const subtotal = redondear(cant * pu, m), descuento = redondear(subtotal * pct / 100, m), neto = subtotal - descuento;
@@ -399,8 +402,8 @@
     return { subtotal, descuento, neto, iva, ivaValor, total: neto + ivaValor };
   }
   function calcTotales() {
-    const t = { bruto: 0, desc: 0, neto: 0, iva: 0, total: 0 };
-    F.lineas.forEach((l) => { const r = calcLinea(l); if (isNaN(r.total)) return; t.bruto += r.subtotal; t.desc += r.descuento; t.neto += r.neto; t.iva += r.ivaValor; t.total += r.total; });
+    const t = { bruto: 0, desc: 0, neto: 0, iva: 0, total: 0, conIva: 0, sinIva: 0 };
+    F.lineas.forEach((l) => { const r = calcLinea(l); if (isNaN(r.total)) return; t.bruto += r.subtotal; t.desc += r.descuento; t.neto += r.neto; t.iva += r.ivaValor; t.total += r.total; t[l.aplica_iva ? 'conIva' : 'sinIva'] += r.neto; });
     Object.keys(t).forEach((k) => { t[k] = redondear(t[k], F.moneda); });
     return t;
   }
@@ -411,7 +414,8 @@
     if (pie) {
       const r = (k, v, cls) => '<tr class="' + (cls || '') + '"><td colspan="7" class="k">' + k + '</td><td class="tot">' + v + '</td><td></td></tr>';
       pie.innerHTML = F.lineas.length ? r('Subtotal', dinero(t.bruto, m)) + (t.desc ? r('Descuentos', '- ' + dinero(t.desc, m)) + r('Subtotal neto', dinero(t.neto, m)) : '') +
-        r('IVA ' + ivaPct().toLocaleString('es-CO') + ' %', dinero(t.iva, m)) + r('Total', dinero(t.total, m), 'total') : '';
+        (t.sinIva ? r('Base con IVA', dinero(t.conIva, m)) + r('Base sin IVA', dinero(t.sinIva, m)) : '') +
+        r('IVA ' + ivaPct().toLocaleString('es-CO') + ' %' + (t.sinIva ? ' (sobre la base con IVA)' : ''), dinero(t.iva, m)) + r('Total', dinero(t.total, m), 'total') : '';
     }
     const z = U.$('#zTotales', c); if (!z) return;
     z.innerHTML = '<div class="res"><span>Total</span><b>' + dinero(t.total, m) + '</b><span class="sec">' + F.lineas.length + ' línea(s) · ' + F.conds.length + ' condición(es)</span></div>' +
@@ -623,11 +627,12 @@
       '<div class="ic-ficha-grid">' +
         '<div class="ic-bloque" style="grid-column:1 / -1"><div class="cab"><h2>Productos y servicios</h2></div><div class="cuerpo" style="padding:0">' +
           '<table class="ic-tabla"><thead><tr><th>Código</th><th>Descripción</th><th style="text-align:right">Cant.</th><th style="text-align:right">Unitario</th><th style="text-align:right">Desc.</th><th style="text-align:right">Total</th></tr></thead><tbody>' +
-          det.map((l) => '<tr style="cursor:default"><td><b>' + esc(l.codigo) + '</b>' + (l.ciudad_sede ? '<span class="sec">' + esc(l.ciudad_sede) + '</span>' : '') + '</td><td>' + esc(l.descripcion) +
+          det.map((l) => '<tr style="cursor:default"><td><b>' + esc(l.codigo) + '</b>' + (l.ciudad_sede ? '<span class="sec">' + esc(l.ciudad_sede) + '</span>' : '') + (lineaSinIva(l) ? '<br>' + SIN_IVA : '') + '</td><td>' + esc(l.descripcion) +
             (l.ficha_tecnica ? '<span class="sec">' + esc(String(l.ficha_tecnica).split(/\r?\n/).filter(Boolean).join(' · ')) + '</span>' : '') + '</td><td style="text-align:right">' + U.fmt.num(l.cantidad) + '</td>' +
             '<td style="text-align:right;white-space:nowrap">' + dinero(l.precio_unitario, m) + '</td><td style="text-align:right;white-space:nowrap">' + (Number(l.descuento_porcentaje) ? U.fmt.num(l.descuento_porcentaje) + ' %' : '—') + '</td>' +
             '<td style="text-align:right;white-space:nowrap"><b>' + dinero(l.neto_linea, m) + '</b></td></tr>').join('') + '</tbody></table>' +
           '<dl class="ic-datos ic-totales-ficha"><dt>Subtotal</dt><dd>' + dinero(cot.subtotal_bruto, m) + '</dd>' + (Number(cot.descuento_total) ? '<dt>Descuentos</dt><dd>- ' + dinero(cot.descuento_total, m) + '</dd>' : '') +
+          (function () { const sin = det.filter(lineaSinIva).reduce((x, l) => x + Number(l.neto_linea || 0), 0); return sin ? '<dt>Base con IVA</dt><dd>' + dinero(Number(cot.subtotal_neto) - sin, m) + '</dd><dt>Base sin IVA</dt><dd>' + dinero(sin, m) + '</dd>' : ''; })() +
           '<dt>IVA</dt><dd>' + dinero(cot.iva_total, m) + '</dd><dt><b>Total</b></dt><dd><b>' + dinero(cot.total, m) + '</b></dd></dl></div></div>' +
         '<div class="ic-bloque"><div class="cab"><h2>Cliente</h2></div><div class="cuerpo"><dl class="ic-datos">' +
           fila('Empresa', cot.cliente_razon_social) + fila('NIT', cot.cliente_nit) + fila('Contacto', cot.contacto_nombre) + fila('Teléfono', cot.contacto_telefono) + fila('Correo', cot.contacto_email) +
