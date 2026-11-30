@@ -27,13 +27,19 @@
     App._agendaLeida = false;   // al entrar a la agenda se leen los datos más recientes
     const tecOps = U.opcionesHTML(U.opcionesPersonal(Ope.D.personal, App.estado.tec), App.estado.tec);   // misma lista agrupada que «Responsable»
     const tipoOps = Ope.D.tipos.map((t) => '<option value="' + esc(t.Title) + '"' + (App.estado.tipo === t.Title ? ' selected' : '') + '>' + esc(t.nombre) + '</option>').join('');
-    c.innerHTML = '<a class="ic-volver" href="#">← Menú principal</a>' +
+    // Bloque fijo (volver, título, filtros y días de la semana); solo las semanas se desplazan
+    c.innerHTML = '<div class="ope-ag-fija"><a class="ic-volver" href="#">← Menú principal</a>' +
       '<div class="ic-barra"><div style="flex:1"><h1 class="ic-titulo">Agenda</h1><p class="ic-subtitulo" style="margin:0">Los días hábiles en rojo no tienen técnico de oficina. Clic en una actividad para verla o editarla.</p></div>' +
       (App.puedeEditar() ? '<button class="ic-btn" id="bNueva">+ Nueva actividad</button>' : '') + '</div>' +
-      '<div class="ic-filtros" id="barra"></div><div id="cal"><div class="ic-vacio">Cargando…</div></div>' +
+      '<div class="ic-filtros" id="barra"></div>' +
+      '<div class="ope-cal ope-cal--cab"><div class="cab sem">Sem.</div>' + Ope.DIAS.map((d, i) => '<div class="cab"><span class="l">' + d + '</span><span class="c">' + Ope.DIAS_CORTOS[i] + '</span></div>').join('') + '</div></div>' +
+      '<div id="cal"><div class="ic-vacio">Cargando…</div></div>' +
       '<div class="ope-leyenda">' + Ope.D.tipos.filter((t) => t.estado !== 'INACTIVO').map((t) => App.chipTipo(t.Title) + ' ' + esc(t.nombre)).join(' &nbsp; ') +
       ' &nbsp; <span class="ope-dot"></span> con conflicto</div>';
     const bN = c.querySelector('#bNueva'); if (bN) bN.onclick = () => App.nuevaActividad({}, pintar);
+    // El bloque fijo queda justo debajo del encabezado de la app (su alto cambia en móvil)
+    const ajustarTope = () => { const h = document.getElementById('encabezado'); c.style.setProperty('--ope-tope', (h && !h.hidden ? h.offsetHeight : 0) + 'px'); };
+    ajustarTope(); window.removeEventListener('resize', App._agTope || (() => {})); App._agTope = ajustarTope; window.addEventListener('resize', ajustarTope);
     async function pintar() {
       c.querySelector('#barra').innerHTML = barraMes() +
         '<select id="fTipo"><option value="">Todos los tipos</option>' + tipoOps + '</select>' +
@@ -48,7 +54,7 @@
     }
     function dibujar() {
       const k = mesActual(), ini = Ope.lunesDe(k + '-01'), [y, m] = k.split('-').map(Number), fin = Ope.sumar(Ope.lunesDe(Ope.finDeMes(y, m)), 6);
-      let html = '<div class="ope-cal"><div class="cab sem">Sem.</div>' + Ope.DIAS.map((d, i) => '<div class="cab"><span class="l">' + d + '</span><span class="c">' + Ope.DIAS_CORTOS[i] + '</span></div>').join('');
+      let html = '<div class="ope-cal ope-cal--cuerpo">';
       let s = ini;
       while (s <= fin) {
         if (Ope.dow(s) === 1) html += '<div class="sem">' + semanaISO(s) + '</div>';
