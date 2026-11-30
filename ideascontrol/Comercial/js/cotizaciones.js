@@ -626,6 +626,12 @@
         (e ? '<span><a href="#empresas/' + esc(e.Title) + '">Ver empresa</a></span>' : '') + '<span>' + esc(cot.Title) + '</span></div>' +
         '<div class="ic-total-cab">' + dinero(cot.total, m) + ' <span>total con IVA</span></div></div>' +
         '<div class="ic-acciones-cab">' + acciones.join('') + '</div></div>' +
+      (function () {   // Líneas guardadas cuyo IVA ya no coincide con el «Aplica IVA» actual del producto
+        const dif = det.filter((l) => { const pr = l.producto_id && productoDe(l.producto_id); return pr && aplicaIva(pr) === lineaSinIva(l); });
+        if (!dif.length) return '';
+        return '<div class="ic-alerta" style="margin-bottom:14px"><b>El IVA cambió en el catálogo.</b> ' + dif.length + ' línea(s) (' + dif.map((l) => esc(l.codigo)).join(', ') + ') se guardaron con un IVA distinto al que hoy tiene el producto. Estos totales y el PDF siguen con el valor anterior. ' +
+          (puedeEditar(cot) ? 'Pulsa <b>Editar</b> y guarda la cotización para actualizarla.' : 'Crea una revisión para aplicar el cambio.') + '</div>';
+      })() +
       '<div class="ic-ficha-grid">' +
         '<div class="ic-bloque" style="grid-column:1 / -1"><div class="cab"><h2>Productos y servicios</h2></div><div class="cuerpo" style="padding:0">' +
           '<table class="ic-tabla"><thead><tr><th>Código</th><th>Descripción</th><th style="text-align:right">Cant.</th><th style="text-align:right">Unitario</th><th style="text-align:right">Desc.</th><th style="text-align:right">Total</th></tr></thead><tbody>' +
