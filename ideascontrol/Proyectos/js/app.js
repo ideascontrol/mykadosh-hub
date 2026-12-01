@@ -123,13 +123,84 @@ const App = { usuario: null, rol: '', proyectos: [], tareasTodas: [], vistas: {}
     return { tareas, unificadas };
   };
 
+  // ---------- Cronograma propio en Excel ----------
+  // Columnas: ID · Tipo (Fase, Tarea, Hito, Decisión) · Actividad · Días hábiles · Predecesoras · Organización · Rol · Criterio de cumplimiento · Descripción.
+  // Cada Fase agrupa las filas que siguen hasta la próxima Fase. Las fechas se calculan con la fecha de inicio y las predecesoras.
+  const COLS_CRONO = ['ID', 'Tipo', 'Actividad', 'Días hábiles', 'Predecesoras', 'Organización', 'Rol', 'Criterio de cumplimiento', 'Descripción'];
+  function cargarXLSX() {
+    if (window.XLSX) return Promise.resolve();
+    return new Promise((ok, mal) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = ok; s.onerror = () => mal(new Error('No se pudo cargar la librería de Excel. Revise la conexión.')); document.head.appendChild(s); });
+  }
+  const sinTilde = (x) => String(x == null ? '' : x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  App.formatoCronograma = async function () {
+    await cargarXLSX();
+    const filas = [COLS_CRONO,
+      ['F1', 'Fase', 'Preparación', '', '', '', '', '', ''],
+      ['1.1', 'Tarea', 'Reunión de arranque', 1, '', 'IC', 'Líder IC', 'Acta firmada', ''],
+      ['1.2', 'Tarea', 'Levantamiento de requisitos', 3, '1.1', 'IC + Cliente', 'Técnico IC', 'Documento aprobado', ''],
+      ['H1', 'Hito', 'Requisitos aprobados', 0, '1.2', 'IC', 'Líder IC', '', '']];
+    const ins = [['Cómo llenar el cronograma'], ['Una fila por fase, tarea o hito. Cada Fase agrupa las filas que siguen hasta la próxima Fase; la primera fila debe ser una Fase.'],
+      ['ID: único y sin espacios (ej.: F1, 1.1, H1).'], ['Tipo: ' + CFG.tipos.join(', ') + '.'], ['Días hábiles: duración (0 para un hito). En las fases se deja vacío.'],
+      ['Predecesoras: IDs separados por punto y coma (;). Vacío: empieza con el proyecto.'], ['Organización: ' + CFG.organizaciones.join(', ') + ' (vacío = IC).'],
+      ['Las fechas se calculan al crear el proyecto con la fecha de inicio; el responsable de cada tarea se asigna después en la app.']];
+    const wb = XLSX.utils.book_new(), h = XLSX.utils.aoa_to_sheet(filas);
+    h['!cols'] = [8, 10, 46, 12, 14, 14, 16, 30, 30].map((w) => ({ wch: w }));
+    XLSX.utils.book_append_sheet(wb, h, 'Cronograma'); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ins), 'Instrucciones');
+    XLSX.writeFile(wb, 'Formato_Cronograma_Proyecto_IC.xlsx');
+  };
+  App.leerCronograma = async function (file) {
+    await cargarXLSX();
+    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    const hoja = wb.Sheets[wb.SheetNames.find((n) => sinTilde(n) === 'cronograma') || wb.SheetNames[0]];
+    const filas = XLSX.utils.sheet_to_json(hoja, { header: 1, defval: '', raw: true });
+    const errores = [], tareas = [];
+    const iCab = filas.findIndex((r) => r.some((x) => sinTilde(x) === 'actividad'));
+    if (iCab < 0) return { errores: ['No se encontró la fila de encabezados (debe tener la columna «Actividad»). Use el formato descargable.'], tareas };
+    const cab = filas[iCab].map(sinTilde), col = (...nombres) => cab.findIndex((x) => nombres.indexOf(x) >= 0);
+    const C = { id: col('id'), tipo: col('tipo'), act: col('actividad'), dias: col('dias habiles', 'dias', 'duracion'), pred: col('predecesoras', 'predecesora'), org: col('organizacion'),
+      rol: col('rol', 'responsable'), crit: col('criterio de cumplimiento', 'criterio'), desc: col('descripcion') };
+    if (C.id < 0 || C.tipo < 0) return { errores: ['Faltan las columnas «ID» y/o «Tipo». Use el formato descargable.'], tareas };
+    const val = (r, k) => (C[k] < 0 ? '' : String(r[C[k]] == null ? '' : r[C[k]]).replace(/\s+/g, ' ').trim());
+    const tipos = {}; CFG.tipos.forEach((x) => { tipos[sinTilde(x)] = x; });
+    const orgs = {}; CFG.organizaciones.forEach((x) => { orgs[sinTilde(x)] = x; });
+    const vistos = {}; let fase = null;
+    filas.slice(iCab + 1).forEach((r, k) => {
+      const n = iCab + k + 2, act = val(r, 'act'); if (!act && !val(r, 'id')) return;
+      const id = val(r, 'id'), tipo = tipos[sinTilde(val(r, 'tipo'))] || (val(r, 'tipo') ? null : 'Tarea');
+      if (!act) { errores.push('Fila ' + n + ': falta la actividad.'); return; }
+      if (!id || /\s/.test(id)) { errores.push('Fila ' + n + ': el ID es obligatorio y sin espacios.'); return; }
+      if (id.length > 40) { errores.push('Fila ' + n + ': el ID es demasiado largo.'); return; }
+      if (vistos[id]) { errores.push('Fila ' + n + ': el ID «' + id + '» está repetido (fila ' + vistos[id] + ').'); return; }
+      vistos[id] = n;
+      if (!tipo) { errores.push('Fila ' + n + ': tipo «' + val(r, 'tipo') + '» no válido (' + CFG.tipos.join(', ') + ').'); return; }
+      const orgT = val(r, 'org'), org = orgT ? orgs[sinTilde(orgT)] : 'IC';
+      if (!org) errores.push('Fila ' + n + ': organización «' + orgT + '» no válida (' + CFG.organizaciones.join(', ') + ').');
+      const dT = val(r, 'dias').replace(',', '.'), d = dT === '' ? null : Number(dT);
+      if (tipo !== 'Fase' && dT !== '' && !(d >= 0 && Number.isInteger(d))) errores.push('Fila ' + n + ': «Días hábiles» debe ser un número entero ≥ 0.');
+      if (tipo === 'Fase') {
+        fase = { tarea_id: id, actividad: act };
+        tareas.push({ tarea_id: id, plantilla: '', plantilla_version: '', id_padre: '', fase: act, actividad: act, tipo: 'Fase', descripcion: val(r, 'desc'), organizacion: '', rol: '', duracion: null, estimada: 'No',
+          predecesoras: '', criterio: '', obligatoria: 'No', comun: '', orden: (k + 1) * 10, aplica: true, condicion: '', estado: 'No iniciada', salud: 'Normal', porcentaje: 0, propia: 'No', visibilidad: 'Compartida' });
+        return;
+      }
+      if (!fase) { errores.push('Fila ' + n + ': la primera fila debe ser una Fase.'); return; }
+      tareas.push({ tarea_id: id, plantilla: '', plantilla_version: '', id_padre: fase.tarea_id, fase: fase.actividad, actividad: act, tipo, descripcion: val(r, 'desc'), organizacion: org || 'IC', rol: val(r, 'rol'),
+        duracion: d == null ? (tipo === 'Hito' ? 0 : 1) : d, estimada: 'No', predecesoras: val(r, 'pred').split(/[;,\s]+/).filter(Boolean).join(';'), criterio: val(r, 'crit'), obligatoria: 'No', comun: '',
+        orden: (k + 1) * 10, aplica: true, condicion: '', estado: 'No iniciada', salud: 'Normal', porcentaje: 0, propia: 'No', visibilidad: 'Compartida' });
+    });
+    if (!errores.length && !tareas.some((t) => !PRY.esFase(t))) errores.push('El archivo no tiene tareas.');
+    if (tareas.length > 500) errores.push('Máximo 500 filas por cronograma.');
+    if (!errores.length) PRY.validarDependencias(tareas).forEach((x) => errores.push(x));
+    return { errores, tareas };
+  };
+
   App.vistas.nuevo = async function (c) {
     if (!App.puedeCrear()) { location.hash = ''; return; }
     c.innerHTML = '<a class="ic-volver" href="#">← Portafolio</a><h1 class="ic-titulo">Nuevo proyecto</h1><div id="nv"><div class="ic-vacio">Cargando clientes y plantillas…</div></div>';
     let emp = [];
     try { [emp] = await Promise.all([PRY.empresas(), PRY.cargarPlantillas()]); } catch (e) { c.querySelector('#nv').innerHTML = '<div class="ic-alerta">' + esc(U.mensajeError(e)) + '</div>'; return; }
     const codigos = Array.from(new Set(PRY.D.plantillas.map((p) => p.codigo))).sort();
-    if (!codigos.length) { c.querySelector('#nv').innerHTML = '<div class="ic-alerta">La biblioteca de plantillas está vacía. ' + (App.esAdmin() ? '<a href="#admin">Importe la Biblioteca Maestra</a>.' : 'Pida al administrador que importe la Biblioteca Maestra.') + '</div>'; return; }
+    const sinBiblioteca = !codigos.length;   // sin plantillas aún se puede crear un proyecto con cronograma propio
     const lider = PRY.D.personas.find((p) => p.email === App.usuario.email);
     c.querySelector('#nv').innerHTML = '<form class="ic-form pry-nuevo" id="fN">' +
       '<fieldset><legend>1. Cliente y datos generales</legend><div class="ic-campos">' +
@@ -145,11 +216,13 @@ const App = { usuario: null, rol: '', proyectos: [], tareasTodas: [], vistas: {}
         '<span class="ayuda" id="ayCarpeta">Ideas Control › 01_CLIENTES › [cliente] › 02_Proyectos › [ID y nombre del proyecto]. Si la carpeta del cliente ya existe, se usa esa.</span>' +
         '<input id="f_carpeta" name="carpeta" placeholder="Pegue el enlace de una carpeta existente" hidden></div>' +
       U.campo({ name: 'descripcion', label: 'Descripción / alcance contratado', t: 'textarea', filas: 2, c: 'c12' }) + '</div></fieldset>' +
-      '<fieldset><legend>2. Escenario y plantillas</legend><div class="ic-campos">' +
+      '<fieldset><legend>2. Escenario y plantillas</legend><div class="ic-campos" id="nvEsc">' +
       U.campo({ name: 'escenario', label: 'Escenario', t: 'select', op: CFG.escenarios.map((e) => [e.id, e.nombre]), req: true, c: 'c6' }) + '</div>' +
+      (sinBiblioteca ? '<div class="ic-alerta chica">La biblioteca de plantillas está vacía. ' + (App.esAdmin() ? '<a href="#admin">Importe la Biblioteca Maestra</a>' : 'Pida al administrador que importe la Biblioteca Maestra') + ' o importe un cronograma propio.</div>' : '') +
       '<div class="pry-pls">' + codigos.map((cod) => { const v = PRY.vigente(cod);
         return '<label class="ic-check pry-pl"><input type="checkbox" name="pl_' + cod + '" data-pl="' + cod + '"> <span><b>' + esc(cod) + '</b> ' + esc(v.nombre) + ' <small>v' + esc(v.version) + ' · ' + esc(v.estado === 'PUBLICADA' ? 'publicada' : 'en validación') + '</small></span></label>'; }).join('') + '</div>' +
-      '<p class="pry-nota">TimeVision es el módulo de reportes y análisis de T&A (no WFM). Al combinar plantillas, las tareas comunes (OS, kickoff, responsables, cronograma, acta de inicio, cierre) quedan una sola vez.</p></fieldset>' +
+      '<p class="pry-nota">TimeVision es el módulo de reportes y análisis de T&A (no WFM). Al combinar plantillas, las tareas comunes (OS, kickoff, responsables, cronograma, acta de inicio, cierre) quedan una sola vez.</p>' +
+      '<div class="pry-imp" id="nvImp"></div></fieldset>' +
       '<fieldset><legend>3. Tareas que aplican</legend><div id="nvT"><p class="pry-nota">Elija las plantillas para ver sus tareas.</p></div></fieldset>' +
       '<div class="ic-acciones"><span id="nvE" class="pry-nota" style="margin-right:auto"></span><a class="ic-btn sec" href="#">Cancelar</a><button class="ic-btn" id="nvOk">Crear proyecto</button></div></form>';
     const f = c.querySelector('#fN');
@@ -162,7 +235,30 @@ const App = { usuario: null, rol: '', proyectos: [], tareasTodas: [], vistas: {}
       const cs = await PRY.contactos(empresa.Title);
       sel.innerHTML = '<option value="">' + (cs.length ? 'Seleccione…' : 'El cliente no tiene contactos en Comercial') + '</option>' + cs.map((x) => '<option value="' + esc(x.Title) + '">' + esc([x.nombres, x.apellidos].filter(Boolean).join(' ') + (x.cargo ? ' · ' + x.cargo : '')) + '</option>').join('');
     };
-    const marcadas = () => codigos.filter((cod) => f.querySelector('[data-pl="' + cod + '"]').checked);
+    const marcadas = () => importado ? [] : codigos.filter((cod) => f.querySelector('[data-pl="' + cod + '"]').checked);
+    // ---- Cronograma propio (Excel): el proyecto se crea solo con esas fases y tareas, sin plantillas ni escenario ----
+    let importado = null;
+    function pintarImport() {
+      const caja = f.querySelector('#nvImp');
+      caja.innerHTML = importado
+        ? '<div class="ic-alerta chica ok">Cronograma propio: <b>' + esc(importado.archivo) + '</b> · ' + importado.tareas.filter((t) => !PRY.esFase(t)).length + ' tareas en ' + importado.tareas.filter(PRY.esFase).length + ' fases. Las plantillas y el escenario no se usan. <button type="button" class="pry-lnk" id="nvImpQ">Quitar y volver a las plantillas</button></div>'
+        : '<p class="pry-nota" style="margin-bottom:6px">¿Ninguna plantilla corresponde? Importe un cronograma propio en Excel: el proyecto se crea solo con esas fases y tareas.</p>' +
+          '<button type="button" class="ic-btn sec chico" id="nvImpB">Importar cronograma propio (Excel)</button> <button type="button" class="pry-lnk" id="nvFmt">Descargar formato</button><input type="file" id="nvFile" accept=".xlsx,.xls,.csv" hidden>';
+      f.querySelector('#nvEsc').hidden = !!importado;
+      f.querySelectorAll('[data-pl]').forEach((x) => { x.disabled = !!importado; if (importado) x.checked = false; });
+      if (importado) { caja.querySelector('#nvImpQ').onclick = () => { importado = null; extras = []; pintarImport(); verTareas(); }; return; }
+      caja.querySelector('#nvImpB').onclick = () => caja.querySelector('#nvFile').click();
+      caja.querySelector('#nvFmt').onclick = () => App.formatoCronograma().catch((e) => U.aviso(U.mensajeError(e), 'err'));
+      caja.querySelector('#nvFile').onchange = async (e) => {
+        const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+        try {
+          const r = await App.leerCronograma(file);
+          if (r.errores.length) { U.modal('El cronograma tiene errores', '<div class="ic-form"><p style="margin-top:0">Corrija el archivo y vuelva a importarlo:</p><ul>' + r.errores.slice(0, 12).map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' + (r.errores.length > 12 ? '<p class="pry-nota">… y ' + (r.errores.length - 12) + ' más.</p>' : '') + '<div class="ic-acciones"><button class="ic-btn" id="eOk">Entendido</button></div></div>', (cu) => { cu.querySelector('#eOk').onclick = U.cerrarModal; }); return; }
+          importado = { archivo: file.name, tareas: r.tareas }; extras = []; pintarImport(); verTareas();
+        } catch (er) { U.aviso(U.mensajeError(er), 'err', 8000); }
+      };
+    }
+    pintarImport();
     f.querySelector('[name=escenario]').onchange = (e) => {
       const esc0 = CFG.escenarios.find((x) => x.id === e.target.value);
       if (esc0 && esc0.plantillas.length) codigos.forEach((cod) => { f.querySelector('[data-pl="' + cod + '"]').checked = esc0.plantillas.indexOf(cod) >= 0; });
@@ -171,6 +267,7 @@ const App = { usuario: null, rol: '', proyectos: [], tareasTodas: [], vistas: {}
     f.querySelectorAll('[data-pl]').forEach((x) => { x.onchange = verTareas; });
     async function verTareas() {
       const cods = marcadas(), caja = f.querySelector('#nvT');
+      if (importado) { base = { tareas: importado.tareas.map((t) => Object.assign({}, t)), unificadas: [] }; pintarTareas(); return; }
       if (!cods.length) { comb = null; caja.innerHTML = '<p class="pry-nota">Elija las plantillas para ver sus tareas.</p>'; return; }
       caja.innerHTML = '<div class="ic-vacio">Cargando tareas…</div>';
       const pls = cods.map((cod) => PRY.vigente(cod));
@@ -240,9 +337,9 @@ const App = { usuario: null, rol: '', proyectos: [], tareasTodas: [], vistas: {}
       if (!v.nombre) err.nombre = 'Obligatorio';
       if (!v.inicio) err.inicio = 'Obligatorio';
       if (!v.lider_email) err.lider_email = 'Elija el líder';
-      if (!v.escenario) err.escenario = 'Elija el escenario';
+      if (!v.escenario && !importado) err.escenario = 'Elija el escenario';
       if (!U.marcarErrores(f, err)) return;
-      if (!comb || !comb.tareas.length) { U.aviso('Elija al menos una plantilla.', 'warn'); return; }
+      if (!comb || !comb.tareas.length) { U.aviso('Elija al menos una plantilla o importe un cronograma propio.', 'warn'); return; }
       const sinMotivo = comb.tareas.filter((t) => !PRY.esFase(t) && !t.aplica && !t.motivo);
       if (sinMotivo.length) { U.aviso('Escriba el motivo de «No aplica» de ' + sinMotivo.length + ' tarea(s).', 'warn'); return; }
       const tareas = comb.tareas.map((t) => Object.assign({}, t, t.aplica || PRY.esFase(t) ? {} : { estado: 'No aplica', motivo_no_aplica: t.motivo }));
@@ -256,7 +353,8 @@ const App = { usuario: null, rol: '', proyectos: [], tareasTodas: [], vistas: {}
         const pls = marcadas().map((cod) => PRY.vigente(cod));
         const fin = tareas.filter((t) => !PRY.esNA(t) && t.fin_plan).map((t) => t.fin_plan).sort().pop() || '';
         const proyecto = { Title: id, empresa_id: empresa.Title, cliente: empresa.razon_social, nombre: v.nombre, descripcion: v.descripcion, os_numero: v.os_numero, os_fecha: v.os_fecha,
-          escenario: (CFG.escenarios.find((x) => x.id === v.escenario) || {}).nombre || '', plantillas: pls.map((p) => p.codigo + ' v' + p.version).join(', '),
+          escenario: importado ? 'Cronograma propio' : (CFG.escenarios.find((x) => x.id === v.escenario) || {}).nombre || '',
+          plantillas: importado ? 'Cronograma propio: ' + importado.archivo : pls.map((p) => p.codigo + ' v' + p.version).join(', '),
           lider_email: v.lider_email, lider: lid ? lid.nombre : v.lider_email, contacto_id: cont ? cont.Title : '', contacto: cont ? [cont.nombres, cont.apellidos].filter(Boolean).join(' ') : '',
           inicio: PRY.sigHabil(v.inicio), cierre_estimado: fin, estado: 'Planeación', salud: 'Normal', avance: 0, alcance: v.descripcion, carpeta: v.carpeta, creado_por: App.usuario.nombre };
         Object.keys(proyecto).forEach((k) => { if (proyecto[k] === '' || proyecto[k] == null) delete proyecto[k]; });
