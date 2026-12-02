@@ -69,7 +69,7 @@ window.PRY = (function () {
   // ---------- Normalización de tareas ----------
   const listaPred = (t) => String(t.predecesoras || '').split(/[;,\s]+/).map((x) => x.trim()).filter(Boolean);
   function normal(t) {
-    ['inicio_plan', 'fin_plan', 'inicio_real', 'fin_real'].forEach((k) => { t[k] = dia(t[k]); });
+    ['inicio_plan', 'fin_plan', 'inicio_real', 'fin_real', 'inicio_fijo'].forEach((k) => { t[k] = dia(t[k]); });
     t.duracion = t.duracion === '' || t.duracion == null ? null : Number(t.duracion);
     t.porcentaje = Number(t.porcentaje) || 0; t.orden = Number(t.orden) || 0;
     t.estado = t.estado || 'No iniciada'; t.salud = t.salud || 'Normal';
@@ -110,7 +110,8 @@ window.PRY = (function () {
       preds.forEach(calc);
       let ini = ini0;
       preds.forEach((p) => { if (p.fin_plan) { const s = masHabiles(p.fin_plan, 1); if (s > ini) ini = s; } });   // empieza el día hábil siguiente al fin de su predecesora
-      if (!preds.length && t.inicio_plan && t.inicio_plan > ini) ini = sigHabil(t.inicio_plan);
+      if (t.inicio_fijo) { const fx = sigHabil(t.inicio_fijo); if (fx > ini) ini = fx; }                    // inicio fijado: no empieza antes de esa fecha
+      else if (!preds.length && t.inicio_plan && t.inicio_plan > ini) ini = sigHabil(t.inicio_plan);   // (proyectos anteriores: el inicio guardado de una tarea sin predecesoras)
       const dur = t.duracion == null ? 1 : Number(t.duracion), fin = finDe(ini, dur);
       if (t.inicio_plan !== ini || t.fin_plan !== fin) { cambios.push({ t, antes: [t.inicio_plan, t.fin_plan], despues: [ini, fin] }); t.inicio_plan = ini; t.fin_plan = fin; }
     };

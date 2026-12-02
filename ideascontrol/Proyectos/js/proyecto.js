@@ -210,7 +210,7 @@
       const at = PRY.atraso(t, S.base);
       return '<tr data-t="' + esc(t.tarea_id) + '" class="' + (PRY.esNA(t) ? 'pry-na' : '') + '"><td class="id">' + esc(t.tarea_id) + '</td><td class="act">' + esc(t.actividad) + (t.tipo !== 'Tarea' ? ' <span class="pry-tag gris">' + esc(t.tipo) + '</span>' : '') + (t.propia === 'Sí' ? ' <span class="pry-tag azul">propia</span>' : '') + App.prog.etiqueta(t.tarea_id) +
         (t.estado === 'No aplica' ? '<span class="sec">No aplica: ' + esc(t.motivo_no_aplica || '') + '</span>' : '') + '</td><td>' + esc(t.responsable || '') + '<span class="sec">' + esc(t.organizacion || '') + '</span></td>' +
-        '<td class="num">' + esc(t.duracion == null ? '—' : t.duracion) + (t.estimada === 'Sí' ? '<span class="sec">estimada</span>' : '') + '</td><td>' + esc(PRY.textoFecha(t.inicio_plan)) + '</td><td>' + esc(PRY.textoFecha(t.fin_plan)) + '</td>' +
+        '<td class="num">' + esc(t.duracion == null ? '—' : t.duracion) + (t.estimada === 'Sí' ? '<span class="sec">estimada</span>' : '') + '</td><td>' + esc(PRY.textoFecha(t.inicio_plan)) + (t.inicio_fijo ? ' <span title="Inicio fijado: no antes del ' + esc(PRY.textoFecha(t.inicio_fijo, true)) + '">📌</span>' : '') + '</td><td>' + esc(PRY.textoFecha(t.fin_plan)) + '</td>' +
         '<td class="num">' + (PRY.esNA(t) ? '' : t.estado === 'Completada' ? 100 : t.porcentaje) + '</td><td><span class="pry-est ' + U.norm(t.estado).replace(/\s+/g, '-') + '">' + esc(t.estado) + '</span>' + (t.salud !== 'Normal' ? ' ' + App.tagSalud(t.salud) : '') + '</td>' +
         '<td class="num">' + (at ? '<b class="err">' + at + '</b>' : '') + '</td><td class="gantt">' + lineaHoy + barra(t) + '</td></tr>';
     };
@@ -233,7 +233,7 @@
   }
 
   // ---------- Guardado de una tarea con bitácora ----------
-  const ETIQ = { descripcion: 'Descripción', tipo: 'Tipo', responsable: 'Responsable', organizacion: 'Organización', duracion: 'Duración', predecesoras: 'Predecesoras', inicio_plan: 'Inicio plan', fin_plan: 'Fin plan', inicio_real: 'Inicio real', fin_real: 'Fin real',
+  const ETIQ = { inicio_fijo: 'Inicio fijado', descripcion: 'Descripción', tipo: 'Tipo', responsable: 'Responsable', organizacion: 'Organización', duracion: 'Duración', predecesoras: 'Predecesoras', inicio_plan: 'Inicio plan', fin_plan: 'Fin plan', inicio_real: 'Inicio real', fin_real: 'Fin real',
     porcentaje: '% avance', estado: 'Estado', salud: 'Salud', explicacion_salud: 'Explicación de salud', evidencia: 'Evidencia', observaciones: 'Observaciones', motivo_no_aplica: 'Motivo No aplica', actividad: 'Actividad', criterio: 'Criterio de cumplimiento' };
   async function guardarTareas(cambiosPorTarea, comentario, evidencia) {
     // cambiosPorTarea: [{ t, campos:{...} }]
@@ -274,7 +274,10 @@
         U.campo({ name: 'organizacion', label: 'Organización', t: 'select', op: CFG.organizaciones.map((x) => [x, x]), valor: t.organizacion, c: 'c6' }) +
         U.campo({ name: 'duracion', label: 'Duración (días hábiles)', t: 'number', valor: t.duracion == null ? '' : t.duracion, c: 'c3', ayuda: t.estimada === 'Sí' ? 'Duración estimada en la plantilla' : 'Referencia de la plantilla' }) +
         U.campo({ name: 'predecesoras', label: 'Predecesoras (IDs separados por ;)', valor: t.predecesoras, c: 'c6' }) +
-        U.campo({ name: 'inicio_plan', label: 'Inicio plan', t: 'date', valor: t.inicio_plan, c: 'c3', ayuda: PRY.listaPred(t).length ? 'Lo fijan las predecesoras' : 'Sin predecesoras: puede fijarse' }) + '</div></fieldset>' : '') +
+        U.campo({ name: 'inicio_fijo', label: 'Fijar inicio (no antes de)', t: 'date', valor: t.inicio_fijo || (PRY.listaPred(t).length ? '' : t.inicio_plan), c: 'c3',
+          ayuda: PRY.listaPred(t).length ? 'Vacío: empieza al terminar sus predecesoras' : 'Vacío: empieza con el proyecto' }) +
+        '<p class="pry-nota c12" style="margin:0">Plan actual: <b>' + esc(PRY.textoFecha(t.inicio_plan, true) || '—') + ' → ' + esc(PRY.textoFecha(t.fin_plan, true) || '—') + '</b>. ' +
+        'Al fijar un inicio o cambiar la duración, las tareas que dependen de esta se corren solas. Una tarea no puede empezar antes de que terminen sus predecesoras: para adelantarla, quite o cambie la predecesora.</p></div></fieldset>' : '') +
       '<div class="pry-com" id="tCom"><h4>Comentarios e historial de la tarea</h4><div class="ic-vacio">Cargando…</div></div>' +
       (puede ? U.campo({ name: 'comentario', label: 'Nuevo comentario', t: 'textarea', filas: 2, c: 'c12', ph: 'Queda en el historial de esta tarea y en la bitácora del proyecto' }) : '') +
       '<div class="ic-acciones">' + (lider ? '<button type="button" class="ic-btn peligro" id="tDel">Eliminar tarea</button>' : '') + '<button type="button" class="ic-btn sec" id="tHis">Historial</button><span style="flex:1"></span><button type="button" class="ic-btn sec" id="tNo">Cerrar</button>' + (puede ? '<button class="ic-btn" id="tOk">Guardar</button>' : '') + '</div></form>', (cu) => {
@@ -329,7 +332,12 @@
           const dur = v.duracion === '' ? '' : Number(v.duracion);
           if (String(dur) !== String(t.duracion == null ? '' : t.duracion)) { campos.duracion = dur === '' ? null : dur; antes.duracion = t.duracion == null ? '' : t.duracion; replan = true; }
           if (v.predecesoras !== (t.predecesoras || '')) { campos.predecesoras = v.predecesoras; antes.predecesoras = t.predecesoras || ''; replan = true; }
-          if (v.inicio_plan && v.inicio_plan !== t.inicio_plan) { campos.inicio_plan = PRY.sigHabil(v.inicio_plan); antes.inicio_plan = t.inicio_plan; replan = true; }
+          // Inicio fijado (cualquier tarea). En tareas sin predecesoras también reemplaza el inicio guardado de proyectos anteriores
+          const fijoAntes = t.inicio_fijo || (PRY.listaPred(t).length ? '' : t.inicio_plan || ''), fijo = v.inicio_fijo ? PRY.sigHabil(v.inicio_fijo) : '';
+          if (fijo !== fijoAntes) {
+            campos.inicio_fijo = fijo || null; antes.inicio_fijo = t.inicio_fijo || ''; replan = true;
+            if (!v.predecesoras) { campos.inicio_plan = fijo || null; antes.inicio_plan = t.inicio_plan; }
+          }
         }
         if (PRY.esNA({ estado: v.estado }) !== PRY.esNA(t)) replan = true;     // una tarea que deja de aplicar ya no ocupa el cronograma de su fase
         if (!Object.keys(campos).length) {
@@ -341,11 +349,15 @@
         }
         try {
           await U.conCarga(cu.querySelector('#tOk'), async () => {
-            await guardarTareas([{ t, campos, antes }], v.comentario, v.evidencia);
+            try { await guardarTareas([{ t, campos, antes }], v.comentario, v.evidencia); }
+            catch (eF) { if (campos.inicio_fijo !== undefined && /inicio_fijo|Field|campo/i.test(eF.message || '')) throw new Error('Para fijar inicios falta la columna «inicio_fijo» en PRY_Tareas: un administrador debe abrir el Instalador y dar clic en «Crear estructura».'); throw eF; }
             if (replan) await reprogramar('Reprogramación por cambio en ' + t.tarea_id);
             await sincronizarProyecto();
           });
-          U.cerrarModal(); U.aviso(t.tarea_id + ' actualizada', 'ok'); App.vistas.proyecto(c);
+          U.cerrarModal();
+          if (campos.inicio_fijo && t.inicio_plan > campos.inicio_fijo) U.aviso(t.tarea_id + ' actualizada. Empieza el ' + PRY.textoFecha(t.inicio_plan, true) + ' y no el ' + PRY.textoFecha(campos.inicio_fijo, true) + ' porque sus predecesoras terminan después.', 'warn', 9000);
+          else U.aviso(t.tarea_id + ' actualizada', 'ok');
+          App.vistas.proyecto(c);
         } catch (e2) { U.aviso(U.mensajeError(e2), 'err', 8000); }
       };
     });

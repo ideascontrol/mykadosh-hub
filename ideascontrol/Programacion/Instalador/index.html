@@ -214,7 +214,8 @@ const LISTAS = [
     ['proyecto_id', 't', null, 1], ['tarea_id', 't'], ['plantilla', 't'], ['plantilla_version', 't'], ['id_padre', 't'], ['fase', 't'], ['actividad', 't'], ['tipo', 't'], ['descripcion', 'm'],
     ['organizacion', 't'], ['responsable_email', 't', null, 1], ['responsable', 't'], ['rol', 't'], ['duracion', 'n'], ['estimada', 't'], ['predecesoras', 't'],
     ['inicio_plan', 't'], ['fin_plan', 't'], ['inicio_real', 't'], ['fin_real', 't'], ['porcentaje', 'n'], ['estado', 't'], ['salud', 't'], ['explicacion_salud', 'm'],
-    ['criterio', 'm'], ['evidencia', 'm'], ['observaciones', 'm'], ['motivo_no_aplica', 'm'], ['obligatoria', 't'], ['comun', 't'], ['orden', 'n'], ['propia', 't'], ['visibilidad', 't']] },
+    ['criterio', 'm'], ['evidencia', 'm'], ['observaciones', 'm'], ['motivo_no_aplica', 'm'], ['obligatoria', 't'], ['comun', 't'], ['orden', 'n'], ['propia', 't'], ['visibilidad', 't'],
+    ['inicio_fijo', 't']] },   // inicio fijado por el líder: la tarea no empieza antes de esa fecha (aunque sus predecesoras terminen antes)
   { n: 'PRY_Planes', title: 'plan_key', d: 'Proyectos: línea base (versión 0) y versiones aprobadas del plan; datos = foto de fechas y duraciones (JSON)', cols: [
     ['proyecto_id', 't', null, 1], ['version', 'n'], ['fecha', 't'], ['aprobador', 't'], ['cambio_id', 't'], ['motivo', 'm'], ['datos', 'm']] },
   { n: 'PRY_Bitacora', title: 'bitacora_id', d: 'Proyectos: bitácora de cambios (usuario, fecha/hora, campo, valor anterior y nuevo)', cols: [

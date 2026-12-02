@@ -3,9 +3,9 @@
    Descargar: una fila por fase/tarea/hito. Las fechas plan son FÓRMULAS amarradas a las predecesoras,
    con días hábiles y festivos (misma regla de PRY.programar):
      inicio = MAX(inicio del proyecto, día hábil siguiente al fin de cada predecesora);
-     sin predecesoras: el inicio fijado (si es posterior al inicio del proyecto);
+     y no antes del inicio fijado, si lo hay;
      fin = inicio + duración − 1 días hábiles (duración 0 o 1: el mismo día).
-   Editables (amarillo): Responsable, Duración, Predecesoras, Inicio fijado. Lo demás va bloqueado (sin clave).
+   Editables (amarillo): Responsable, Duración, Predecesoras, Inicio fijado (no antes de; cualquier tarea). Lo demás va bloqueado (sin clave).
    Actualizar desde Excel (líder/administrador): muestra qué cambia, pide comentario, guarda con bitácora y
    recalcula las fechas en la app. No cambia estados, avances ni fechas reales; no crea ni borra tareas.
    ===================================================================== */
@@ -79,7 +79,7 @@
     ws.getCell('D3').value = '← primer día hábil. Amarillo = puede editar; lo demás se calcula. Descargado el ' + PRY.textoFecha(PRY.hoy(), true) + ' por ' + App.usuario.nombre + '.';
     ws.getCell('D3').font = { italic: true, color: { argb: 'FF5B6770' } };
     ['A2', 'A3'].forEach((k) => { ws.getCell(k).font = { bold: true }; });
-    const cab = ['ID', 'Tipo', 'Fase', 'Actividad', 'Responsable', 'Duración (días hábiles)', 'Predecesoras (IDs con ;)', 'Inicio fijado (solo sin predecesoras)', 'Inicio plan', 'Fin plan', 'Estado', '% avance', 'Fin línea base'];
+    const cab = ['ID', 'Tipo', 'Fase', 'Actividad', 'Responsable', 'Duración (días hábiles)', 'Predecesoras (IDs con ;)', 'Inicio fijado (no antes de)', 'Inicio plan', 'Fin plan', 'Estado', '% avance', 'Fin línea base'];
     const anchos = [8, 9, 24, 52, 28, 12, 16, 16, 13, 13, 13, 9, 13];
     cab.forEach((h, i) => { const c = ws.getCell(FILA_CAB, i + 1); c.value = h; c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: AZUL } }; c.alignment = { wrapText: true, vertical: 'middle' }; ws.getColumn(i + 1).width = anchos[i]; });
     ws.getRow(FILA_CAB).height = 32;
@@ -101,23 +101,18 @@
       set(COL.dur, t.duracion == null ? null : Number(t.duracion));
       set(COL.pred, t.predecesoras || '');
       const preds = PRY.listaPred(t).filter((id) => fila[id] && !PRY.esFase(S.tareas.find((x) => x.tarea_id === id) || {}));
-      if (preds.length) {
-        set(COL.fijo, null);
-        set(COL.ini, { formula: 'MAX($C$3,' + preds.map((id) => 'WORKDAY(' + L(COL.fin, fila[id]) + ',1,' + FEST + ')').join(',') + ')' }, 'dd/mm/yyyy');
-        row.getCell(COL.fijo).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: GRIS } };
-      } else {
-        set(COL.fijo, t.inicio_plan ? aDate(t.inicio_plan) : null, 'dd/mm/yyyy');
-        const F = L(COL.fijo, r);
-        set(COL.ini, { formula: 'IF(' + F + '="",$C$3,MAX($C$3,WORKDAY(' + F + '-1,1,' + FEST + ')))' }, 'dd/mm/yyyy');
-      }
+      const fijoV = t.inicio_fijo || (preds.length ? '' : t.inicio_plan || '');
+      set(COL.fijo, fijoV ? aDate(fijoV) : null, 'dd/mm/yyyy');
+      const F = L(COL.fijo, r), fx = 'IF(' + F + '="",0,WORKDAY(' + F + '-1,1,' + FEST + '))';
+      set(COL.ini, { formula: 'MAX($C$3,' + fx + preds.map((id) => ',WORKDAY(' + L(COL.fin, fila[id]) + ',1,' + FEST + ')').join('') + ')' }, 'dd/mm/yyyy');
       const D = L(COL.dur, r), I = L(COL.ini, r);
       set(COL.fin, { formula: 'IF(N(' + D + ')<=1,' + I + ',WORKDAY(' + I + ',' + D + '-1,' + FEST + '))' }, 'dd/mm/yyyy');
       if (PRY.esNA(t)) row.font = { color: { argb: 'FF8A96A0' }, italic: true };
       // Editables: amarillo y desbloqueados
-      [COL.resp, COL.dur, COL.pred].concat(preds.length ? [] : [COL.fijo]).forEach((n) => { const c = row.getCell(n); c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: AM } }; c.protection = { locked: false }; });
+      [COL.resp, COL.dur, COL.pred, COL.fijo].forEach((n) => { const c = row.getCell(n); c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: AM } }; c.protection = { locked: false }; });
       if (nombres.length) row.getCell(COL.resp).dataValidation = { type: 'list', allowBlank: true, formulae: ['Responsables!$A$2:$A$' + (nombres.length + 1)], showErrorMessage: true, errorTitle: 'Responsable', error: 'Elija un nombre de la lista (hoja Responsables).' };
       row.getCell(COL.dur).dataValidation = { type: 'whole', operator: 'greaterThanOrEqual', formulae: [0], allowBlank: true, showErrorMessage: true, error: 'Número entero de días hábiles (0 = hito).' };
-      if (!preds.length) row.getCell(COL.fijo).dataValidation = { type: 'date', operator: 'greaterThan', formulae: [new Date(Date.UTC(2000, 0, 1))], allowBlank: true, showErrorMessage: true, error: 'Escriba una fecha.' };
+      row.getCell(COL.fijo).dataValidation = { type: 'date', operator: 'greaterThan', formulae: [new Date(Date.UTC(2000, 0, 1))], allowBlank: true, showErrorMessage: true, error: 'Escriba una fecha.' };
     });
     const ult = FILA_CAB + filas.length;
     for (let r = FILA_CAB; r <= ult; r++) ws.getRow(r).eachCell({ includeEmpty: true }, (c, n) => { if (n <= cab.length) c.border = { bottom: { style: 'hair', color: { argb: 'FFD6DEE5' } } }; });
@@ -127,7 +122,8 @@
     // Instrucciones
     const wi = wb.addWorksheet('Instrucciones');
     ['Cómo usar este archivo',
-      '1. Edite solo las celdas amarillas: Responsable, Duración, Predecesoras e Inicio fijado (este último solo en tareas sin predecesoras).',
+      '1. Edite solo las celdas amarillas: Responsable, Duración, Predecesoras e Inicio fijado. Inicio fijado = la tarea no empieza antes de esa fecha; vacío = empieza al terminar sus predecesoras (o con el proyecto).',
+      '   Una tarea no puede empezar antes de que terminen sus predecesoras: para adelantarla, quite o cambie la predecesora.',
       '2. Al cambiar una duración o un inicio fijado, Excel corre las fechas de todo lo que depende de esa tarea (días hábiles y festivos de Colombia).',
       '3. Si cambia las PREDECESORAS, las fórmulas de Excel no se reconectan: las fechas nuevas se calculan al subir el archivo a la app.',
       '4. Para aplicar los cambios: Proyectos › Cronograma › «Actualizar desde Excel» (líder del proyecto o administrador). La app le muestra qué cambia antes de guardar.',
@@ -170,12 +166,14 @@
       // Predecesoras
       const pr = normPred(r[COL.pred - 1]);
       if (pr !== normPred(t.predecesoras)) { c.predecesoras = pr; antes.predecesoras = t.predecesoras || ''; }
-      // Inicio fijado: solo si (con las predecesoras nuevas) la tarea no tiene predecesoras
-      const tienePred = (c.predecesoras !== undefined ? c.predecesoras : t.predecesoras || '') !== '';
-      if (!tienePred) {
-        const f = leerFecha(r[COL.fijo - 1]);
-        if (f === null) avisos.push('Fila ' + n + ' (' + id + '): inicio fijado no es una fecha (se ignora).');
-        else if ((f || '') !== (orig.inicio_plan || '')) { c.inicio_plan = f || null; antes.inicio_plan = orig.inicio_plan || ''; }
+      // Inicio fijado (cualquier tarea): vacío = sin fijar
+      const predsN = (c.predecesoras !== undefined ? c.predecesoras : t.predecesoras || ''), fijoAntes = orig.inicio_fijo || (normPred(orig.predecesoras) ? '' : orig.inicio_plan || '');
+      const f = leerFecha(r[COL.fijo - 1]);
+      if (f === null) avisos.push('Fila ' + n + ' (' + id + '): inicio fijado no es una fecha (se ignora).');
+      else if ((f || '') !== fijoAntes) {
+        const fx = f ? PRY.sigHabil(f) : '';
+        c.inicio_fijo = fx || null; antes.inicio_fijo = orig.inicio_fijo || '';
+        if (!predsN) { c.inicio_plan = fx || null; antes.inicio_plan = orig.inicio_plan || ''; }
       }
       // Responsable
       const rt = String(r[COL.resp - 1] || '').trim(), rv = rt ? resp[rt] : '';
@@ -195,10 +193,10 @@
     inp.onchange = async () => {
       const file = inp.files[0]; if (!file) return;
       let R; try { R = await leer(file); } catch (e) { U.aviso(U.mensajeError(e), 'err', 9000); return; }
-      const S = App.pry.S, ET = { duracion: 'Duración', predecesoras: 'Predecesoras', inicio_plan: 'Inicio fijado', responsable: 'Responsable' };
-      const val = (k, v) => (k === 'inicio_plan' ? (v ? PRY.textoFecha(v, true) : '— (sin fijar)') : v === '' || v == null ? '—' : String(v));
+      const S = App.pry.S, ET = { duracion: 'Duración', predecesoras: 'Predecesoras', inicio_fijo: 'Inicio fijado', responsable: 'Responsable' };
+      const val = (k, v) => (k === 'inicio_fijo' ? (v ? PRY.textoFecha(v, true) : '— (sin fijar)') : v === '' || v == null ? '—' : String(v));
       const filas = R.cambios.map((x) => '<tr><td><b>' + esc(x.id) + '</b><span class="sec">' + esc(x.t.actividad) + '</span></td><td>' +
-        Object.keys(x.campos).filter((k) => k !== 'responsable_email').map((k) => '<div><b>' + ET[k] + ':</b> ' + esc(val(k, x.antes[k])) + ' → ' + esc(val(k, x.campos[k])) + '</div>').join('') + '</td></tr>').join('');
+        Object.keys(x.campos).filter((k) => k !== 'responsable_email' && k !== 'inicio_plan').map((k) => '<div><b>' + ET[k] + ':</b> ' + esc(val(k, x.antes[k])) + ' → ' + esc(val(k, x.campos[k])) + '</div>').join('') + '</td></tr>').join('');
       const ok = R.cambios.length && !R.errores.length;
       U.modal('Actualizar cronograma desde Excel', '<form class="ic-form" id="fX">' +
         (R.errores.length ? '<div class="ic-alerta"><b>No se puede aplicar:</b><ul>' + R.errores.slice(0, 8).map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>Corrija el archivo y vuelva a subirlo.</div>' : '') +
