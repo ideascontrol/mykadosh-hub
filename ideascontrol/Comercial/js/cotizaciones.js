@@ -294,7 +294,7 @@
     if (soloValores) { F.lineas.forEach((l, i) => { const inp = z.querySelector('[data-i="' + i + '"][data-k="precio_unitario"]'); if (inp && !l.precio_editable) inp.value = isNaN(l.precio_unitario) ? '' : l.precio_unitario; }); totales(c); return; }
     const tope = topePct();
     const fila = (l, i) => { const r = calcLinea(l);
-      return '<tr data-fila="' + i + '"><td class="n">' + (i + 1) + '</td>' +
+      return '<tr data-fila="' + i + '"><td class="n arrastre" draggable="true" title="Arrastre para cambiar el orden en la cotización y el PDF"><span class="asa">⠿</span>' + (i + 1) + '</td>' +
         '<td class="prod"><b>' + esc(l.codigo) + '</b><span class="sec">' + esc(l.nombre) + '</span>' + (l.aplica_iva ? '' : SIN_IVA) + '</td>' +
         '<td class="desc">' + (l.descripcion_editable ? '<textarea rows="2" data-i="' + i + '" data-k="descripcion">' + esc(l.descripcion) + '</textarea>' : esc(l.descripcion)) +
           (l.ficha_tecnica ? '<span class="sec">+ ' + (function (n) { return n + (n === 1 ? ' línea' : ' líneas'); })(String(l.ficha_tecnica).split(/\r?\n/).filter(Boolean).length) + ' de ficha técnica (salen en el PDF)</span>' : '') + '</td>' +
@@ -338,6 +338,22 @@
     }; });
     function enlazarTablas() { z.querySelectorAll('[data-tabla]').forEach((b) => { b.onclick = () => verTabla(c, Number(b.dataset.tabla)); }); }
     enlazarTablas();
+    // Arrastrar y soltar filas (el orden es el mismo del PDF)
+    let desde = null;
+    z.querySelectorAll('td.arrastre').forEach((h) => {
+      h.addEventListener('dragstart', (e) => { desde = Number(h.closest('tr').dataset.fila); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(desde)); h.closest('tr').classList.add('arrastrando'); });
+      h.addEventListener('dragend', () => { desde = null; z.querySelectorAll('tr.arrastrando, tr.soltar-arriba, tr.soltar-abajo').forEach((x) => x.classList.remove('arrastrando', 'soltar-arriba', 'soltar-abajo')); });
+    });
+    z.querySelectorAll('tr[data-fila]').forEach((tr) => {
+      const lado = (e) => { const r = tr.getBoundingClientRect(); return e.clientY - r.top < r.height / 2 ? 'arriba' : 'abajo'; };
+      tr.addEventListener('dragover', (e) => { if (desde == null || !F.lineas[Number(tr.dataset.fila)]) return; e.preventDefault(); tr.classList.remove('soltar-arriba', 'soltar-abajo'); tr.classList.add('soltar-' + lado(e)); });
+      tr.addEventListener('dragleave', () => tr.classList.remove('soltar-arriba', 'soltar-abajo'));
+      tr.addEventListener('drop', (e) => {
+        if (desde == null) return; e.preventDefault();
+        let a = Number(tr.dataset.fila) + (lado(e) === 'abajo' ? 1 : 0); const l = F.lineas.splice(desde, 1)[0];
+        if (desde < a) a--; F.lineas.splice(a, 0, l); desde = null; pintarLineas(c);
+      });
+    });
     z.querySelectorAll('[data-mov]').forEach((b) => { b.onclick = () => { const i = Number(b.dataset.i), j = i + Number(b.dataset.mov); const t = F.lineas[i]; F.lineas[i] = F.lineas[j]; F.lineas[j] = t; pintarLineas(c); }; });
     // $ = precio especial solo para esta cotización (el precio de lista del catálogo no cambia; se cambia en Productos). ↺ = volver al de lista.
     z.querySelectorAll('[data-precio]').forEach((b) => { b.onclick = () => {

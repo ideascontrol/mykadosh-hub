@@ -544,3 +544,10 @@ button.ic-var:hover { background: rgba(21,144,144,.2); }
 /* Condición editable al cotizar (Comercial) */
 .ic-cond-edit{margin:-2px 0 10px 30px}
 .ic-cond-edit textarea{width:100%;font:inherit;padding:8px;border:1px solid var(--ic-borde,#d6dde4);border-radius:8px;resize:vertical}
+
+/* Cotizaciones: arrastrar filas para ordenar */
+.ic-grilla td.arrastre { cursor: grab; white-space: nowrap; }
+.ic-grilla td.arrastre .asa { color: #A3AEB8; margin-right: 4px; font-size: 13px; }
+.ic-grilla tr.arrastrando { opacity: .45; }
+.ic-grilla tr.soltar-arriba td { box-shadow: inset 0 3px 0 var(--ic-azul); }
+.ic-grilla tr.soltar-abajo td { box-shadow: inset 0 -3px 0 var(--ic-azul); }
