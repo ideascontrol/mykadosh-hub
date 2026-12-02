@@ -18,7 +18,7 @@ window.CFG = {
   // grupo, nombre, texto, url, ico (letras), color, externa (pestaña nueva)
   secciones: [
     ['Instaladores', [
-      ['Instalador IC Apps', 'Crea o completa las listas de las microapps (Programación, Novedades, Talento, Clientes, Costos, Marketing, Checklist, Proyectos) y aplica permisos del personal.', '/ideascontrol/Programacion/Instalador/', 'IN', ''],
+      ['Instalador IC Apps', 'Crea o completa las listas de las microapps (Programación, Novedades, Talento, Clientes, Costos, Marketing, Checklist, Proyectos, Actas de entrega) y aplica permisos del personal.', '/ideascontrol/Programacion/Instalador/', 'IN', ''],
       ['Instalador de Comercial', 'Crea o completa las listas de Comercial: empresas, productos, precios, cotizaciones e interacciones. Se puede repetir sin duplicar.', '/ideascontrol/Comercial/Instalador/', 'IN', '']
     ]],
     ['Respaldos', [

@@ -37,6 +37,9 @@ window.APPS = [
   { grupo: 'Gestión Operativa', id: 'APP-109', nombre: 'Gestión de Clientes', icono: 'tareas', color: 'teal',
     texto: 'Tareas y pendientes de cada cliente: plan de trabajo, semáforo de vencimientos y resumen de estados.',
     url: '/ideascontrol/Tareas/', datos: 'SHAREPOINT', fija: true },   // todo el personal de IC ve y actualiza las tareas
+  { grupo: 'Gestión Operativa', id: 'APP-121', nombre: 'Actas de entrega', icono: 'acta', color: 'teal',
+    texto: 'Acta de entrega y recibido a satisfacción de cada instalación, mantenimiento o servicio: se llena y se firma en sitio desde el celular.',
+    url: '/ideascontrol/Actas/', datos: 'SHAREPOINT', fija: true },
   { grupo: 'Gestión Operativa', id: 'APP-102', nombre: 'Soporte técnico (tickets)', icono: 'ticket', color: '',
     texto: 'Centro de tiquetes: registre y siga sus casos de soporte, implementaciones y seguimiento de recursos. Se abre en una pestaña nueva.',
     url: 'https://mesadeayuda.timevisionbi.com/', datos: 'EXTERNA', fija: true },   // activa para todo el personal; externa = pestaña nueva

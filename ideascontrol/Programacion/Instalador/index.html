@@ -235,6 +235,16 @@ const LISTAS = [
     ['proyecto_id', 't', null, 1], ['formato', 't'], ['nombre', 't'], ['version', 't'], ['fecha', 't'], ['responsable', 't'], ['estado', 't'], ['enlace', 't'], ['datos', 'm']] },
   { n: 'PRY_Participantes', title: 'participante_id', d: 'Proyectos: participantes del cliente, fabricante o terceros (solo del proyecto; no son contactos de Comercial)', cols: [
     ['proyecto_id', 't', null, 1], ['nombre', 't'], ['tipo', 't'], ['empresa', 't'], ['cargo', 't'], ['rol_proyecto', 't'], ['email', 't'], ['telefono', 't'], ['estado', 't'], ['agregado_por', 't']] },
+  // APP-121 · Actas de entrega y recibido a satisfacción (firmas en sitio; PDF en 01_CLIENTES del sitio Ideas Control)
+  { n: 'ACT_Actas', title: 'acta_id', d: 'Actas de entrega y recibido a satisfacción: datos, firmas (imagen) y enlaces con la agenda y Gestión de Clientes', cols: [
+    ['fecha', 'd', null, 1], ['estado', 't', null, 1], ['tipo_trabajo', 't'], ['formato', 't'], ['empresa_id', 't', null, 1], ['cliente', 't'], ['nit', 't'], ['sede', 't'], ['ciudad', 't'], ['direccion', 't'],
+    ['contacto_id', 't'], ['contacto_nombre', 't'], ['contacto_cargo', 't'], ['contacto_email', 't'], ['contacto_celular', 't'], ['oc', 't'], ['ticket_os', 't'],
+    ['actividad_id', 't', null, 1], ['tar_id', 't', null, 1], ['tecnico_id', 't'], ['tecnico_nombre', 't'], ['tecnico_email', 't', null, 1],
+    ['motivo', 'm'], ['resumen', 'm'], ['actividades', 'm'], ['equipos', 'm'], ['resultado', 't'], ['recomendaciones', 'm'], ['pendientes', 'm'], ['obs_cliente', 'm'], ['aceptacion', 't'],
+    ['firma_ic', 'm'], ['firma_ic_nombre', 't'], ['firma_ic_cargo', 't'], ['firma_ic_fecha', 'dt'], ['firma_cli', 'm'], ['firma_cli_nombre', 't'], ['firma_cli_cargo', 't'], ['firma_cli_documento', 't'], ['firma_cli_fecha', 'dt'],
+    ['firmada_en', 'dt'], ['pdf_url', 'm'], ['pdf_ruta', 'm'], ['sincronizacion', 'm'], ['creado_por', 't'], ['creado_por_email', 't', null, 1], ['anulada_motivo', 'm']] },
+  { n: 'ACT_Tipos', title: 'nombre', d: 'Tipos de trabajo de las actas: formato del PDF, carpeta del cliente y categoría de la tarea en Gestión de Clientes', cols: [
+    ['formato', 't'], ['carpeta', 't'], ['categoria_tarea', 't'], ['orden', 'n'], ['estado', 'c', ESTADO]] },
   { n: 'CHK_Catalogo', title: 'catalogo_id', d: 'Checklist de Operaciones: categorías, tipos de elemento, tipos de documento, áreas y series', cols: [
     ['grupo', 't', null, 1], ['codigo', 't'], ['nombre', 't'], ['descripcion', 'm'], ['orden', 'n']] },
   // APP-110 · Calculadora de costos y precios. Cada cálculo guardado es un registro histórico; lineas = JSON con las líneas de costo
@@ -1381,6 +1391,7 @@ const PERMISOS_TECNICOS = [
   ['NOV_Solicitudes', 3],       // además: cada técnico solo ve y edita sus propias solicitudes
   ['TAL_Programas', 2], ['TAL_Piezas', 2], ['TAL_Lecturas', 3], ['TAL_Coleccion', 2],
   ['TAR_Tareas', 3], ['TAR_Categorias', 2], ['MAE_Empresas', 2],   // APP-109 Gestión de Clientes: todo el personal ve y actualiza las tareas
+  ['ACT_Actas', 3], ['ACT_Tipos', 2], ['MAE_Contactos', 2], ['MAE_Sucursales', 2],   // APP-121 Actas: los técnicos llenan y firman; leen clientes, contactos y sedes
   ['SYS_Accesos', 2], ['SYS_Permisos', 2]          // solo lectura: cada app reconoce el rol que la Dirección le dio a la persona (p. ej. Consulta en Novedades)
 ];
 let tecnicosLista = [];
