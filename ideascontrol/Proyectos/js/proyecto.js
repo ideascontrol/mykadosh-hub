@@ -276,7 +276,7 @@
         U.campo({ name: 'predecesoras', label: 'Predecesoras (IDs separados por ;)', valor: t.predecesoras, c: 'c6' }) +
         U.campo({ name: 'inicio_fijo', label: 'Fijar inicio (no antes de)', t: 'date', valor: t.inicio_fijo || (PRY.listaPred(t).length ? '' : t.inicio_plan), c: 'c3',
           ayuda: PRY.listaPred(t).length ? 'Vacío: empieza al terminar sus predecesoras' : 'Vacío: empieza con el proyecto' }) +
-        '<p class="pry-nota c12" style="margin:0">Plan actual: <b>' + esc(PRY.textoFecha(t.inicio_plan, true) || '—') + ' → ' + esc(PRY.textoFecha(t.fin_plan, true) || '—') + '</b>. ' +
+        '<p class="pry-nota" style="grid-column:1 / -1;margin:0">Plan actual: <b>' + esc(PRY.textoFecha(t.inicio_plan, true) || '—') + ' → ' + esc(PRY.textoFecha(t.fin_plan, true) || '—') + '</b>. ' +
         'Al fijar un inicio o cambiar la duración, las tareas que dependen de esta se corren solas. Una tarea no puede empezar antes de que terminen sus predecesoras: para adelantarla, quite o cambie la predecesora.</p></div></fieldset>' : '') +
       '<div class="pry-com" id="tCom"><h4>Comentarios e historial de la tarea</h4><div class="ic-vacio">Cargando…</div></div>' +
       (puede ? U.campo({ name: 'comentario', label: 'Nuevo comentario', t: 'textarea', filas: 2, c: 'c12', ph: 'Queda en el historial de esta tarea y en la bitácora del proyecto' }) : '') +
