@@ -221,7 +221,7 @@
       const hs = hijos(f).filter((t) => !PRY.esFase(t)), vis = hs.filter(pasa);
       if (filtra && !vis.length) return;
       const av = PRY.avance(hs), pleg = S.plegadas[f.tarea_id] && !filtra;
-      html += '<tr class="pry-fase" data-fase="' + esc(f.tarea_id) + '"><td class="id">' + (pleg ? '▸' : '▾') + ' ' + esc(f.tarea_id) + '</td><td class="act" colspan="5"><b>' + esc(f.actividad) + '</b> <span class="sec-in">' + vis.length + ' tarea(s) · ' + esc(f.plantilla || 'fase propia') + '</span>' + (f.propia === 'Sí' && editable() ? ' <button type="button" class="pry-lnk" data-fe="' + esc(f.tarea_id) + '">Editar</button>' : '') + '</td>' +
+      html += '<tr class="pry-fase" data-fase="' + esc(f.tarea_id) + '"><td class="id">' + (pleg ? '▸' : '▾') + ' ' + esc(f.tarea_id) + '</td><td class="act" colspan="5"><b>' + esc(f.actividad) + '</b> <span class="sec-in">' + vis.length + ' tarea(s) · ' + esc(f.plantilla || 'fase propia') + '</span>' + (editable() ? ' <button type="button" class="pry-lnk" data-fe="' + esc(f.tarea_id) + '">Editar fase</button>' : '') + '</td>' +
         '<td class="num">' + av + '</td><td colspan="2"></td><td class="gantt">' + lineaHoy + barra(f) + '</td></tr>';
       if (!pleg) vis.forEach((t) => { html += fila(t); n++; });
     });
@@ -238,6 +238,7 @@
   async function guardarTareas(cambiosPorTarea, comentario, evidencia) {
     // cambiosPorTarea: [{ t, campos:{...} }]
     await PRY.enParalelo(cambiosPorTarea, 4, async (x) => {
+      if (!Object.keys(x.campos).length) return;
       const f = {}; Object.keys(x.campos).forEach((k) => { const v = x.campos[k]; f[k] = v === '' || v == null ? null : v; });
       await G.actualizar('PRY_Tareas', x.t._id, f);
       if (x.registrar !== false) await PRY.bitacora(S.p.Title, x.t.tarea_id, Object.keys(x.campos).filter((k) => k !== 'responsable_email').map((k) => ({ campo: ETIQ[k] || k, antes: x.antes[k], despues: x.campos[k] })), comentario, evidencia, App.usuario.nombre);
@@ -266,10 +267,12 @@
       U.campo({ name: 'evidencia', label: 'Evidencia (enlace o referencia)', valor: t.evidencia, c: 'c6' }) +
       U.campo({ name: 'observaciones', label: 'Observaciones', t: 'textarea', filas: 2, valor: t.observaciones, c: 'c12' }) + '</div></fieldset>' +
       (lider ? '<fieldset><legend>Planeación (líder del proyecto)</legend><div class="ic-campos">' +
-        (t.propia === 'Sí' ? U.campo({ name: 'actividad', label: 'Actividad (tarea propia)', valor: t.actividad, req: true, c: 'c8' }) +
-          U.campo({ name: 'tipo', label: 'Tipo', t: 'select', op: CFG.tipos.filter((x) => x !== 'Fase').map((x) => [x, x]), valor: t.tipo, vacio: false, c: 'c4' }) +
-          U.campo({ name: 'descripcion', label: 'Descripción', t: 'textarea', filas: 2, valor: t.descripcion, c: 'c12' }) +
-          U.campo({ name: 'criterio', label: 'Criterio de cumplimiento', valor: t.criterio, c: 'c12' }) : '') +
+        U.campo({ name: 'actividad', label: 'Actividad', valor: t.actividad, req: true, c: 'c8' }) +
+        U.campo({ name: 'tipo', label: 'Tipo', t: 'select', op: CFG.tipos.filter((x) => x !== 'Fase').map((x) => [x, x]), valor: t.tipo, vacio: false, c: 'c4' }) +
+        U.campo({ name: 'descripcion', label: 'Descripción', t: 'textarea', filas: 2, valor: t.descripcion, c: 'c12' }) +
+        U.campo({ name: 'criterio', label: 'Criterio de cumplimiento', valor: t.criterio, c: 'c12' }) +
+        U.campo({ name: 'mover_fase', label: 'Fase', t: 'select', op: S.tareas.filter(PRY.esFase).map((x) => [x.tarea_id, x.tarea_id + ' · ' + x.actividad]), valor: t.id_padre, vacio: false, c: 'c6' }) +
+        '<div class="ic-campo c6"><label for="f_mover_pos">Ubicación en la fase</label><select id="f_mover_pos" name="mover_pos"></select></div>' +
         U.campo({ name: 'responsable_email', label: 'Responsable', t: 'select', op: opResp, valor: t.responsable_email, vacio: '— sin asignar —', c: 'c6', ayuda: 'Personal de IC o participantes del proyecto (pestaña Participantes)' }) +
         U.campo({ name: 'organizacion', label: 'Organización', t: 'select', op: CFG.organizaciones.map((x) => [x, x]), valor: t.organizacion, c: 'c6' }) +
         U.campo({ name: 'duracion', label: 'Duración (días hábiles)', t: 'number', valor: t.duracion == null ? '' : t.duracion, c: 'c3', ayuda: t.estimada === 'Sí' ? 'Duración estimada en la plantilla' : 'Referencia de la plantilla' }) +
@@ -284,6 +287,13 @@
       const f = cu.querySelector('#fT');
       App.prog.montar(cu, t, S.p, () => recargar(c));
       App.par.enlazar(f); historialTarea(cu.querySelector('#tCom'), t);
+      const sF = f.querySelector('[name=mover_fase]'), sP = f.querySelector('[name=mover_pos]');
+      if (sF && sP) {
+        const llenar = () => { const fa = porId(sF.value), hs = fa ? hijos(fa).filter((x) => x !== t).sort((x, y) => x.orden - y.orden) : [];
+          sP.innerHTML = (sF.value === t.id_padre ? '<option value="=">Dejar donde está</option>' : '') + '<option value="">Al final de la fase</option><option value="^">Al comienzo de la fase</option>' +
+            hs.map((x) => '<option value="' + esc(x.tarea_id) + '">Después de ' + esc((x.tarea_id + ' · ' + x.actividad).slice(0, 80)) + '</option>').join(''); };
+        sF.onchange = llenar; llenar();
+      }
       cu.querySelector('#tNo').onclick = U.cerrarModal;
       cu.querySelector('#tHis').onclick = () => { U.cerrarModal(); S.filtroBit = t.tarea_id; location.hash = '#p/' + S.p.Title + '/bitacora'; };
       const bDel = cu.querySelector('#tDel'); if (bDel) bDel.onclick = () => eliminarTarea(t, c);
@@ -322,10 +332,9 @@
         ['explicacion_salud', 'inicio_real', 'fin_real', 'evidencia', 'observaciones'].forEach((k) => poner(k, v[k]));
         let replan = false;
         if (lider) {
-          if (t.propia === 'Sí') {
-            if (!v.actividad) { U.marcarErrores(f, { actividad: 'Obligatorio' }); return; }
-            ['actividad', 'tipo', 'descripcion', 'criterio'].forEach((k) => poner(k, v[k]));
-          }
+          if (!v.actividad) { U.marcarErrores(f, { actividad: 'Obligatorio' }); return; }
+          ['actividad', 'tipo', 'descripcion', 'criterio'].forEach((k) => poner(k, v[k]));
+          var mover = (v.mover_fase && v.mover_fase !== t.id_padre) || v.mover_pos !== '=' ? { fase: v.mover_fase || t.id_padre, pos: v.mover_pos } : null;
           poner('responsable_email', v.responsable_email);
           if (campos.responsable_email !== undefined) poner('responsable', App.par.nombre(v.responsable_email));
           poner('organizacion', v.organizacion);
@@ -340,7 +349,11 @@
           }
         }
         if (PRY.esNA({ estado: v.estado }) !== PRY.esNA(t)) replan = true;     // una tarea que deja de aplicar ya no ocupa el cronograma de su fase
-        if (!Object.keys(campos).length) {
+        if (typeof mover !== 'undefined' && mover && !Object.keys(campos).length && !v.comentario) {
+          try { await U.conCarga(cu.querySelector('#tOk'), () => moverTarea(t, mover.fase, mover.pos, '')); U.cerrarModal(); U.aviso(t.tarea_id + ' movida', 'ok'); App.vistas.proyecto(c); } catch (e4) { U.aviso(U.mensajeError(e4), 'err', 8000); }
+          return;
+        }
+        if (!Object.keys(campos).length && !(typeof mover !== 'undefined' && mover)) {
           // Solo un comentario: queda en el historial de la tarea sin cambiar campos
           if (!v.comentario) { U.cerrarModal(); return; }
           try { await U.conCarga(cu.querySelector('#tOk'), () => PRY.bitacora(S.p.Title, t.tarea_id, [{ campo: 'Comentario', antes: '', despues: '' }], v.comentario, '', App.usuario.nombre)); U.cerrarModal(); U.aviso('Comentario agregado a ' + t.tarea_id, 'ok'); }
@@ -351,6 +364,7 @@
           await U.conCarga(cu.querySelector('#tOk'), async () => {
             try { await guardarTareas([{ t, campos, antes }], v.comentario, v.evidencia); }
             catch (eF) { if (campos.inicio_fijo !== undefined && /inicio_fijo|Field|campo/i.test(eF.message || '')) throw new Error('Para fijar inicios falta la columna «inicio_fijo» en PRY_Tareas: un administrador debe abrir el Instalador y dar clic en «Crear estructura».'); throw eF; }
+            if (typeof mover !== 'undefined' && mover) await moverTarea(t, mover.fase, mover.pos, v.comentario);
             if (replan) await reprogramar('Reprogramación por cambio en ' + t.tarea_id);
             await sincronizarProyecto();
           });
@@ -423,8 +437,9 @@
     U.modal('Agregar tarea propia del proyecto', '<form class="ic-form" id="fN"><div class="ic-campos">' +
       U.campo({ name: 'id_padre', label: 'Fase', t: 'select', op: fases.map((x) => [x.tarea_id, x.tarea_id + ' · ' + x.actividad]), valor: pre.id_padre, req: true, c: 'c6' }) +
       '<div class="ic-campo c6"><label for="f_ubicar">Ubicación en la fase</label><select id="f_ubicar" name="ubicar"></select></div>' +
-      U.campo({ name: 'tipo', label: 'Tipo', t: 'select', op: CFG.tipos.filter((x) => x !== 'Fase').map((x) => [x, x]), valor: 'Tarea', vacio: false, c: 'c3' }) +
-      U.campo({ name: 'duracion', label: 'Duración (días hábiles)', t: 'number', valor: 1, c: 'c3' }) +
+      U.campo({ name: 'codigo', label: 'Código (opcional)', c: 'c2', ph: 'Ej.: 4.2' }) +
+      U.campo({ name: 'tipo', label: 'Tipo', t: 'select', op: CFG.tipos.filter((x) => x !== 'Fase').map((x) => [x, x]), valor: 'Tarea', vacio: false, c: 'c2' }) +
+      U.campo({ name: 'duracion', label: 'Duración (días hábiles)', t: 'number', valor: 1, c: 'c2' }) +
       U.campo({ name: 'actividad', label: 'Actividad', req: true, valor: pre.actividad, c: 'c6' }) + U.campo({ name: 'descripcion', label: 'Descripción', t: 'textarea', filas: 2, valor: pre.descripcion, c: 'c12' }) +
       U.campo({ name: 'responsable_email', label: 'Responsable', t: 'select', op: App.par.opciones(pre.responsable_email), valor: pre.responsable_email, vacio: '— sin asignar', c: 'c6' }) +
       U.campo({ name: 'organizacion', label: 'Organización', t: 'select', op: CFG.organizaciones.map((x) => [x, x]), valor: pre.organizacion || 'IC', c: 'c6' }) +
@@ -446,8 +461,10 @@
         if (!v.id_padre) err.id_padre = 'Elija la fase';
         if (!v.actividad) err.actividad = 'Obligatorio';
         if (!v.comentario) err.comentario = 'Explique por qué se agrega';
+        const cod = String(v.codigo || '').trim();
+        if (cod && /\s/.test(cod)) err.codigo = 'Sin espacios'; else if (cod && porId(cod)) err.codigo = 'Ya existe en el proyecto';
         const n = S.tareas.filter((x) => /^PRO-\d+$/.test(x.tarea_id)).map((x) => Number(x.tarea_id.slice(4))).reduce((a, b) => Math.max(a, b), 0) + 1;
-        const t = { tarea_id: 'PRO-' + PRY.pad(n, 3), id_padre: v.id_padre, fase: (porId(v.id_padre) || {}).actividad || '', actividad: v.actividad, tipo: v.tipo, descripcion: v.descripcion,
+        const t = { tarea_id: cod || 'PRO-' + PRY.pad(n, 3), id_padre: v.id_padre, fase: (porId(v.id_padre) || {}).actividad || '', actividad: v.actividad, tipo: v.tipo, descripcion: v.descripcion,
           organizacion: v.organizacion, responsable_email: v.responsable_email, responsable: App.par.nombre(v.responsable_email), duracion: v.duracion === '' ? null : Number(v.duracion), estimada: 'Sí',
           predecesoras: String(v.predecesoras || '').split(/[;,\s]+/).filter(Boolean).join(';'), criterio: v.criterio, estado: 'No iniciada', salud: 'Normal', porcentaje: 0, propia: 'Sí', visibilidad: 'Compartida', obligatoria: 'No' };
         const fa = porId(v.id_padre) || { orden: 0 }, hs = hijos(fa);
@@ -477,7 +494,8 @@
   function nuevaFase(c) {
     const fases = S.tareas.filter(PRY.esFase);
     U.modal('Agregar fase al proyecto', '<form class="ic-form" id="fF"><div class="ic-campos">' +
-      U.campo({ name: 'actividad', label: 'Nombre de la fase', req: true, c: 'c12', ph: 'Ej.: Integración con nómina' }) +
+      U.campo({ name: 'codigo', label: 'Código (opcional)', c: 'c3', ph: 'Ej.: F5' }) +
+      U.campo({ name: 'actividad', label: 'Nombre de la fase', req: true, c: 'c9', ph: 'Ej.: Capacitación' }) +
       U.campo({ name: 'despues', label: 'Ubicación', t: 'select', op: [['', 'Al final del cronograma'], ['^', 'Al comienzo del cronograma']].concat(fases.map((x) => [x.tarea_id, 'Después de ' + x.tarea_id + ' · ' + x.actividad])), vacio: false, c: 'c12' }) +
       U.campo({ name: 'comentario', label: 'Motivo / comentario para la bitácora', req: true, c: 'c12' }) + '</div>' +
       '<p class="pry-nota">Después agregue sus tareas con «+ Tarea propia». Las fechas de la fase salen de sus tareas.</p>' +
@@ -487,6 +505,8 @@
         e.preventDefault(); const v = U.leerForm(f), err = {};
         if (!v.actividad) err.actividad = 'Obligatorio';
         if (!v.comentario) err.comentario = 'Explique por qué se agrega';
+        const cod = String(v.codigo || '').trim();
+        if (cod && /\s/.test(cod)) err.codigo = 'Sin espacios'; else if (cod && porId(cod)) err.codigo = 'Ya existe en el proyecto';
         if (!U.marcarErrores(f, err)) return;
         const n = S.tareas.filter((x) => /^PRF-\d+$/.test(x.tarea_id)).map((x) => Number(x.tarea_id.slice(4))).reduce((a, b) => Math.max(a, b), 0) + 1;
         const ordenFases = fases.map((x) => x.orden).sort((a, b) => a - b), todo = S.tareas.map((x) => x.orden);
@@ -494,7 +514,7 @@
         if (!v.despues) orden = (todo.length ? Math.max.apply(null, todo) : 0) + 1000;
         else if (v.despues === '^') orden = (ordenFases.length ? ordenFases[0] : 1000) - 1000;
         else { const fa = porId(v.despues), sig = ordenFases.find((o) => o > fa.orden); const fin = finDeFase(fa); orden = sig == null ? fin + 1000 : (Math.max(fa.orden, Math.min(fin, sig - 0.001)) + sig) / 2; }
-        const t = { tarea_id: 'PRF-' + PRY.pad(n, 2), id_padre: '', fase: v.actividad, actividad: v.actividad, tipo: 'Fase', estado: 'No iniciada', salud: 'Normal', porcentaje: 0, propia: 'Sí', visibilidad: 'Compartida', obligatoria: 'No', orden };
+        const t = { tarea_id: cod || 'PRF-' + PRY.pad(n, 2), id_padre: '', fase: v.actividad, actividad: v.actividad, tipo: 'Fase', estado: 'No iniciada', salud: 'Normal', porcentaje: 0, propia: 'Sí', visibilidad: 'Compartida', obligatoria: 'No', orden };
         try {
           await U.conCarga(cu.querySelector('#fOk'), async () => {
             const fila = App.filaTarea(S.p.Title, t); fila.orden = Math.round(orden * 10000) / 10000;
@@ -506,22 +526,70 @@
       };
     });
   }
+  // ---------- Orden del cronograma: cada fase seguida de sus tareas; se renumera de 10 en 10 ----------
+  function listaOrdenada() {
+    const fases = S.tareas.filter(PRY.esFase).sort((a, b) => a.orden - b.orden);
+    return fases.map((fa) => ({ fa, hs: hijos(fa).filter((x) => !PRY.esFase(x)).sort((a, b) => a.orden - b.orden) }));
+  }
+  async function renumerar(grupos, comentario) {
+    const cambios = []; let n = 0;
+    grupos.forEach((g) => { [g.fa].concat(g.hs).forEach((t) => { n += 10; if (Number(t.orden) !== n) cambios.push({ t, orden: n }); }); });
+    await PRY.enParalelo(cambios, 4, (x) => G.actualizar('PRY_Tareas', x.t._id, { orden: x.orden }).then(() => { x.t.orden = x.orden; }));
+    S.tareas.sort((a, b) => a.orden - b.orden);
+    return cambios.length;
+  }
+  const insertar = (lista, item, pos) => { const L = lista.filter((x) => x !== item); if (pos === '^') L.unshift(item); else if (!pos) L.push(item); else { const i = L.findIndex((x) => x.tarea_id === pos); L.splice(i < 0 ? L.length : i + 1, 0, item); } return L; };
+  // Mover una tarea a otra fase y/o posición (no cambia fechas: el orden de ejecución lo dan las predecesoras)
+  async function moverTarea(t, faseId, pos, comentario) {
+    if (pos === '=' && faseId === t.id_padre) return;
+    const grupos = listaOrdenada(), origen = grupos.find((g) => g.fa.tarea_id === t.id_padre), destino = grupos.find((g) => g.fa.tarea_id === faseId);
+    if (!destino) throw new Error('La fase de destino no existe');
+    if (origen) origen.hs = origen.hs.filter((x) => x !== t);
+    destino.hs = insertar(destino.hs, t, pos === '=' ? '' : pos);
+    if (faseId !== t.id_padre) {
+      const antes = t.id_padre; await G.actualizar('PRY_Tareas', t._id, { id_padre: faseId, fase: destino.fa.actividad }); t.id_padre = faseId; t.fase = destino.fa.actividad;
+      await PRY.bitacora(S.p.Title, t.tarea_id, [{ campo: 'Fase', antes, despues: faseId + ' · ' + destino.fa.actividad }], comentario, '', App.usuario.nombre);
+    } else await PRY.bitacora(S.p.Title, t.tarea_id, [{ campo: 'Ubicación en la fase', antes: '', despues: pos === '^' ? 'al comienzo' : pos ? 'después de ' + pos : 'al final' }], comentario, '', App.usuario.nombre);
+    await renumerar(grupos);
+  }
+
+  // Editar cualquier fase: nombre, código (ID) y ubicación en el cronograma
   function editarFase(fa, c) {
     if (!fa) return;
+    const otras = listaOrdenada().map((g) => g.fa).filter((x) => x !== fa);
     U.modal('Editar fase ' + fa.tarea_id, '<form class="ic-form" id="fE"><div class="ic-campos">' +
-      U.campo({ name: 'actividad', label: 'Nombre de la fase', valor: fa.actividad, req: true, c: 'c12' }) +
+      U.campo({ name: 'tarea_id', label: 'Código', valor: fa.tarea_id, req: true, c: 'c3', ayuda: 'Ej.: F4' }) +
+      U.campo({ name: 'actividad', label: 'Nombre de la fase', valor: fa.actividad, req: true, c: 'c9' }) +
+      U.campo({ name: 'pos', label: 'Ubicación en el cronograma', t: 'select', op: [['=', 'Dejar donde está'], ['^', 'Al comienzo del cronograma']].concat(otras.map((x) => [x.tarea_id, 'Después de ' + x.tarea_id + ' · ' + x.actividad])), vacio: false, c: 'c12' }) +
       U.campo({ name: 'comentario', label: 'Comentario para la bitácora', c: 'c12' }) + '</div>' +
+      '<p class="pry-nota">Mover una fase cambia el orden de la lista, no las fechas: las fechas las dan las predecesoras de sus tareas. El código cambia en el cronograma; los registros anteriores de la bitácora conservan el código viejo.</p>' +
       '<div class="ic-acciones"><button type="button" class="ic-btn sec" id="eNo">Cancelar</button><button class="ic-btn" id="eOk">Guardar</button></div></form>', (cu) => {
       const f = cu.querySelector('#fE'); cu.querySelector('#eNo').onclick = U.cerrarModal;
       f.onsubmit = async (e) => {
-        e.preventDefault(); const v = U.leerForm(f);
-        if (!U.marcarErrores(f, v.actividad ? {} : { actividad: 'Obligatorio' })) return;
-        if (v.actividad === fa.actividad) { U.cerrarModal(); return; }
+        e.preventDefault(); const v = U.leerForm(f), err = {}, id = String(v.tarea_id || '').trim();
+        if (!v.actividad) err.actividad = 'Obligatorio';
+        if (!id || /\s/.test(id)) err.tarea_id = 'Obligatorio y sin espacios';
+        else if (id !== fa.tarea_id && porId(id)) err.tarea_id = 'Ya existe en el proyecto';
+        if (!U.marcarErrores(f, err)) return;
+        if (v.actividad === fa.actividad && id === fa.tarea_id && v.pos === '=') { U.cerrarModal(); return; }
         try {
           await U.conCarga(cu.querySelector('#eOk'), async () => {
-            await G.actualizar('PRY_Tareas', fa._id, { actividad: v.actividad, fase: v.actividad });
-            await PRY.enParalelo(hijos(fa), 4, (x) => G.actualizar('PRY_Tareas', x._id, { fase: v.actividad }));
-            await PRY.bitacora(S.p.Title, fa.tarea_id, [{ campo: 'Nombre de la fase', antes: fa.actividad, despues: v.actividad }], v.comentario, '', App.usuario.nombre);
+            const ca = [];
+            if (id !== fa.tarea_id || v.actividad !== fa.actividad) {
+              const viejo = fa.tarea_id, hs = hijos(fa);
+              await G.actualizar('PRY_Tareas', fa._id, { Title: S.p.Title + '#' + id, tarea_id: id, actividad: v.actividad, fase: v.actividad });
+              await PRY.enParalelo(hs, 4, (x) => G.actualizar('PRY_Tareas', x._id, { id_padre: id, fase: v.actividad }).then(() => { x.id_padre = id; x.fase = v.actividad; }));
+              if (id !== viejo) ca.push({ campo: 'Código de la fase', antes: viejo, despues: id });
+              if (v.actividad !== fa.actividad) ca.push({ campo: 'Nombre de la fase', antes: fa.actividad, despues: v.actividad });
+              fa.tarea_id = id; fa.actividad = v.actividad; fa.fase = v.actividad;
+            }
+            if (v.pos !== '=') {
+              const grupos = listaOrdenada(), g = grupos.find((x) => x.fa === fa), resto = grupos.filter((x) => x !== g);
+              const i = v.pos === '^' ? 0 : resto.findIndex((x) => x.fa.tarea_id === v.pos) + 1;
+              resto.splice(i, 0, g); await renumerar(resto);
+              ca.push({ campo: 'Ubicación de la fase', antes: '', despues: v.pos === '^' ? 'al comienzo' : 'después de ' + v.pos });
+            }
+            await PRY.bitacora(S.p.Title, fa.tarea_id, ca, v.comentario, '', App.usuario.nombre);
           });
           U.cerrarModal(); U.aviso('Fase actualizada', 'ok'); recargar(c);
         } catch (e2) { U.aviso(U.mensajeError(e2), 'err', 8000); }
