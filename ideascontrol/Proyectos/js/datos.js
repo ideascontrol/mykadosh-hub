@@ -38,6 +38,7 @@ window.PRY = (function () {
   // ---------- Personas y clientes (sin duplicar: se leen de las listas existentes) ----------
   async function cargarPersonas() {
     const [us, tec] = await Promise.all([G.items('SYS_Usuarios').catch(() => []), G.items('OPE_Tecnicos').catch(() => [])]);
+    D.tecnicos = tec;   // lista única del personal de IC (para «Responsable», agrupada como en las demás apps)
     const m = {};
     tec.filter((t) => t.estado !== 'INACTIVO' && t.email).forEach((t) => { m[String(t.email).toLowerCase()] = { email: String(t.email).toLowerCase(), nombre: t.nombre, cargo: t.vinculacion === 'ADMINISTRATIVO' ? 'Administrativo' : 'Técnico', tecnico: t.vinculacion !== 'ADMINISTRATIVO' }; });
     us.filter((u) => u.estado !== 'INACTIVO' && u.email).forEach((u) => { const e = String(u.email).toLowerCase(); m[e] = Object.assign({ email: e, nombre: u.nombre, cargo: u.cargo || (u.rol === 'ADMIN' ? 'Administrador' : 'Comercial') }, m[e] || {}); });

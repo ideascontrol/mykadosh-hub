@@ -111,3 +111,14 @@ td.gantt > i.hoy { position: absolute; top: 0; bottom: 0; width: 2px; background
 .pry-cierre { padding-top: 4px; } .pry-cierre .ic-tabla input, .pry-cierre .ic-tabla select { width: 100%; min-width: 0; }
 .ic-modal .pry-form-reu { min-width: min(980px, 92vw); }
 @media (max-width: 800px) { .pry-form-reu .pry-fila-pend { grid-template-columns: 1fr 1fr; } .pry-g4 { grid-template-columns: 1fr 1fr; } }
+
+/* Comentarios e historial dentro de la tarea · bitácora agrupada */
+.pry-com { border-top: 1px solid var(--ic-borde); margin: 14px 0 6px; padding-top: 10px; }
+.pry-com h4 { margin: 0 0 8px; font-size: 14px; }
+.pry-com h4 .sec { display: inline; font-weight: 600; color: var(--ic-gris); margin-left: 4px; }
+.pry-com ul { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow-y: auto; }
+.pry-com li { padding: 8px 10px; border-radius: 8px; background: #F6F8FA; margin-bottom: 6px; font-size: 13px; }
+.pry-com li .cuando { display: block; font-size: 11.5px; color: var(--ic-gris); font-weight: 600; }
+.pry-com li p { margin: 3px 0 0; white-space: pre-wrap; }
+.pry-com li .cambios { display: block; margin-top: 3px; font-size: 12px; color: var(--ic-gris); }
+.pry-bit td div + div { margin-top: 2px; }

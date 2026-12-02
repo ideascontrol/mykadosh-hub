@@ -6,7 +6,7 @@
    ===================================================================== */
 (function () {
   const U = IC.ui, G = IC.graph, esc = U.esc;
-  const PESTANAS = [['resumen', 'Resumen'], ['cronograma', 'Cronograma'], ['linea', 'Línea base y versiones'], ['bitacora', 'Bitácora'],
+  const PESTANAS = [['resumen', 'Resumen'], ['cronograma', 'Cronograma'], ['linea', 'Línea base y versiones'], ['participantes', 'Participantes'], ['bitacora', 'Bitácora'],
     ['reuniones', 'Reuniones y compromisos'], ['riesgos', 'Riesgos y problemas'], ['documentos', 'Documentos y actas'], ['cierre', 'Cierre']];
   const PROXIMAS = ['Control de cambios'];
   const S = { id: '', p: null, tareas: [], planes: [], base: null, plegadas: {}, f: { q: '', ventana: '', resp: '', org: '', fase: '', estado: '', salud: '', ocultarNA: true } };
@@ -18,7 +18,8 @@
     if (!S.p) return false;
     const [t, pl] = await Promise.all([
       G.items('PRY_Tareas', { filtro: "fields/proyecto_id eq '" + id + "'", top: 2000 }),
-      G.items('PRY_Planes', { filtro: "fields/proyecto_id eq '" + id + "'", top: 200 })
+      G.items('PRY_Planes', { filtro: "fields/proyecto_id eq '" + id + "'", top: 200 }),
+      App.par.cargar(id)   // participantes externos del proyecto (responsables posibles)
     ]);
     S.tareas = t.map(PRY.normal).sort((a, b) => a.orden - b.orden);
     S.p = App.proyecto(id);
@@ -67,7 +68,7 @@
       PROXIMAS.map((x) => '<span class="pry-tab-off" title="Etapa siguiente">' + x + '</span>').join('') + '</div><div id="pTab"></div>';
     const d = c.querySelector('#pTab');
     const seg = App.seg || {};
-    ({ resumen, cronograma, linea, bitacora, reuniones: seg.reuniones, riesgos: seg.riesgos, documentos: seg.documentos, cierre: seg.cierre })[tab](d, c);
+    ({ resumen, cronograma, linea, participantes: App.par.vista, bitacora, reuniones: seg.reuniones, riesgos: seg.riesgos, documentos: seg.documentos, cierre: seg.cierre })[tab](d, c);
   }
   const recargar = async (c) => { await cargar(S.id); App.vistas.proyecto(c); };
   // Lo que usan las pestañas de seguimiento (seguimiento.js) y las actas (actas.js)
@@ -243,7 +244,7 @@
 
   function editarTarea(t, c) {
     if (!t || PRY.esFase(t)) return;
-    const puede = puedeTarea(t), lider = editable(), opResp = PRY.D.personas.map((x) => [x.email, x.nombre]);
+    const puede = puedeTarea(t), lider = editable(), opResp = App.par.opciones(t.responsable_email);
     const preds = PRY.listaPred(t).map((id) => { const p = porId(id); return esc(id) + (p ? ' · ' + esc(p.actividad) : ' · <b class="err">no existe</b>'); }).join('<br>');
     const b = S.base && S.base[t.tarea_id];
     U.modal(t.tarea_id + ' · ' + t.actividad, '<form class="ic-form" id="fT">' +
@@ -266,15 +267,17 @@
           U.campo({ name: 'tipo', label: 'Tipo', t: 'select', op: CFG.tipos.filter((x) => x !== 'Fase').map((x) => [x, x]), valor: t.tipo, vacio: false, c: 'c4' }) +
           U.campo({ name: 'descripcion', label: 'Descripción', t: 'textarea', filas: 2, valor: t.descripcion, c: 'c12' }) +
           U.campo({ name: 'criterio', label: 'Criterio de cumplimiento', valor: t.criterio, c: 'c12' }) : '') +
-        U.campo({ name: 'responsable_email', label: 'Responsable', t: 'select', op: opResp, valor: t.responsable_email, vacio: 'Sin asignar', c: 'c6' }) +
+        U.campo({ name: 'responsable_email', label: 'Responsable', t: 'select', op: opResp, valor: t.responsable_email, vacio: '— sin asignar —', c: 'c6', ayuda: 'Personal de IC o participantes del proyecto (pestaña Participantes)' }) +
         U.campo({ name: 'organizacion', label: 'Organización', t: 'select', op: CFG.organizaciones.map((x) => [x, x]), valor: t.organizacion, c: 'c6' }) +
         U.campo({ name: 'duracion', label: 'Duración (días hábiles)', t: 'number', valor: t.duracion == null ? '' : t.duracion, c: 'c3', ayuda: t.estimada === 'Sí' ? 'Duración estimada en la plantilla' : 'Referencia de la plantilla' }) +
         U.campo({ name: 'predecesoras', label: 'Predecesoras (IDs separados por ;)', valor: t.predecesoras, c: 'c6' }) +
         U.campo({ name: 'inicio_plan', label: 'Inicio plan', t: 'date', valor: t.inicio_plan, c: 'c3', ayuda: PRY.listaPred(t).length ? 'Lo fijan las predecesoras' : 'Sin predecesoras: puede fijarse' }) + '</div></fieldset>' : '') +
-      (puede ? U.campo({ name: 'comentario', label: 'Comentario para la bitácora', c: 'c12' }) : '') +
+      '<div class="pry-com" id="tCom"><h4>Comentarios e historial de la tarea</h4><div class="ic-vacio">Cargando…</div></div>' +
+      (puede ? U.campo({ name: 'comentario', label: 'Nuevo comentario', t: 'textarea', filas: 2, c: 'c12', ph: 'Queda en el historial de esta tarea y en la bitácora del proyecto' }) : '') +
       '<div class="ic-acciones">' + (lider ? '<button type="button" class="ic-btn peligro" id="tDel">Eliminar tarea</button>' : '') + '<button type="button" class="ic-btn sec" id="tHis">Historial</button><span style="flex:1"></span><button type="button" class="ic-btn sec" id="tNo">Cerrar</button>' + (puede ? '<button class="ic-btn" id="tOk">Guardar</button>' : '') + '</div></form>', (cu) => {
       const f = cu.querySelector('#fT');
       App.prog.montar(cu, t, S.p, () => recargar(c));
+      App.par.enlazar(f); historialTarea(cu.querySelector('#tCom'), t);
       cu.querySelector('#tNo').onclick = U.cerrarModal;
       cu.querySelector('#tHis').onclick = () => { U.cerrarModal(); S.filtroBit = t.tarea_id; location.hash = '#p/' + S.p.Title + '/bitacora'; };
       const bDel = cu.querySelector('#tDel'); if (bDel) bDel.onclick = () => eliminarTarea(t, c);
@@ -318,7 +321,7 @@
             ['actividad', 'tipo', 'descripcion', 'criterio'].forEach((k) => poner(k, v[k]));
           }
           poner('responsable_email', v.responsable_email);
-          if (campos.responsable_email !== undefined) { const pe = PRY.persona(v.responsable_email); poner('responsable', pe ? pe.nombre : ''); }
+          if (campos.responsable_email !== undefined) poner('responsable', App.par.nombre(v.responsable_email));
           poner('organizacion', v.organizacion);
           const dur = v.duracion === '' ? '' : Number(v.duracion);
           if (String(dur) !== String(t.duracion == null ? '' : t.duracion)) { campos.duracion = dur === '' ? null : dur; antes.duracion = t.duracion == null ? '' : t.duracion; replan = true; }
@@ -326,7 +329,13 @@
           if (v.inicio_plan && v.inicio_plan !== t.inicio_plan) { campos.inicio_plan = PRY.sigHabil(v.inicio_plan); antes.inicio_plan = t.inicio_plan; replan = true; }
         }
         if (PRY.esNA({ estado: v.estado }) !== PRY.esNA(t)) replan = true;     // una tarea que deja de aplicar ya no ocupa el cronograma de su fase
-        if (!Object.keys(campos).length) { U.cerrarModal(); return; }
+        if (!Object.keys(campos).length) {
+          // Solo un comentario: queda en el historial de la tarea sin cambiar campos
+          if (!v.comentario) { U.cerrarModal(); return; }
+          try { await U.conCarga(cu.querySelector('#tOk'), () => PRY.bitacora(S.p.Title, t.tarea_id, [{ campo: 'Comentario', antes: '', despues: '' }], v.comentario, '', App.usuario.nombre)); U.cerrarModal(); U.aviso('Comentario agregado a ' + t.tarea_id, 'ok'); }
+          catch (e3) { U.aviso(U.mensajeError(e3), 'err', 8000); }
+          return;
+        }
         try {
           await U.conCarga(cu.querySelector('#tOk'), async () => {
             await guardarTareas([{ t, campos, antes }], v.comentario, v.evidencia);
@@ -402,7 +411,7 @@
       U.campo({ name: 'tipo', label: 'Tipo', t: 'select', op: CFG.tipos.filter((x) => x !== 'Fase').map((x) => [x, x]), valor: 'Tarea', vacio: false, c: 'c3' }) +
       U.campo({ name: 'duracion', label: 'Duración (días hábiles)', t: 'number', valor: 1, c: 'c3' }) +
       U.campo({ name: 'actividad', label: 'Actividad', req: true, valor: pre.actividad, c: 'c6' }) + U.campo({ name: 'descripcion', label: 'Descripción', t: 'textarea', filas: 2, valor: pre.descripcion, c: 'c12' }) +
-      U.campo({ name: 'responsable_email', label: 'Responsable', t: 'select', op: PRY.D.personas.map((x) => [x.email, x.nombre]), valor: pre.responsable_email, vacio: 'Sin asignar', c: 'c6' }) +
+      U.campo({ name: 'responsable_email', label: 'Responsable', t: 'select', op: App.par.opciones(pre.responsable_email), valor: pre.responsable_email, vacio: '— sin asignar', c: 'c6' }) +
       U.campo({ name: 'organizacion', label: 'Organización', t: 'select', op: CFG.organizaciones.map((x) => [x, x]), valor: pre.organizacion || 'IC', c: 'c6' }) +
       U.campo({ name: 'predecesoras', label: 'Predecesoras (IDs separados por ;)', c: 'c6' }) + U.campo({ name: 'criterio', label: 'Criterio de cumplimiento', valor: pre.criterio, c: 'c6' }) +
       U.campo({ name: 'comentario', label: 'Motivo / comentario para la bitácora', req: true, valor: pre.comentario, c: 'c12' }) + '</div>' +
@@ -410,6 +419,7 @@
       '<p class="pry-nota">La ubicación ordena la lista; el orden en que se ejecuta lo dan las predecesoras.</p>' +
       '<div class="ic-acciones"><button type="button" class="ic-btn sec" id="nNo">Cancelar</button><button class="ic-btn" id="nOk">Agregar</button></div></form>', (cu) => {
       const f = cu.querySelector('#fN'); cu.querySelector('#nNo').onclick = U.cerrarModal;
+      App.par.enlazar(f);
       const selF = f.querySelector('[name=id_padre]'), selU = f.querySelector('[name=ubicar]');
       const llenarUbicar = () => {
         const fa = porId(selF.value), hs = fa ? hijos(fa).slice().sort((x, y) => x.orden - y.orden) : [];
@@ -423,7 +433,7 @@
         if (!v.comentario) err.comentario = 'Explique por qué se agrega';
         const n = S.tareas.filter((x) => /^PRO-\d+$/.test(x.tarea_id)).map((x) => Number(x.tarea_id.slice(4))).reduce((a, b) => Math.max(a, b), 0) + 1;
         const t = { tarea_id: 'PRO-' + PRY.pad(n, 3), id_padre: v.id_padre, fase: (porId(v.id_padre) || {}).actividad || '', actividad: v.actividad, tipo: v.tipo, descripcion: v.descripcion,
-          organizacion: v.organizacion, responsable_email: v.responsable_email, responsable: (PRY.persona(v.responsable_email) || {}).nombre || '', duracion: v.duracion === '' ? null : Number(v.duracion), estimada: 'Sí',
+          organizacion: v.organizacion, responsable_email: v.responsable_email, responsable: App.par.nombre(v.responsable_email), duracion: v.duracion === '' ? null : Number(v.duracion), estimada: 'Sí',
           predecesoras: String(v.predecesoras || '').split(/[;,\s]+/).filter(Boolean).join(';'), criterio: v.criterio, estado: 'No iniciada', salud: 'Normal', porcentaje: 0, propia: 'Sí', visibilidad: 'Compartida', obligatoria: 'No' };
         const fa = porId(v.id_padre) || { orden: 0 }, hs = hijos(fa);
         if (!v.ubicar) t.orden = finDeFase(fa) + 0.5;
@@ -563,23 +573,55 @@
   // =====================================================================
   // BITÁCORA
   // =====================================================================
+  // Cada guardado registra una fila por campo con el mismo comentario: se muestran agrupadas (un registro por guardado)
+  function agrupar(L) {
+    const G2 = [], idx = {};
+    L.forEach((x) => {
+      const k = [x.fecha_hora, x.usuario, x.tarea_id || '', x.comentario || '', x.evidencia || ''].join('|');
+      if (!idx[k]) { idx[k] = { fecha_hora: x.fecha_hora, usuario: x.usuario, tarea_id: x.tarea_id || '', comentario: x.comentario || '', evidencia: x.evidencia || '', cambios: [] }; G2.push(idx[k]); }
+      if (x.campo !== 'Comentario') idx[k].cambios.push(x);
+    });
+    return G2;
+  }
+  const textoCambio = (x) => '<b>' + esc(x.campo) + '</b>' + (x.anterior || x.nuevo ? ': ' + (x.anterior ? esc(x.anterior) + ' → ' : '') + esc(x.nuevo || '—') : '');
+  async function cargarBitacora(filtroExtra) {
+    const L = await G.items('PRY_Bitacora', { filtro: "fields/proyecto_id eq '" + S.p.Title + "'" + (filtroExtra || ''), top: 5000 });
+    L.sort((a, b) => String(b.fecha_hora).localeCompare(a.fecha_hora) || String(a.Title).localeCompare(b.Title));
+    return agrupar(L);
+  }
+  // Historial y comentarios de una tarea (dentro de la ventana de la tarea)
+  async function historialTarea(caja, t) {
+    if (!caja) return;
+    let L; try { L = await cargarBitacora(" and fields/tarea_id eq '" + String(t.tarea_id).replace(/'/g, "''") + "'"); } catch (e) { caja.querySelector('.ic-vacio').textContent = 'No se pudo cargar el historial.'; return; }
+    caja.innerHTML = '<h4>Comentarios e historial de la tarea <span class="sec">' + L.length + '</span></h4>' + (L.length ? '<ul>' + L.map((g) =>
+      '<li><span class="cuando">' + esc(U.fmt.fechaHora(g.fecha_hora)) + ' · ' + esc(g.usuario) + '</span>' + (g.comentario ? '<p>' + esc(g.comentario) + '</p>' : '') +
+      (g.cambios.length ? '<span class="cambios">' + g.cambios.map(textoCambio).join(' · ') + '</span>' : '') + (g.evidencia ? '<span class="cambios">Evidencia: ' + esc(g.evidencia) + '</span>' : '') + '</li>').join('') + '</ul>'
+      : '<div class="ic-vacio">Sin comentarios ni cambios todavía.</div>');
+  }
+
+  // =====================================================================
+  // BITÁCORA
+  // =====================================================================
   async function bitacora(d) {
     d.innerHTML = '<div class="ic-vacio">Cargando bitácora…</div>';
     let L;
-    try { L = await G.items('PRY_Bitacora', { filtro: "fields/proyecto_id eq '" + S.p.Title + "'", top: 5000 }); } catch (e) { d.innerHTML = '<div class="ic-alerta">' + esc(U.mensajeError(e)) + '</div>'; return; }
-    L.sort((a, b) => String(b.fecha_hora).localeCompare(a.fecha_hora) || String(b.Title).localeCompare(a.Title));
+    try { L = await cargarBitacora(); } catch (e) { d.innerHTML = '<div class="ic-alerta">' + esc(U.mensajeError(e)) + '</div>'; return; }
     const ids = Array.from(new Set(L.map((x) => x.tarea_id).filter(Boolean))).sort();
-    const fil = { t: S.filtroBit || '', q: '' }; S.filtroBit = '';
+    const fil = { t: S.filtroBit || '', q: '', com: false }; S.filtroBit = '';
     d.innerHTML = '<div class="ic-filtros"><div class="ic-buscar"><input type="search" id="bq" placeholder="Buscar en la bitácora…"></div><select id="bt"><option value="">Todo el proyecto</option><option value="-">Solo cambios del proyecto</option>' +
-      ids.map((i) => '<option' + (i === fil.t ? ' selected' : '') + '>' + esc(i) + '</option>').join('') + '</select></div><div id="bL"></div>';
+      ids.map((i) => '<option' + (i === fil.t ? ' selected' : '') + '>' + esc(i) + '</option>').join('') + '</select><label class="ic-check"><input type="checkbox" id="bc"> <span>Solo con comentario</span></label></div><div id="bL"></div>';
     const pintarB = () => {
-      const q = U.norm(fil.q), V = L.filter((x) => (!fil.t || (fil.t === '-' ? !x.tarea_id : x.tarea_id === fil.t)) && (!q || U.norm([x.campo, x.anterior, x.nuevo, x.comentario, x.usuario, x.tarea_id].join(' ')).indexOf(q) >= 0));
-      d.querySelector('#bL').innerHTML = V.length ? '<div class="ic-tabla-caja pry-scroll"><table class="ic-tabla pry-mini"><thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Tarea</th><th>Campo</th><th>Anterior</th><th>Nuevo</th><th>Comentario / evidencia</th></tr></thead><tbody>' +
-        V.map((x) => '<tr><td>' + esc(U.fmt.fechaHora(x.fecha_hora)) + '</td><td>' + esc(x.usuario) + '</td><td>' + esc(x.tarea_id || '—') + '</td><td>' + esc(x.campo) + '</td><td>' + esc(x.anterior) + '</td><td>' + esc(x.nuevo) + '</td><td>' + esc(x.comentario || '') + (x.evidencia ? '<span class="sec">' + esc(x.evidencia) + '</span>' : '') + '</td></tr>').join('') +
-        '</tbody></table></div><p class="pry-nota">' + V.length + ' registro(s). La bitácora no se edita ni se borra.</p>' : '<div class="ic-tabla-caja"><div class="ic-vacio">Sin registros.</div></div>';
+      const q = U.norm(fil.q), V = L.filter((x) => (!fil.t || (fil.t === '-' ? !x.tarea_id : x.tarea_id === fil.t)) && (!fil.com || x.comentario) &&
+        (!q || U.norm([x.comentario, x.usuario, x.tarea_id, x.evidencia].concat(x.cambios.map((c) => [c.campo, c.anterior, c.nuevo].join(' '))).join(' ')).indexOf(q) >= 0));
+      d.querySelector('#bL').innerHTML = V.length ? '<div class="ic-tabla-caja pry-scroll"><table class="ic-tabla pry-mini pry-bit"><thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Tarea</th><th>Cambios</th><th>Comentario / evidencia</th></tr></thead><tbody>' +
+        V.map((x) => { const t = x.tarea_id && porId(x.tarea_id);
+          return '<tr><td>' + esc(U.fmt.fechaHora(x.fecha_hora)) + '</td><td>' + esc(x.usuario) + '</td><td>' + (x.tarea_id ? '<b>' + esc(x.tarea_id) + '</b>' + (t ? '<span class="sec">' + esc(t.actividad) + '</span>' : '') : '—') + '</td><td>' +
+            (x.cambios.length ? x.cambios.map((c) => '<div>' + textoCambio(c) + '</div>').join('') : '<span class="sec">Comentario</span>') + '</td><td>' + esc(x.comentario) + (x.evidencia ? '<span class="sec">' + esc(x.evidencia) + '</span>' : '') + '</td></tr>'; }).join('') +
+        '</tbody></table></div><p class="pry-nota">' + V.length + ' registro(s): un registro por guardado, con todos los campos que cambiaron. La bitácora no se edita ni se borra.</p>' : '<div class="ic-tabla-caja"><div class="ic-vacio">Sin registros.</div></div>';
     };
     d.querySelector('#bq').oninput = (e) => { fil.q = e.target.value; pintarB(); };
     d.querySelector('#bt').onchange = (e) => { fil.t = e.target.value; pintarB(); };
+    d.querySelector('#bc').onchange = (e) => { fil.com = e.target.checked; pintarB(); };
     pintarB();
   }
 })();
