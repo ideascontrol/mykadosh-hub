@@ -73,7 +73,7 @@
   const recargar = async (c) => { await cargar(S.id); App.vistas.proyecto(c); };
   // Lo que usan las pestañas de seguimiento (seguimiento.js) y las actas (actas.js)
   App.pry = { S, editable, puedeTarea, porId, recargar, cargar: () => cargar(S.id), editarTarea: (t, c) => editarTarea(t, c), tareaPropia: (c, pre) => tareaPropia(c, pre),
-    reprogramar: (m) => reprogramar(m), sincronizar: () => sincronizarProyecto() };
+    reprogramar: (m) => reprogramar(m), sincronizar: () => sincronizarProyecto(), guardar: (l, com, ev) => guardarTareas(l, com, ev) };
 
   // =====================================================================
   // RESUMEN
@@ -165,7 +165,8 @@
       sel('cR', 'Todo responsable', [['-', 'Sin responsable']].concat(resp.map((r) => [r, r])), F.resp) + sel('cO', 'Toda organización', CFG.organizaciones.map((x) => [x, x]), F.org) +
       sel('cF', 'Todas las fases', fases.map((x) => [x.tarea_id, x.actividad]), F.fase) + sel('cE', 'Todo estado', CFG.estadosTarea.map((x) => [x, x]), F.estado) + sel('cS', 'Toda salud', CFG.salud.map((x) => [x, x]), F.salud) +
       '<label class="ic-check"><input type="checkbox" id="cNA"' + (F.ocultarNA ? ' checked' : '') + '> <span>Ocultar «No aplica»</span></label>' +
-      '<span class="espacio" style="flex:1"></span><button class="ic-btn sec chico" id="cPl">Plegar / desplegar fases</button>' +
+      '<span class="espacio" style="flex:1"></span><button class="ic-btn sec chico" id="cPl">Plegar / desplegar fases</button><button class="ic-btn sec chico" id="cXls" title="Cronograma con fechas amarradas a las predecesoras">⬇ Excel</button>' +
+      (editable() ? '<button class="ic-btn sec chico" id="cXlsUp" title="Subir el Excel descargado con cambios de duración, predecesoras, inicio o responsable">Actualizar desde Excel</button>' : '') +
       (editable() ? '<button class="ic-btn sec chico" id="cRec">Recalcular fechas</button><button class="ic-btn sec chico" id="cFa">+ Fase</button><button class="ic-btn chico" id="cNu">+ Tarea propia</button>' : '') + '</div><div id="cT"></div>';
     const pintarT = () => { d.querySelector('#cT').innerHTML = tablaGantt(); enlazar(); };
     function enlazar() {
@@ -178,6 +179,8 @@
     [['cR', 'resp'], ['cO', 'org'], ['cF', 'fase'], ['cE', 'estado'], ['cS', 'salud']].forEach((x) => { d.querySelector('#' + x[0]).onchange = (e) => { F[x[1]] = e.target.value; pintarT(); }; });
     d.querySelector('#cNA').onchange = (e) => { F.ocultarNA = e.target.checked; pintarT(); };
     d.querySelector('#cPl').onclick = () => { const todas = fases.every((f) => S.plegadas[f.tarea_id]); fases.forEach((f) => { S.plegadas[f.tarea_id] = !todas; }); pintarT(); };
+    d.querySelector('#cXls').onclick = (e) => U.conCarga(e.currentTarget, () => App.cronoXls.descargar()).catch((er) => U.aviso(U.mensajeError(er), 'err', 8000));
+    if (editable()) d.querySelector('#cXlsUp').onclick = () => App.cronoXls.actualizar(c);
     if (editable()) { d.querySelector('#cRec').onclick = () => recalcular(c); d.querySelector('#cNu').onclick = () => tareaPropia(c); d.querySelector('#cFa').onclick = () => nuevaFase(c); }
     pintarT();
   }

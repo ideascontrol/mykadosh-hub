@@ -18,7 +18,7 @@
     return P.lista;
   }
   const tecnicos = () => PRY.D.tecnicos || [];
-  const valorTec = (t) => (t.email ? String(t.email).toLowerCase() : 'TEC:' + t.Title);
+  const valorTec = (t) => (t.email ? String(t.email) : 'TEC:' + t.Title).toLowerCase();   // siempre en minúscula para comparar
 
   // Opciones agrupadas para «Responsable»: [valor, texto, grupo]
   function opciones(actual) {
