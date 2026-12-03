@@ -71,7 +71,7 @@ IC.inventario = (function () {
     const buf = await wb.xlsx.writeBuffer();
     return new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   }
-  const nombreArchivo = (emp) => 'Inventario_instalado_' + String(emp.razon_social || emp.cliente || 'cliente').replace(/[\\/:*?"<>|#%]+/g, ' ').replace(/\s+/g, '_').slice(0, 80) + '.xlsx';
+  const nombreArchivo = (emp) => 'Inventario_instalado_' + String(emp.razon_social || emp.cliente || 'cliente').replace(/[\\/:*?"<>|#%]+/g, ' ').replace(/\s+/g, '_').slice(0, 80).replace(/[._]+$/, '') + '.xlsx';
 
   return { cargar, agregar, excel, nombreArchivo, LISTA };
 })();
