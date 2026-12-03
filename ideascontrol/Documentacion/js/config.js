@@ -5,7 +5,7 @@
    cuenta de Microsoft de cada persona (sin claves compartidas).
    ===================================================================== */
 window.CFG = {
-  app: { id: 'APP-105', nombre: 'Gestión documental', version: '1.3.5' },
+  app: { id: 'APP-105', nombre: 'Gestión documental', version: '1.3.6' },
   // Quién puede publicar documentos aprobados desde la app (sube el PDF a la biblioteca con sus datos)
   editores: ['operaciones@ideascontrol.com'],
   auth: {
@@ -17,8 +17,8 @@ window.CFG = {
   },
   docs: { host: 'ideascontrolsas.sharepoint.com', ruta: '/sites/IdeasControl', biblioteca: '00_Documentacion_Maestra' },
   logo: '/ideascontrol/assets/ideascontrol.webp',
-  // Herramientas interactivas que siguen en el portal de manuales anterior
-  herramientasBase: '/ideascontrol/ICManuales/gestion-documental/',
+  // Herramientas interactivas e infografías (carpeta herramientas/ de esta app)
+  herramientasBase: '/ideascontrol/Documentacion/herramientas/',
   empresa: 'Ideas Control Equipos y Soluciones S.A.S.',
   // Infografías de procesos: estructura de cada proceso en una vista (HTML + PDF carta en herramientasBase)
   infografias: [
