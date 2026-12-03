@@ -140,3 +140,14 @@ Los documentos se consultan solo en APP-105 (/ideascontrol/Documentacion/, Share
 Las herramientas que APP-105 enlaza pasaron a Documentacion/herramientas/: ruta del técnico, estructura de carpetas,
 diligenciar mantenimiento, generador de documentos de trabajo, evaluación de conocimientos, infografías y plantillas Word.
 Se abren solo después de entrar a APP-105 con la cuenta de Microsoft de IC (ya no hay clave compartida).
+
+=====================================================================
+3 de diciembre de 2026 · Actas de entrega (APP-121) v0.2.0 · Registro fotográfico
+=====================================================================
+Nueva sección 8 «Registro fotográfico» en el acta: el técnico agrega hasta 12 fotos (cámara o galería del celular).
+Cada foto se comprime en el navegador a JPG (máx. 1600 px, calidad 0,72; una foto de celular de 3-6 MB queda en 200-400 KB)
+y se sube de inmediato a la biblioteca ACT_Fotos del sitio IC Apps, carpeta del acta (ACT-000001/). Si el acta es nueva,
+primero se guarda el borrador. Cada foto lleva una descripción opcional. El PDF las incluye como anexo (2 por fila, 6 por
+página, reducidas a 1200 px), así que viajan con el PDF al descargarlo, compartirlo o abrirlo en SharePoint.
+INSTALACIÓN: Instalador de Programación › «Crear estructura» (crea la biblioteca ACT_Fotos y la columna ACT_Actas.fotos)
+y luego «Permisos de los técnicos» › Aplicar (da a los técnicos permiso de colaborar en ACT_Fotos).

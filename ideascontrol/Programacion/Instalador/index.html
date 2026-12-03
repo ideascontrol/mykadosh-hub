@@ -242,7 +242,8 @@ const LISTAS = [
     ['actividad_id', 't', null, 1], ['tar_id', 't', null, 1], ['tecnico_id', 't'], ['tecnico_nombre', 't'], ['tecnico_email', 't', null, 1],
     ['motivo', 'm'], ['resumen', 'm'], ['actividades', 'm'], ['equipos', 'm'], ['resultado', 't'], ['recomendaciones', 'm'], ['pendientes', 'm'], ['obs_cliente', 'm'], ['aceptacion', 't'],
     ['firma_ic', 'm'], ['firma_ic_nombre', 't'], ['firma_ic_cargo', 't'], ['firma_ic_fecha', 'dt'], ['firma_cli', 'm'], ['firma_cli_nombre', 't'], ['firma_cli_cargo', 't'], ['firma_cli_documento', 't'], ['firma_cli_fecha', 'dt'],
-    ['firmada_en', 'dt'], ['pdf_url', 'm'], ['pdf_ruta', 'm'], ['sincronizacion', 'm'], ['creado_por', 't'], ['creado_por_email', 't', null, 1], ['anulada_motivo', 'm']] },
+    ['firmada_en', 'dt'], ['pdf_url', 'm'], ['pdf_ruta', 'm'], ['sincronizacion', 'm'], ['creado_por', 't'], ['creado_por_email', 't', null, 1], ['anulada_motivo', 'm'],
+    ['fotos', 'm']] },   // registro fotográfico: JSON [{ id, nombre, desc, w, h, kb, en, por }] · archivos en la biblioteca ACT_Fotos
   { n: 'ACT_Tipos', title: 'nombre', d: 'Tipos de trabajo de las actas: formato del PDF, carpeta del cliente y categoría de la tarea en Gestión de Clientes', cols: [
     ['formato', 't'], ['carpeta', 't'], ['categoria_tarea', 't'], ['orden', 'n'], ['estado', 'c', ESTADO]] },
   { n: 'CHK_Catalogo', title: 'catalogo_id', d: 'Checklist de Operaciones: categorías, tipos de elemento, tipos de documento, áreas y series', cols: [
@@ -1191,6 +1192,17 @@ function prepararCampos(lista, fields) {
   return out;
 }
 
+// Bibliotecas de documentos de IC Apps (archivos que guardan las apps)
+const BIBLIOTECAS = [
+  { n: 'ACT_Fotos', d: 'Actas de entrega (APP-121): registro fotográfico de los trabajos, comprimido en JPG. Una carpeta por acta (ACT-000001…).' }
+];
+async function crearBiblioteca(def) {
+  if (listasExistentes[def.n]) { log(def.n + ': biblioteca ya existía', 'ok'); return listasExistentes[def.n]; }
+  const l = await graph('POST', '/sites/' + sitio.id + '/lists', { displayName: def.n, description: def.d, list: { template: 'documentLibrary' } });
+  listasExistentes[def.n] = l.id; log(def.n + ': biblioteca creada', 'ok');
+  return l.id;
+}
+
 // ====== PASOS ======
 let sitio = null, listasExistentes = {};
 
@@ -1304,6 +1316,7 @@ async function crearEstructura() {
   try {
     log('Creando listas…', 'title');
     for (const def of LISTAS) { progreso(i, total, def.n); await crearOActualizarLista(def); i++; progreso(i, total); }
+    for (const def of BIBLIOTECAS) await crearBiblioteca(def);
     log('Cargando datos iniciales…', 'title');
     progreso(i, total, 'Datos iniciales'); await cargarSemillas(); i++;
     progreso(i, total, 'Director de Operaciones'); await registrarDirector(); i++;
@@ -1391,7 +1404,7 @@ const PERMISOS_TECNICOS = [
   ['NOV_Solicitudes', 3],       // además: cada técnico solo ve y edita sus propias solicitudes
   ['TAL_Programas', 2], ['TAL_Piezas', 2], ['TAL_Lecturas', 3], ['TAL_Coleccion', 2],
   ['TAR_Tareas', 3], ['TAR_Categorias', 2], ['MAE_Empresas', 2],   // APP-109 Gestión de Clientes: todo el personal ve y actualiza las tareas
-  ['ACT_Actas', 3], ['ACT_Tipos', 2], ['MAE_Contactos', 2], ['MAE_Sucursales', 2],   // APP-121 Actas: los técnicos llenan y firman; leen clientes, contactos y sedes
+  ['ACT_Actas', 3], ['ACT_Fotos', 3], ['ACT_Tipos', 2], ['MAE_Contactos', 2], ['MAE_Sucursales', 2],   // APP-121 Actas: los técnicos llenan y firman; leen clientes, contactos y sedes
   ['SYS_Accesos', 2], ['SYS_Permisos', 2]          // solo lectura: cada app reconoce el rol que la Dirección le dio a la persona (p. ej. Consulta en Novedades)
 ];
 let tecnicosLista = [];

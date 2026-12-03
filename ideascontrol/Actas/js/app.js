@@ -7,6 +7,7 @@
      3) la actividad de la agenda (Programación) queda EJECUTADO · 4) la tarea de Gestión de Clientes queda Finalizada,
         con fecha de cierre = día de la firma y la nota «Acta firmada» en su bitácora (si no hay tarea, se crea ya finalizada)
      5) nota «Acta firmada» en el seguimiento del caso de la agenda (OPE_Seguimiento)
+   Fotos: sección 8 «Registro fotográfico» (fotos.js) · se comprimen a JPG, se guardan en la biblioteca ACT_Fotos y van como anexo del PDF.
    Permisos (Matriz): APP-121.abrir · .crear · .todas (consultar y descargar todas) · .anular · .admin (tipos de trabajo)
    ===================================================================== */
 window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista: false, actas: [], yo: null };
@@ -156,7 +157,7 @@ window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista:
   function abrirNueva(c, a) {
     const yo = App.yo;
     const F = { Title: '', estado: 'BORRADOR', fecha: hoy(), tipo_trabajo: '', empresa_id: '', cliente: '', nit: '', sede: '', ciudad: '', direccion: '', contacto_id: '', contacto_nombre: '', contacto_cargo: '', contacto_email: '', contacto_celular: '',
-      oc: '', ticket_os: '', actividad_id: '', tar_id: '', tecnico_id: yo ? yo.Title : '', motivo: '', resumen: '', actividades: [], equipos: [], resultado: '', recomendaciones: '', pendientes: [], obs_cliente: '', aceptacion: '',
+      oc: '', ticket_os: '', actividad_id: '', tar_id: '', tecnico_id: yo ? yo.Title : '', motivo: '', resumen: '', actividades: [], equipos: [], resultado: '', recomendaciones: '', pendientes: [], obs_cliente: '', aceptacion: '', fotos: [],
       firma_ic: '', firma_ic_nombre: yo ? yo.nombre : App.usuario.nombre, firma_ic_cargo: '', firma_cli: '', firma_cli_nombre: '', firma_cli_cargo: '', firma_cli_documento: '' };
     if (a) {
       const emp = empresa(a.empresa_id) || empresaPorNombre(a.cliente);
@@ -180,7 +181,7 @@ window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista:
     else {
       const a = App.actas.find((x) => x.Title === id);
       if (!a || !visible(a)) { c.innerHTML = '<a class="ic-volver" href="#">← Actas</a><div class="ic-vacio">No se encontró el acta ' + esc(id) + ' o no tiene acceso a ella.</div>'; return; }
-      F = Object.assign({}, a, { actividades: json(a.actividades), equipos: json(a.equipos), pendientes: json(a.pendientes) });
+      F = Object.assign({}, a, { actividades: json(a.actividades), equipos: json(a.equipos), pendientes: json(a.pendientes), fotos: json(a.fotos) });
       App.F = F; App.Fnueva = false;
     }
     if (F.Title && !editable(F)) return consulta(c, F);
@@ -225,7 +226,8 @@ window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista:
         U.campo({ name: 'recomendaciones', label: 'Recomendaciones', t: 'textarea', filas: 2, valor: F.recomendaciones, c: 'c12' }) + '</div>') +
       seccion(7, 'Observaciones y pendientes', '<div id="pds"></div><button type="button" class="ic-btn sec chico" id="pdMas">+ Agregar pendiente</button><p class="act-nota">Permite un «aceptado con pendientes» sin ocultar problemas.</p>' +
         '<div class="ic-campos">' + U.campo({ name: 'obs_cliente', label: 'Observaciones del cliente', t: 'textarea', filas: 2, valor: F.obs_cliente, c: 'c12' }) + '</div>') +
-      seccion(8, 'Aceptación y firmas', '<div class="ic-campos">' + U.campo({ name: 'aceptacion', label: 'Resultado de la aceptación', t: 'select', op: CFG.aceptaciones.map((x) => [x, x]), valor: F.aceptacion, req: true, c: 'c12' }) + '</div>' +
+      seccion(8, 'Registro fotográfico', '<div id="fotos"></div>') +
+      seccion(9, 'Aceptación y firmas', '<div class="ic-campos">' + U.campo({ name: 'aceptacion', label: 'Resultado de la aceptación', t: 'select', op: CFG.aceptaciones.map((x) => [x, x]), valor: F.aceptacion, req: true, c: 'c12' }) + '</div>' +
         '<div class="act-declara">' + CFG.declaracion.map((p) => '<p>' + esc(p) + '</p>').join('') + '</div>' +
         '<div class="act-firmas"><div class="act-firma-caja"><h3>Por Ideas Control</h3><div class="ic-campos">' + U.campo({ name: 'firma_ic_nombre', label: 'Nombre', valor: F.firma_ic_nombre, req: true, c: 'c12' }) + U.campo({ name: 'firma_ic_cargo', label: 'Cargo', valor: F.firma_ic_cargo, c: 'c12', ph: 'Ej.: Técnico de soporte' }) + '</div><div id="fIC"></div></div>' +
         '<div class="act-firma-caja"><h3>Por el cliente (recibe a satisfacción)</h3><div class="ic-campos">' + U.campo({ name: 'firma_cli_nombre', label: 'Nombre', valor: F.firma_cli_nombre, req: true, c: 'c12' }) + U.campo({ name: 'firma_cli_cargo', label: 'Cargo', valor: F.firma_cli_cargo, c: 'c6' }) +
@@ -236,6 +238,8 @@ window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista:
     U.autocompletar(f.querySelector('#f_cliente'));
     firmaIC = ACT.firma(c.querySelector('#fIC'), { valor: F.firma_ic, alCambiar: () => respaldar(F) });
     firmaCli = ACT.firma(c.querySelector('#fCli'), { valor: F.firma_cli, alCambiar: () => respaldar(F) });
+    // Fotos: se suben al elegirlas; si el acta es nueva, primero se guarda el borrador (necesita su número)
+    ACT.fotos.panel(c.querySelector('#fotos'), F, { guardarAntes: () => guardar(App.leerActa()), alCambiar: () => respaldar(F) });
 
     // ----- Filas dinámicas -----
     const filas = (caja, lista, cols, nueva) => {
@@ -333,7 +337,7 @@ window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista:
       contacto_id: F.contacto_id, contacto_nombre: F.contacto_nombre, contacto_cargo: F.contacto_cargo, contacto_email: F.contacto_email, contacto_celular: F.contacto_celular, oc: F.oc, ticket_os: F.ticket_os,
       actividad_id: F.actividad_id, tar_id: F.tar_id, tecnico_id: F.tecnico_id, tecnico_nombre: tec ? tec.nombre : '', tecnico_email: tec ? String(tec.email || '').toLowerCase() : '',
       motivo: F.motivo, resumen: F.resumen, actividades: JSON.stringify(F.actividades || []), equipos: JSON.stringify(F.equipos || []), resultado: F.resultado, recomendaciones: F.recomendaciones,
-      pendientes: JSON.stringify(F.pendientes || []), obs_cliente: F.obs_cliente, aceptacion: F.aceptacion,
+      pendientes: JSON.stringify(F.pendientes || []), obs_cliente: F.obs_cliente, aceptacion: F.aceptacion, fotos: JSON.stringify(F.fotos || []),
       firma_ic: F.firma_ic, firma_ic_nombre: F.firma_ic_nombre, firma_ic_cargo: F.firma_ic_cargo, firma_ic_fecha: F.firma_ic_fecha || null,
       firma_cli: F.firma_cli, firma_cli_nombre: F.firma_cli_nombre, firma_cli_cargo: F.firma_cli_cargo, firma_cli_documento: F.firma_cli_documento, firma_cli_fecha: F.firma_cli_fecha || null };
   }
@@ -496,7 +500,8 @@ window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista:
       filaV('Pendientes', F.pendientes.map((p) => p.texto + (p.responsable ? ' · ' + p.responsable : '') + (p.fecha ? ' · ' + textoFecha(p.fecha) : '')).join('\n')) + filaV('Observaciones del cliente', F.obs_cliente) +
       filaV('Aceptación', F.aceptacion) + filaV('Archivo', F.pdf_ruta) + filaV('Creada por', F.creado_por) + '</dl>' +
       '<div class="act-firmas lectura">' + [['Por Ideas Control', F.firma_ic, F.firma_ic_nombre, F.firma_ic_cargo, F.firma_ic_fecha], ['Por el cliente', F.firma_cli, F.firma_cli_nombre, [F.firma_cli_cargo, F.firma_cli_documento].filter(Boolean).join(' · '), F.firma_cli_fecha]]
-        .map((x) => '<div class="act-firma-caja"><h3>' + x[0] + '</h3>' + (x[1] ? '<img class="act-firma-img" src="' + esc(x[1]) + '" alt="Firma">' : '<div class="ic-vacio">Sin firma</div>') + '<p><b>' + esc(x[2] || '') + '</b><br>' + esc(x[3] || '') + '<br><small>' + esc(U.fmt.fechaHora(x[4])) + '</small></p></div>').join('') + '</div></div>';
+        .map((x) => '<div class="act-firma-caja"><h3>' + x[0] + '</h3>' + (x[1] ? '<img class="act-firma-img" src="' + esc(x[1]) + '" alt="Firma">' : '<div class="ic-vacio">Sin firma</div>') + '<p><b>' + esc(x[2] || '') + '</b><br>' + esc(x[3] || '') + '<br><small>' + esc(U.fmt.fechaHora(x[4])) + '</small></p></div>').join('') + '</div><div id="galeria"></div></div>';
+    ACT.fotos.galeria(c.querySelector('#galeria'), F.fotos);
     const pdf = async () => { const doc = await ACT.pdf.generar(F); return { doc, nombre: ACT.pdf.nombreArchivo(F) }; };
     c.querySelector('#bPdf').onclick = (e) => U.conCarga(e.currentTarget, async () => { const r = await pdf(); r.doc.save(r.nombre); }).catch((er) => U.aviso(U.mensajeError(er), 'err', 8000));
     const bc = c.querySelector('#bComp');

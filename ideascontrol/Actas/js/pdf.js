@@ -2,6 +2,7 @@
    APP-121 · Actas — PDF del acta y archivo en SharePoint
    El PDF se arma siempre desde el registro (ACT_Actas): quien tenga acceso a la app lo descarga igual
    aunque no tenga permiso en la carpeta del cliente. Secciones de 2105-FOR-OPE / 2408-FOR-OPE.
+   Anexo final: registro fotográfico (fotos de ACT_Fotos, 2 por fila, reducidas a 1200 px).
    Archivo: 01_CLIENTES › [código o NIT] [RAZÓN SOCIAL] › [carpeta del tipo] › Actas de entrega › ACT-000001_AAAA-MM-DD_Cliente.pdf
    ===================================================================== */
 window.ACT = window.ACT || {};
@@ -97,7 +98,29 @@ window.ACT = window.ACT || {};
         doc.text(limpio('Firmado: ' + fechaHora(f)), x + 3, y + 42.5);
       });
     y += bh + 4;
-    if (a.estado === 'ANULADA') { doc.setTextColor(192, 57, 43); doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.text(limpio('ACTA ANULADA' + (a.anulada_motivo ? ': ' + a.anulada_motivo : '')), M, y + 4); }
+    if (a.estado === 'ANULADA') { doc.setTextColor(192, 57, 43); doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.text(limpio('ACTA ANULADA' + (a.anulada_motivo ? ': ' + a.anulada_motivo : '')), M, y + 4); y += 8; }
+
+    // Anexo: registro fotográfico (2 fotos por fila, 6 por página; reducidas a 1200 px para que el PDF pese poco)
+    const fotos = json(a.fotos);
+    if (fotos.length && ACT.fotos) {
+      doc.addPage(); y = 18;
+      sec('Anexo. Registro fotográfico (' + fotos.length + (fotos.length === 1 ? ' foto)' : ' fotos)'));
+      const gap = 6, cw = (W - 2 * M - gap) / 2, ch = 68, cap = 9;
+      for (let i = 0; i < fotos.length; i++) {
+        const col = i % 2;
+        if (col === 0 && i > 0) y += ch + cap + 5;
+        if (col === 0 && y + ch + cap > H - 16) { doc.addPage(); y = 18; }
+        const x = M + col * (cw + gap), f = fotos[i];
+        doc.setDrawColor(200, 210, 220); doc.setLineWidth(0.2); doc.setFillColor(244, 247, 250); doc.rect(x, y, cw, ch, 'FD');
+        try {
+          const im = await ACT.fotos.dataUrl(f, 1200), k = Math.min((cw - 2) / im.w, (ch - 2) / im.h), w = im.w * k, h = im.h * k;
+          doc.addImage(im.url, 'JPEG', x + (cw - w) / 2, y + (ch - h) / 2, w, h, undefined, 'FAST');
+        } catch (e) { doc.setFont('helvetica', 'italic'); doc.setFontSize(8); doc.setTextColor(...GRIS); doc.text('No se pudo cargar la foto', x + cw / 2, y + ch / 2, { align: 'center' }); }
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...TINTA);
+        const pie = doc.splitTextToSize(limpio('Foto ' + (i + 1) + (f.desc ? '. ' + f.desc : '')), cw);
+        doc.text(pie.slice(0, 2), x, y + ch + 4);
+      }
+    }
     const pags = doc.getNumberOfPages();
     for (let i = 1; i <= pags; i++) {
       doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...GRIS);
