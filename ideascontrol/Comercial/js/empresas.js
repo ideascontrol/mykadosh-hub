@@ -202,7 +202,7 @@
     const e = empresaPorId(id);
     if (!e) { c.innerHTML = '<a class="ic-volver" href="#empresas">← Empresas</a><div class="ic-form">No se encontró la empresa ' + esc(id) + '.</div>'; return; }
     const sedes = datos.sucursales.filter((s) => s.empresa_id === id).sort((a, b) => String(a.codigo_sucursal).localeCompare(String(b.codigo_sucursal)));
-    const contactos = datos.contactos.filter((x) => x.empresa_id === id).sort((a, b) => (a.estado === 'INACTIVO') - (b.estado === 'INACTIVO') || String(a.nombres).localeCompare(String(b.nombres), 'es'));
+    const contactos = datos.contactos.filter((x) => x.empresa_id === id).sort((a, b) => (a.estado === 'INACTIVO') - (b.estado === 'INACTIVO') || (!!b.principal - !!a.principal) || String(a.nombres).localeCompare(String(b.nombres), 'es'));
     const fila = (k, v) => v ? '<dt>' + k + '</dt><dd>' + v + '</dd>' : '';
     c.innerHTML =
       '<a class="ic-volver" href="#empresas">← Empresas</a>' +
@@ -222,7 +222,7 @@
         '<div style="display:flex;flex-direction:column;gap:16px">' +
           '<div class="ic-bloque"><div class="cab"><h2>Contactos (' + contactos.filter((x) => x.estado !== 'INACTIVO').length + ')</h2><button class="ic-btn chico" id="btnContacto">+ Contacto</button></div><div class="cuerpo" id="listaContactos">' +
             (contactos.length ? contactos.map((x) => '<div class="ic-item" data-id="' + esc(x.Title) + '" style="' + (x.estado === 'INACTIVO' ? 'opacity:.5' : '') + '"><div class="ic-avatar">' + esc(U.fmt.iniciales((x.nombres || '') + ' ' + (x.apellidos || ''))) + '</div><div>' +
-              '<div class="titulo">' + esc((x.nombres || '') + ' ' + (x.apellidos || '')) + (x.estado === 'INACTIVO' ? ' · inactivo' : '') + (x.no_contactar ? ' <span class="ic-tag e-perdida" title="' + esc(x.no_contactar_nota || '') + '">No contactar</span>' : '') + '</div>' +
+              '<div class="titulo">' + esc((x.nombres || '') + ' ' + (x.apellidos || '')) + (x.principal ? ' <span class="ic-tag e-ganada" title="Contacto principal">Principal</span>' : '') + (x.estado === 'INACTIVO' ? ' · inactivo' : '') + (x.no_contactar ? ' <span class="ic-tag e-perdida" title="' + esc(x.no_contactar_nota || '') + '">No contactar</span>' : '') + '</div>' +
               '<div class="sec">' + esc([x.cargo, x.area].filter(Boolean).join(' · ')) + '</div>' +
               '<div class="sec">' + esc([x.celular, x.email].filter(Boolean).join(' · ')) + '</div>' +
               (x.sucursal_id ? '<div class="sec">Sede: ' + esc((sedes.find((s) => s.Title === x.sucursal_id) || {}).nombre || x.sucursal_id) + '</div>' : '') +
@@ -237,13 +237,27 @@
           '</div></div>' +
         '</div>' +
       '</div>' +
-      (App.interacciones ? '<div class="ic-bloque" style="margin-top:16px" id="zActividad"></div>' : '');
+      '<div class="hst-tabs hst-ficha" role="tablist">' + (App.interacciones ? '<button class="on" data-ft="int">Actividad comercial</button>' : '') +
+        (IC.historico ? '<button' + (App.interacciones ? '' : ' class="on"') + ' data-ft="hst">Histórico del cliente</button>' : '') + '</div>' +
+      (App.interacciones ? '<div class="ic-bloque" id="zActividad"></div>' : '') +
+      (IC.historico ? '<div class="ic-bloque" id="zHistorico"' + (App.interacciones ? ' hidden' : '') + '><div class="cuerpo" id="zHst"></div></div>' : '');
 
     if (App.interacciones) {
       const za = U.$('#zActividad', c);
       App.interacciones.lineaEmpresa(za, e);
       U.$('#btnIntEmp', c).onclick = () => App.interacciones.registrar({ empresa_id: id, alGuardar: () => App.interacciones.lineaEmpresa(za, e) });
     }
+    // Pestañas: actividad comercial / histórico (el histórico se carga al abrir la pestaña)
+    let hstCargado = false;
+    const verHst = () => { if (!hstCargado && IC.historico) { hstCargado = true; IC.historico.render(U.$('#zHst', c), e, { comercial: true }); } };
+    c.querySelectorAll('[data-ft]').forEach((b) => { b.onclick = () => {
+      c.querySelectorAll('[data-ft]').forEach((x) => x.classList.toggle('on', x === b));
+      const za = U.$('#zActividad', c), zh = U.$('#zHistorico', c);
+      if (za) za.hidden = b.dataset.ft !== 'int'; if (zh) zh.hidden = b.dataset.ft !== 'hst';
+      if (b.dataset.ft === 'hst') verHst();
+    }; });
+    if (!App.interacciones) verHst();
+    if (/\/historico$/.test(location.hash) && U.$('[data-ft="hst"]', c)) U.$('[data-ft="hst"]', c).click();
     U.$('#btnContacto', c).onclick = () => formContacto(e, null, sedes);
     U.$('#btnSede', c).onclick = () => formSede(e, null);
     U.$('#listaContactos', c).querySelectorAll('.ic-item').forEach((it) => { it.onclick = () => formContacto(e, contactos.find((x) => x.Title === it.dataset.id), sedes); });
@@ -278,6 +292,7 @@
       U.campo({ name: 'extension', label: 'Extensión', valor: x.extension, c: 'c4' }) +
       U.campo({ name: 'email', label: 'Correo electrónico', valor: x.email, t: 'email', c: 'c8' }) +
       U.campo({ name: 'sucursal_id', label: 'Sede', t: 'select', vacio: 'Sede principal', op: sedes.filter((s) => s.estado !== 'INACTIVO' || s.Title === x.sucursal_id).map((s) => [s.Title, s.nombre]), valor: x.sucursal_id, c: 'c4' }) +
+      U.campo({ name: 'principal', label: 'Contacto principal de la empresa (se propone en las actas de entrega; solo uno por empresa)', t: 'checkbox', valor: !!x.principal }) +
       U.campo({ name: 'autoriza_datos', label: 'El contacto autorizó el tratamiento de sus datos personales (Ley 1581 de 2012)', t: 'checkbox', valor: x.autoriza_datos }) +
       U.campo({ name: 'cumpleanos', label: 'Cumpleaños', valor: soloFecha(x.cumpleanos), t: 'date', c: 'c4', ayuda: 'Opcional; solo con autorización' }) +
       '</div><div class="ic-acciones">' +
@@ -301,11 +316,16 @@
         await U.conCarga(U.$('#btnGuardarCon', m), async () => {
           try {
             const campos = { nombres: v.nombres, apellidos: v.apellidos, cargo: v.cargo, area: v.area, celular: v.celular, telefono: v.telefono,
-              extension: v.extension, email: v.email.toLowerCase(), sucursal_id: v.sucursal_id, autoriza_datos: v.autoriza_datos, cumpleanos: v.cumpleanos };
+              extension: v.extension, email: v.email.toLowerCase(), sucursal_id: v.sucursal_id, autoriza_datos: v.autoriza_datos, cumpleanos: v.cumpleanos, principal: !!v.principal };
+            let miId = x.Title;
             if (nuevo) {
-              const id = 'CON-' + pad(await G.siguiente('CON'), 6);
-              await G.crear('MAE_Contactos', Object.assign({ Title: id, empresa_id: emp.Title, estado: 'ACTIVO' }, campos));
+              miId = 'CON-' + pad(await G.siguiente('CON'), 6);
+              await G.crear('MAE_Contactos', Object.assign({ Title: miId, empresa_id: emp.Title, estado: 'ACTIVO' }, campos));
             } else await G.actualizar('MAE_Contactos', x._id, campos, x._etag);
+            // Solo un contacto principal por empresa: al marcar este, se desmarcan los demás
+            if (v.principal) for (const o of datos.contactos.filter((o) => o.empresa_id === emp.Title && o.Title !== miId && o.principal)) {
+              try { await G.actualizar('MAE_Contactos', o._id, { principal: false }); } catch (e2) { console.warn(e2); }
+            }
             U.cerrarModal(); U.aviso(nuevo ? 'Contacto agregado' : 'Contacto actualizado', 'ok');
             await refrescarFicha(emp.Title);
           } catch (er) { console.error(er); U.aviso(U.mensajeError(er), 'err', 7000); }

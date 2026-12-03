@@ -4,7 +4,7 @@
    está en la lista SYS_Microapps (columna url), esa tiene prioridad.
    ===================================================================== */
 window.CFG = {
-  app: { id: 'APP-100', nombre: 'Portal de Ideas Control', version: '0.3.1' },
+  app: { id: 'APP-100', nombre: 'Portal de Ideas Control', version: '0.3.3' },
   auth: {
     clientId: 'bfe1678b-5690-4aa5-8ce8-6c2522b2a7d0',
     tenantId: 'f947955a-8748-4cc4-a54b-61ad1d4b0ba7',
@@ -40,6 +40,9 @@ window.APPS = [
   { grupo: 'Gestión Operativa', id: 'APP-121', nombre: 'Actas de entrega', icono: 'acta', color: 'teal',
     texto: 'Acta de entrega y recibido a satisfacción de cada instalación, mantenimiento o servicio: se llena y se firma en sitio desde el celular.',
     url: '/ideascontrol/Actas/', datos: 'SHAREPOINT', fija: true },
+  { grupo: 'Gestión Operativa', id: 'APP-122', nombre: 'Histórico de clientes', icono: 'historico', color: '',
+    texto: 'Bitácora de cada cliente: instalaciones, mantenimientos, visitas, actas, tareas, proyectos y cotizaciones, con su inventario instalado.',
+    url: '/ideascontrol/Historico/', datos: 'SHAREPOINT', fija: true },
   { grupo: 'Gestión Operativa', id: 'APP-102', nombre: 'Soporte técnico (tickets)', icono: 'ticket', color: '',
     texto: 'Centro de tiquetes: registre y siga sus casos de soporte, implementaciones y seguimiento de recursos. Se abre en una pestaña nueva.',
     url: 'https://mesadeayuda.timevisionbi.com/', datos: 'EXTERNA', fija: true },   // activa para todo el personal; externa = pestaña nueva

@@ -116,7 +116,7 @@ const LISTAS = [
   { n: 'MAE_Contactos', title: 'contacto_id', d: 'Contactos de empresas y sedes', cols: [
     ['empresa_id', 't', null, 1], ['sucursal_id', 't'], ['nombres', 't'], ['apellidos', 't'], ['cargo', 't'], ['area', 't'],
     ['celular', 't'], ['telefono', 't'], ['extension', 't'], ['email', 't', null, 1], ['cumpleanos', 'd'], ['autoriza_datos', 'b'], ['estado', 'c', ESTADO],
-    ['no_contactar', 'b'], ['no_contactar_nota', 't']] },
+    ['no_contactar', 'b'], ['no_contactar_nota', 't'], ['principal', 'b']] },   // principal: contacto principal de la empresa (uno por empresa; lo trae el acta de entrega)
   { n: 'MAE_Productos', title: 'producto_id', d: 'Catálogo de productos y servicios', cols: [
     ['codigo', 't', null, 1], ['codigo_anterior', 't'], ['nombre', 't'], ['tipo', 'c', ['EQUIPO', 'ACCESORIO', 'LICENCIA', 'SERVICIO', 'VIATICOS']],
     ['categoria', 't'], ['descripcion_corta', 'm'], ['ficha_tecnica', 'm'], ['unidad', 'c', ['UND', 'SERVICIO', 'DIA', 'LICENCIA', 'PAQUETE']],

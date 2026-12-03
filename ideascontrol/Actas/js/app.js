@@ -52,6 +52,14 @@ window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista:
     try { App.empresas = (await G.items('MAE_Empresas', { top: 5000 })).filter((e) => e.estado !== 'INACTIVO').sort((a, b) => String(a.razon_social).localeCompare(String(b.razon_social))); }
     catch (e) { App.empresas = []; }
   }
+  // Catálogo de productos (solo nombre y código; los precios están en otra lista y no se leen aquí)
+  async function cargarProductos() {
+    try { App.productos = (await G.items('MAE_Productos', { top: 5000 })).filter((p) => p.estado !== 'INACTIVO' && p.nombre).map((p) => ({ id: p.Title, codigo: p.codigo || '', nombre: String(p.nombre).trim(), tipo: p.tipo || '' }))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')); }
+    catch (e) { App.productos = []; }
+  }
+  const productoPorNombre = (n) => (App.productos || []).find((p) => U.norm(p.nombre) === U.norm(n)) || null;
+  const instalacion = (tipo) => { const t = tipoDe(tipo); return !!t && t.carpeta === '03_Instalaciones'; };
   const empresa = (id) => App.empresas.find((e) => e.Title === id) || null;
   const empresaPorNombre = (n) => App.empresas.find((e) => U.norm(e.razon_social) === U.norm(n)) || null;
   const persona = (id) => App.personal.find((p) => p.Title === id) || null;
@@ -218,7 +226,9 @@ window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista:
       seccion(3, 'Información del servicio', '<div class="ic-campos">' +
         U.campo({ name: 'motivo', label: 'Motivo / objeto del servicio', t: 'textarea', filas: 2, valor: F.motivo, c: 'c12' }) +
         U.campo({ name: 'resumen', label: 'Resumen del trabajo realizado', t: 'textarea', filas: 3, valor: F.resumen, req: true, c: 'c12' }) + '</div>') +
-      seccion(4, 'Equipos entregados', '<div id="eqs"></div><button type="button" class="ic-btn sec chico" id="eqMas">+ Agregar equipo</button><p class="act-nota">Opcional. Un renglón por equipo instalado o intervenido, con su estado final.</p>') +
+      seccion(4, 'Equipos entregados', '<div id="eqs"></div><datalist id="dlProd">' + (App.productos || []).map((p) => '<option value="' + esc(p.nombre) + '">' + esc(p.codigo) + '</option>').join('') + '</datalist>' +
+        '<button type="button" class="ic-btn sec chico" id="eqMas">+ Agregar equipo</button><p class="act-nota">Un renglón por equipo: el serial es único. Elija el equipo de la lista de productos (escriba parte del nombre). ' +
+        'En las actas de instalación, los equipos pasan al inventario instalado del cliente al firmar.</p>') +
       seccion(5, 'Actividades realizadas', '<div class="act-checks">' + acts.map((x, i) => '<label class="ic-check"><input type="checkbox" data-chk="' + i + '"' + (x.marcada ? ' checked' : '') + '> <span>' + esc(x.actividad) + '</span></label>').join('') + '</div>' +
         '<div id="lbs"></div><button type="button" class="ic-btn sec chico" id="lbMas">+ Otra actividad</button>') +
       seccion(6, 'Resultado de la entrega', '<div class="ic-campos">' +
@@ -247,18 +257,20 @@ window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista:
         caja.innerHTML = lista.length ? '<div class="act-filas">' + lista.map((r, i) => '<div class="act-fila">' + cols.map((k) => {
           const v = r[k[0]] == null ? '' : r[k[0]];
           const inp = k[2] === 'select' ? '<select data-i="' + i + '" data-k="' + k[0] + '"><option value=""></option>' + k[3].map((o) => '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>'
-            : '<input data-i="' + i + '" data-k="' + k[0] + '" type="' + (k[2] || 'text') + '" value="' + esc(v) + '"' + (k[2] === 'number' ? ' inputmode="numeric" min="1"' : '') + '>';
+            : '<input data-i="' + i + '" data-k="' + k[0] + '" type="' + (k[2] || 'text') + '" value="' + esc(v) + '"' + (k[2] === 'number' ? ' inputmode="numeric" min="1"' : '') + (k[2] === 'text' && k[3] ? ' list="' + k[3] + '" autocomplete="off"' : '') + '>';
           return '<label class="' + (k[4] || '') + '"><span>' + esc(k[1]) + '</span>' + inp + '</label>';
         }).join('') + '<button type="button" class="act-quitar" data-q="' + i + '" title="Quitar">✕</button></div>').join('') + '</div>' : '';
-        caja.querySelectorAll('[data-k]').forEach((x) => { x.oninput = x.onchange = () => { lista[Number(x.dataset.i)][x.dataset.k] = x.value; respaldar(F); }; });
+        caja.querySelectorAll('[data-k]').forEach((x) => { x.oninput = x.onchange = () => { const r = lista[Number(x.dataset.i)]; r[x.dataset.k] = x.value;
+          if (x.dataset.k === 'equipo' && 'producto_id' in r) { const p = productoPorNombre(x.value); r.producto_id = p ? p.id : ''; r.codigo = p ? p.codigo : ''; r.cantidad = '1'; x.classList.toggle('act-noprod', !!x.value && !p && (App.productos || []).length > 0); }
+          respaldar(F); }; });
         caja.querySelectorAll('[data-q]').forEach((b) => { b.onclick = () => { lista.splice(Number(b.dataset.q), 1); pintarF(); respaldar(F); }; });
       };
       pintarF();
       return () => { lista.push(nueva()); pintarF(); const ins = caja.querySelectorAll('.act-fila'); const u = ins[ins.length - 1]; if (u) { const x = u.querySelector('input,select'); if (x) x.focus(); } };
     };
     const eq = F.equipos, lb = libres, pd = F.pendientes;
-    c.querySelector('#eqMas').onclick = filas(c.querySelector('#eqs'), eq, [['equipo', 'Equipo', 'text', null, 'w2'], ['modelo', 'Fabricante / modelo'], ['serial', 'Serial / ID'], ['cantidad', 'Cant.', 'number', null, 'w0'], ['ubicacion', 'Ubicación'], ['estado', 'Estado final', 'select', CFG.estadosEquipo]],
-      () => ({ equipo: '', modelo: '', serial: '', cantidad: '1', ubicacion: '', estado: 'Operativo' }));
+    c.querySelector('#eqMas').onclick = filas(c.querySelector('#eqs'), eq, [['equipo', 'Equipo (producto)', 'text', 'dlProd', 'w2'], ['modelo', 'Fabricante / modelo'], ['serial', 'Serial / ID'], ['ubicacion', 'Ubicación'], ['estado', 'Estado final', 'select', CFG.estadosEquipo]],
+      () => ({ equipo: '', producto_id: '', codigo: '', modelo: '', serial: '', cantidad: '1', ubicacion: '', estado: 'Operativo' }));
     c.querySelector('#lbMas').onclick = filas(c.querySelector('#lbs'), lb, [['actividad', 'Actividad', 'text', null, 'w2'], ['resultado', 'Resultado', 'select', ['Positivo', 'Con observaciones', 'Negativo']], ['observacion', 'Observación', 'text', null, 'w2']],
       () => ({ libre: true, actividad: '', resultado: 'Positivo', observacion: '' }));
     c.querySelector('#pdMas').onclick = filas(c.querySelector('#pds'), pd, [['texto', 'Observación / pendiente', 'text', null, 'w3'], ['responsable', 'Responsable'], ['fecha', 'Fecha compromiso', 'date']],
@@ -275,6 +287,12 @@ window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista:
       contactos = con;
       selCon.innerHTML = '<option value="">Otra persona (escriba sus datos)</option>' + con.map((k) => '<option value="' + esc(k.Title) + '"' + (k.Title === F.contacto_id ? ' selected' : '') + '>' + esc([k.nombres, k.apellidos].filter(Boolean).join(' ') + (k.cargo ? ' · ' + k.cargo : '')) + '</option>').join('');
       dlSede.innerHTML = suc.map((s) => '<option value="' + esc(s.nombre || s.codigo_sucursal) + '">').join('');
+      // Contacto: al cambiar de cliente se limpia el anterior; se propone el contacto principal (si no hay, queda en blanco para diligenciar)
+      if (!inicial && F.contacto_id && !con.some((k) => k.Title === F.contacto_id)) {
+        F.contacto_id = ''; ['contacto_nombre', 'contacto_cargo', 'contacto_email', 'contacto_celular'].forEach((k) => { f[k].value = ''; });
+      }
+      const pri = con.find((k) => k.principal === true || k.principal === 'true' || k.principal === 1);
+      if (pri && !selCon.value && !f.contacto_nombre.value) { selCon.value = pri.Title; selCon.onchange(); }
       const abiertas = tars.filter((t) => ['Finalizada', 'Cancelada'].indexOf(t.estado) < 0 || t.Title === F.tar_id).sort((a, b) => String(b.Title).localeCompare(String(a.Title)));
       selTar.innerHTML = '<option value="">Crear una tarea nueva al firmar (queda Finalizada)</option>' + abiertas.map((t) => '<option value="' + esc(t.Title) + '"' + (t.Title === F.tar_id ? ' selected' : '') + '>' + esc(t.Title + ' · ' + String(t.item || '').slice(0, 70) + ' · ' + (t.estado || '')) + '</option>').join('') +
         (F.tar_id && !abiertas.some((t) => t.Title === F.tar_id) ? '<option value="' + esc(F.tar_id) + '" selected>' + esc(F.tar_id) + '</option>' : '');
@@ -381,13 +399,20 @@ window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista:
     if (!F.firma_ic) faltan.push('la firma de Ideas Control'); if (!F.firma_cli) faltan.push('la firma del cliente');
     if (!U.marcarErrores(f, err)) { U.aviso('Revise los campos marcados.', 'warn'); return; }
     if (faltan.length) { U.aviso('Falta ' + faltan.join(' y ') + '.', 'warn', 6000); c.querySelector('.act-firmas').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    // Equipos: nombre del catálogo de productos y serial sin repetir (cada renglón es un equipo)
+    if ((App.productos || []).length) {
+      const fuera = F.equipos.filter((e) => e.equipo && !productoPorNombre(e.equipo));
+      if (fuera.length) { U.aviso('Elige de la lista de productos: ' + fuera.map((e) => '«' + e.equipo + '»').join(', ') + ' no coincide con ningún producto. Si el producto no existe, pide que lo creen en Productos.', 'warn', 10000); c.querySelector('#eqs').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    }
+    const seriales = F.equipos.map((e) => String(e.serial || '').trim().toUpperCase()).filter(Boolean), rep = seriales.filter((x, i) => seriales.indexOf(x) !== i);
+    if (rep.length) { U.aviso('El serial ' + rep[0] + ' está repetido: cada equipo tiene un serial único.', 'warn', 8000); return; }
     if (F.aceptacion !== 'Aceptado' && !F.pendientes.length && !F.obs_cliente) { U.aviso('Si no es «Aceptado», registre las observaciones del cliente o los pendientes.', 'warn', 7000); return; }
     const ok = await U.confirmar('Firmar y cerrar el acta', 'Al confirmar, el acta queda firmada y ya no se puede modificar.\n\n' +
-      '• Se guarda el PDF en la carpeta del cliente (01_CLIENTES).\n' + (F.actividad_id ? '• La visita ' + F.actividad_id + ' de la agenda queda Ejecutada.\n' : '') +
+      '• Se guarda el PDF en la carpeta del cliente (01_CLIENTES).\n' + (instalacion(F.tipo_trabajo) && F.equipos.length ? '• Los ' + F.equipos.length + ' equipo(s) pasan al inventario instalado del cliente.\n' : '') + (F.actividad_id ? '• La visita ' + F.actividad_id + ' de la agenda queda Ejecutada.\n' : '') +
       '• ' + (F.tar_id ? 'La tarea ' + F.tar_id : 'Se crea una tarea') + ' en Gestión de Clientes, Finalizada con la nota «' + CFG.notaFirma + '».', 'Firmar y cerrar');
     if (!ok) return;
     const ahora = new Date().toISOString();
-    const pasos = [['acta', 'Acta firmada y guardada'], ['pdf', 'PDF en la carpeta del cliente'], ['agenda', 'Agenda: visita Ejecutada'], ['tarea', 'Gestión de Clientes: tarea Finalizada'], ['seg', 'Nota «' + CFG.notaFirma + '» en el seguimiento']];
+    const pasos = [['acta', 'Acta firmada y guardada'], ['pdf', 'PDF en la carpeta del cliente'], ['inv', 'Inventario instalado del cliente'], ['agenda', 'Agenda: visita Ejecutada'], ['tarea', 'Gestión de Clientes: tarea Finalizada'], ['seg', 'Nota «' + CFG.notaFirma + '» en el seguimiento']];
     U.modal('Cerrando el acta', '<ul class="act-pasos">' + pasos.map((p) => '<li data-p="' + p[0] + '"><span class="act-p-ic">…</span>' + esc(p[1]) + '<small></small></li>').join('') + '</ul><div class="ic-acciones"><button class="ic-btn" id="pOk" disabled>Ver el acta</button></div>', (cu) => {
       cu.querySelector('#pOk').onclick = () => { U.cerrarModal(); location.hash = 'acta/' + F.Title; vistaActa(document.getElementById('contenido')); };
     });
@@ -398,7 +423,13 @@ window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista:
     } catch (e) { paso('acta', 'err', U.mensajeError(e)); document.querySelector('#pOk').disabled = false; document.querySelector('#pOk').textContent = 'Cerrar'; document.querySelector('#pOk').onclick = U.cerrarModal; return; }
     await sincronizar(F, paso);
     borrarRespaldo(F);
-    const b = document.querySelector('#pOk'); if (b) b.disabled = false;
+    const b = document.querySelector('#pOk');
+    if (b) {
+      b.disabled = false; b.textContent = 'Ahora no, ver el acta';
+      b.insertAdjacentHTML('afterend', '<button class="ic-btn" id="pMail">✉ Enviar por correo…</button>');
+      b.parentNode.insertAdjacentHTML('beforebegin', '<div class="act-correo-preg"><b>¿Enviamos el acta por correo?</b> Al cliente, a contabilidad y al técnico, con el PDF adjunto.</div>');
+      document.querySelector('#pMail').onclick = () => ACT.correo.dialogo(F, { textoNo: 'Ahora no', alTerminar: () => { location.hash = 'acta/' + F.Title; vistaActa(document.getElementById('contenido')); } });
+    }
   }
 
   // Pasos después de firmar (también «Reintentar» desde la consulta). Guarda el resultado en «sincronizacion».
@@ -419,6 +450,20 @@ window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista:
         paso('pdf', 'ok', up.ruta);
       } catch (e) { S.pdf = { ok: false, msg: U.mensajeError(e) }; paso('pdf', 'err', S.pdf.msg); }
     } else paso('pdf', 'ok', F.pdf_ruta || '');
+    // 1b) Inventario instalado del cliente (solo actas de instalación con equipos): lista ACT_Inventario + Excel único en la carpeta del cliente
+    if (instalacion(F.tipo_trabajo) && (F.equipos || []).some((e) => e.equipo || e.serial)) {
+      if (!S.inv || !S.inv.ok) {
+        try {
+          const r = Object.assign({}, registro(F), { Title: F.Title, fecha: F.fecha });
+          const res = await IC.inventario.agregar(r, F.equipos, { por: App.usuario.email });
+          const filas = await IC.inventario.cargar(F.empresa_id, F.cliente);
+          const emp = empresa(F.empresa_id) || { razon_social: F.cliente, nit: F.nit };
+          const up = await ACT.pdf.subirArchivo(r, empresa(F.empresa_id), { carpeta: '03_Instalaciones', sub: '', nombre: IC.inventario.nombreArchivo(emp), tipo: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }, await IC.inventario.excel(emp, filas));
+          S.inv = { ok: true, url: up.webUrl };
+          paso('inv', 'ok', (res.creados ? res.creados + ' equipo(s) agregado(s) · ' : '') + filas.filter((x) => x.estado !== 'RETIRADO').length + ' en el inventario · ' + up.ruta);
+        } catch (e) { S.inv = { ok: false, msg: /ACT_Inventario|No existe la lista/i.test(e.message || '') ? 'Falta la lista ACT_Inventario: corra «Crear estructura» en el Instalador IC Apps.' : U.mensajeError(e) }; paso('inv', 'err', S.inv.msg); }
+      } else paso('inv', 'ok', 'Ya estaba en el inventario');
+    } else { S.inv = { ok: true, na: true }; paso('inv', 'na', instalacion(F.tipo_trabajo) ? 'El acta no tiene equipos' : 'Solo para actas de instalación'); }
     const enlacePdf = F.pdf_url ? ' PDF: ' + F.pdf_url : '';
     const nota = CFG.notaFirma + ' ' + F.Title + ' · ' + F.tipo_trabajo + ' · recibió ' + F.firma_cli_nombre + (F.firma_cli_cargo ? ' (' + F.firma_cli_cargo + ')' : '') + ' · ' + F.aceptacion + (F.oc ? ' · OC ' + F.oc : '') + '.';
     // 2) Agenda → EJECUTADO (la Programación sincroniza su tarea y el proyecto, si los tiene)
@@ -482,15 +527,17 @@ window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista:
   // =====================================================================
   function consulta(c, F) {
     const S = json('[' + (F.sincronizacion || '') + ']')[0] || {};
-    const fallas = ['pdf', 'agenda', 'tarea', 'seg'].filter((k) => S[k] && !S[k].ok);
+    const fallas = ['pdf', 'inv', 'agenda', 'tarea', 'seg'].filter((k) => S[k] && !S[k].ok);
+    const envio = json('[' + (F.correo || '') + ']')[0];
     const filaV = (k, v) => (v ? '<div><dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd></div>' : '');
     c.innerHTML = '<a class="ic-volver" href="#">← Actas</a>' +
       '<div class="act-cab"><div><h1 class="ic-titulo">' + esc(F.Title) + ' ' + chip(F.estado) + '</h1><p class="ic-subtitulo">' + esc(F.tipo_trabajo) + ' · ' + esc(F.cliente) + (F.sede ? ' · ' + esc(F.sede) : '') + ' · ' + esc(textoFecha(F.fecha)) + '</p></div>' +
       '<div class="act-cab-acc"><button class="ic-btn" id="bPdf">⬇ Descargar PDF</button>' + (navigator.share ? '<button class="ic-btn sec" id="bComp">Compartir PDF</button>' : '') +
+      (F.estado === 'FIRMADA' ? '<button class="ic-btn sec" id="bMail">✉ Enviar por correo</button>' : '') +
       (F.pdf_url ? '<a class="ic-btn sec" href="' + esc(F.pdf_url) + '" target="_blank" rel="noopener">Abrir en SharePoint</a>' : '') + (F.estado === 'FIRMADA' && puede('anular') ? '<button class="ic-btn sec peligro" id="bAnular">Anular</button>' : '') + '</div></div>' +
       (F.estado === 'FIRMADA' ? '<div class="ic-alerta ok">Acta firmada por ambas partes el ' + esc(U.fmt.fechaHora(F.firmada_en)) + ' y bloqueada para edición.</div>' : '') +
       (F.estado === 'ANULADA' ? '<div class="ic-alerta">Acta anulada' + (F.anulada_motivo ? ': ' + esc(F.anulada_motivo) : '') + '.</div>' : '') +
-      (fallas.length && F.estado === 'FIRMADA' ? '<div class="ic-alerta">Quedó pendiente: ' + fallas.map((k) => ({ pdf: 'guardar el PDF en SharePoint', agenda: 'marcar la visita como Ejecutada', tarea: 'cerrar la tarea en Gestión de Clientes', seg: 'la nota en el seguimiento' }[k] + ' (' + esc(S[k].msg || '') + ')')).join('; ') +
+      (fallas.length && F.estado === 'FIRMADA' ? '<div class="ic-alerta">Quedó pendiente: ' + fallas.map((k) => ({ pdf: 'guardar el PDF en SharePoint', inv: 'actualizar el inventario instalado', agenda: 'marcar la visita como Ejecutada', tarea: 'cerrar la tarea en Gestión de Clientes', seg: 'la nota en el seguimiento' }[k] + ' (' + esc(S[k].msg || '') + ')')).join('; ') +
         '. <button class="ic-btn chico" id="bReint">Reintentar</button></div>' : '') +
       '<div class="act-consulta"><dl class="act-dl">' + filaV('Tipo de trabajo', F.tipo_trabajo) + filaV('Formato', F.formato) + filaV('Fecha', textoFecha(F.fecha)) + filaV('Orden de compra (OC)', F.oc) + filaV('Ticket / OS', F.ticket_os) +
       filaV('Agenda', F.actividad_id) + filaV('Gestión de Clientes', F.tar_id) + filaV('Técnico', F.tecnico_nombre) + filaV('Cliente', F.cliente) + filaV('NIT', F.nit) + filaV('Sede', F.sede) + filaV('Ciudad', F.ciudad) + filaV('Dirección', F.direccion) +
@@ -498,7 +545,7 @@ window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista:
       filaV('Motivo', F.motivo) + filaV('Resumen', F.resumen) + filaV('Equipos', F.equipos.map((e) => [e.equipo, e.modelo, e.serial, e.estado].filter(Boolean).join(' · ')).join('\n')) +
       filaV('Actividades', F.actividades.map((x) => x.libre ? x.actividad + ' (' + (x.resultado || '') + ')' : x.actividad).join(' · ')) + filaV('Estado general', F.resultado) + filaV('Recomendaciones', F.recomendaciones) +
       filaV('Pendientes', F.pendientes.map((p) => p.texto + (p.responsable ? ' · ' + p.responsable : '') + (p.fecha ? ' · ' + textoFecha(p.fecha) : '')).join('\n')) + filaV('Observaciones del cliente', F.obs_cliente) +
-      filaV('Aceptación', F.aceptacion) + filaV('Archivo', F.pdf_ruta) + filaV('Creada por', F.creado_por) + '</dl>' +
+      filaV('Aceptación', F.aceptacion) + filaV('Archivo', F.pdf_ruta) + (envio ? filaV('Enviada por correo', U.fmt.fechaHora(envio.en) + ' · ' + (envio.por || '') + ' → ' + (envio.para || []).join(', ')) : '') + filaV('Creada por', F.creado_por) + '</dl>' +
       '<div class="act-firmas lectura">' + [['Por Ideas Control', F.firma_ic, F.firma_ic_nombre, F.firma_ic_cargo, F.firma_ic_fecha], ['Por el cliente', F.firma_cli, F.firma_cli_nombre, [F.firma_cli_cargo, F.firma_cli_documento].filter(Boolean).join(' · '), F.firma_cli_fecha]]
         .map((x) => '<div class="act-firma-caja"><h3>' + x[0] + '</h3>' + (x[1] ? '<img class="act-firma-img" src="' + esc(x[1]) + '" alt="Firma">' : '<div class="ic-vacio">Sin firma</div>') + '<p><b>' + esc(x[2] || '') + '</b><br>' + esc(x[3] || '') + '<br><small>' + esc(U.fmt.fechaHora(x[4])) + '</small></p></div>').join('') + '</div><div id="galeria"></div></div>';
     ACT.fotos.galeria(c.querySelector('#galeria'), F.fotos);
@@ -508,9 +555,10 @@ window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista:
     if (bc) bc.onclick = async () => { try { const r = await pdf(); const file = new File([r.doc.output('blob')], r.nombre, { type: 'application/pdf' });
       if (navigator.canShare && !navigator.canShare({ files: [file] })) { r.doc.save(r.nombre); return; }
       await navigator.share({ files: [file], title: 'Acta ' + F.Title, text: 'Acta de entrega ' + F.Title + ' · ' + F.cliente }); } catch (er) { if (er && er.name !== 'AbortError') U.aviso(U.mensajeError(er), 'err', 8000); } };
+    const bm = c.querySelector('#bMail'); if (bm) bm.onclick = () => ACT.correo.dialogo(F, { alTerminar: (ok) => { if (ok) consulta(c, F); } });
     const br = c.querySelector('#bReint');
     if (br) br.onclick = () => {
-      U.modal('Reintentar', '<ul class="act-pasos">' + [['pdf', 'PDF en la carpeta del cliente'], ['agenda', 'Agenda: visita Ejecutada'], ['tarea', 'Gestión de Clientes: tarea Finalizada'], ['seg', 'Nota en el seguimiento']].map((p) => '<li data-p="' + p[0] + '"><span class="act-p-ic">…</span>' + esc(p[1]) + '<small></small></li>').join('') + '</ul><div class="ic-acciones"><button class="ic-btn" id="pOk" disabled>Listo</button></div>', (cu) => {
+      U.modal('Reintentar', '<ul class="act-pasos">' + [['pdf', 'PDF en la carpeta del cliente'], ['inv', 'Inventario instalado del cliente'], ['agenda', 'Agenda: visita Ejecutada'], ['tarea', 'Gestión de Clientes: tarea Finalizada'], ['seg', 'Nota en el seguimiento']].map((p) => '<li data-p="' + p[0] + '"><span class="act-p-ic">…</span>' + esc(p[1]) + '<small></small></li>').join('') + '</ul><div class="ic-acciones"><button class="ic-btn" id="pOk" disabled>Listo</button></div>', (cu) => {
         cu.querySelector('#pOk').onclick = () => { U.cerrarModal(); consulta(c, F); };
       });
       const paso = (k, est, msg) => { const li = document.querySelector('#ic-modal [data-p="' + k + '"]'); if (!li) return; li.className = est; li.querySelector('.act-p-ic').textContent = est === 'ok' ? '✓' : est === 'na' ? '—' : '!'; li.querySelector('small').textContent = msg || ''; };
@@ -588,7 +636,7 @@ window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista:
       await G.sitio(CFG.sitio.host, CFG.sitio.ruta);
       await IC.permisos.cargar(email);
       if (!puede('abrir')) { U.pantalla(raiz, { logo: CFG.logo, titulo: 'Sin acceso', texto: 'Su cuenta no tiene acceso a Actas de entrega. Pida a la Dirección de Operaciones que se lo dé en la Matriz de permisos.', boton: 'Volver al portal', alClic: () => IC.portal.volver() }); return; }
-      await Promise.all([Ope.cargarCatalogos().catch(() => {}), cargarEmpresas(), cargarTipos()]);
+      await Promise.all([Ope.cargarCatalogos().catch(() => {}), cargarEmpresas(), cargarTipos(), cargarProductos()]);
       App.personal = Ope.D.personal || [];
       App.yo = App.personal.find((p) => String(p.email || '').toLowerCase() === email) || null;
       try { await cargarActas(); }

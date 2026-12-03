@@ -89,3 +89,12 @@
 .act-sub { font-size: 16px; color: var(--ic-azul, #0E76BC); margin: 6px 0 8px; }
 .act-sub span { color: var(--ic-gris); font-weight: 400; }
 @media (max-width: 600px) { .act-fotos { grid-template-columns: repeat(2, 1fr); } }
+
+/* Equipos: producto fuera del catálogo */
+.act-fila input.act-noprod { border-color: var(--ic-err, #c0392b); background: #fff5f4; }
+/* Envío por correo */
+.act-correo-preg { margin: 14px 0 4px; padding: 10px 12px; background: #eef6fc; border-left: 4px solid var(--ic-azul, #0E76BC); border-radius: 6px; font-size: 14px; }
+.act-dest { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 12px; }
+.act-dest-f { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--ic-borde, #d6dee6); border-radius: 8px; }
+.act-dest-f input[type=email] { grid-column: 2; width: 100%; box-sizing: border-box; padding: 7px 9px; border: 1px solid var(--ic-borde, #d6dee6); border-radius: 6px; font: inherit; }
+.act-dest-f input[type=checkbox] { width: 18px; height: 18px; }

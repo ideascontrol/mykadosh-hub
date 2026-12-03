@@ -151,3 +151,30 @@ primero se guarda el borrador. Cada foto lleva una descripción opcional. El PDF
 página, reducidas a 1200 px), así que viajan con el PDF al descargarlo, compartirlo o abrirlo en SharePoint.
 INSTALACIÓN: Instalador de Programación › «Crear estructura» (crea la biblioteca ACT_Fotos y la columna ACT_Actas.fotos)
 y luego «Permisos de los técnicos» › Aplicar (da a los técnicos permiso de colaborar en ACT_Fotos).
+
+=====================================================================
+3 de diciembre de 2026 · Histórico de clientes (APP-122), inventario instalado, Actas v0.3.0, contacto principal
+=====================================================================
+1) Histórico de clientes (APP-122, /ideascontrol/Historico/) y pestaña «Histórico del cliente» en la ficha de Clientes (APP-115):
+   bitácora por cliente de operación (OPE_Actividades), seguimiento de casos, actas, Gestión de Clientes, proyectos y,
+   para quien tiene Comercial, cotizaciones e interacciones; más el inventario instalado. Módulo común: shared/js/historico.js.
+   Matriz: opción APP-122.abrir (permisos.js v0.1.3). Tarjeta en el Portal (Gestión Operativa).
+2) Inventario instalado por cliente: lista ACT_Inventario (un equipo por fila, serial único). Al firmar un acta de un tipo
+   cuya carpeta es 03_Instalaciones, sus equipos se agregan a la lista y se regenera un único Excel por cliente:
+   01_CLIENTES › [cliente] › 03_Instalaciones › Inventario_instalado_<CLIENTE>.xlsx. Módulo común: shared/js/inventario.js.
+3) Actas v0.3.0:
+   · Al escoger el cliente o la visita de la agenda se propone el contacto principal; si no hay, queda en blanco.
+   · Equipos: el nombre se elige del catálogo de productos (MAE_Productos, sin precios); sin columna de cantidad
+     (cada renglón es un equipo con serial único); no deja firmar con equipos fuera del catálogo o seriales repetidos.
+   · Al firmar pregunta si se envía por correo: cliente (correo del acta), contabilidad (asistente.admin@ideascontrol.com)
+     y técnico (correo de su ficha), con el PDF adjunto. Sale del buzón de quien envía. Botón «Enviar por correo» en la consulta.
+4) Clientes/Comercial: casilla «Contacto principal» en el contacto (uno por empresa; al marcar uno se desmarcan los demás).
+
+INSTALACIÓN:
+   a) Instalador de Comercial › Crear estructura (columna MAE_Contactos.principal).
+   b) Instalador de Programación › Crear estructura (lista ACT_Inventario, columna ACT_Actas.correo) y
+      Permisos de los técnicos › Aplicar (colaborar en ACT_Inventario; leer MAE_Productos).
+   c) Entra ID › Registros de aplicaciones › (app de las microapps) › Permisos de API › Agregar un permiso ›
+      Microsoft Graph › Permisos delegados › Mail.Send › Agregar; luego «Conceder consentimiento de administrador».
+      Sin esto, el envío por correo muestra «Falta el permiso Mail.Send».
+   d) Matriz de permisos: dar APP-122.abrir a quien deba ver el histórico (si la matriz está activa).

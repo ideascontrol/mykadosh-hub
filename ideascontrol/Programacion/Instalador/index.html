@@ -243,7 +243,11 @@ const LISTAS = [
     ['motivo', 'm'], ['resumen', 'm'], ['actividades', 'm'], ['equipos', 'm'], ['resultado', 't'], ['recomendaciones', 'm'], ['pendientes', 'm'], ['obs_cliente', 'm'], ['aceptacion', 't'],
     ['firma_ic', 'm'], ['firma_ic_nombre', 't'], ['firma_ic_cargo', 't'], ['firma_ic_fecha', 'dt'], ['firma_cli', 'm'], ['firma_cli_nombre', 't'], ['firma_cli_cargo', 't'], ['firma_cli_documento', 't'], ['firma_cli_fecha', 'dt'],
     ['firmada_en', 'dt'], ['pdf_url', 'm'], ['pdf_ruta', 'm'], ['sincronizacion', 'm'], ['creado_por', 't'], ['creado_por_email', 't', null, 1], ['anulada_motivo', 'm'],
-    ['fotos', 'm']] },   // registro fotográfico: JSON [{ id, nombre, desc, w, h, kb, en, por }] · archivos en la biblioteca ACT_Fotos
+    ['fotos', 'm'], ['correo', 'm']] },   // correo: JSON del último envío por correo { en, por, para[] } · registro fotográfico: JSON [{ id, nombre, desc, w, h, kb, en, por }] · archivos en la biblioteca ACT_Fotos
+  { n: 'ACT_Inventario', title: 'equipo_id', d: 'Inventario instalado por cliente: un equipo por fila (serial único), alimentado por las actas de instalación firmadas', cols: [
+    ['empresa_id', 't', null, 1], ['cliente', 't', null, 1], ['nit', 't'], ['sede', 't'], ['ciudad', 't'], ['producto_id', 't'], ['codigo_producto', 't'], ['equipo', 't'], ['modelo', 't'],
+    ['serial', 't', null, 1], ['ubicacion', 't'], ['estado_equipo', 't'], ['fecha_instalacion', 'd'], ['acta_id', 't', null, 1], ['tecnico_nombre', 't'], ['estado', 'c', ['ACTIVO', 'RETIRADO']],
+    ['registrado_por', 't'], ['observaciones', 'm']] },
   { n: 'ACT_Tipos', title: 'nombre', d: 'Tipos de trabajo de las actas: formato del PDF, carpeta del cliente y categoría de la tarea en Gestión de Clientes', cols: [
     ['formato', 't'], ['carpeta', 't'], ['categoria_tarea', 't'], ['orden', 'n'], ['estado', 'c', ESTADO]] },
   { n: 'CHK_Catalogo', title: 'catalogo_id', d: 'Checklist de Operaciones: categorías, tipos de elemento, tipos de documento, áreas y series', cols: [
@@ -1404,7 +1408,7 @@ const PERMISOS_TECNICOS = [
   ['NOV_Solicitudes', 3],       // además: cada técnico solo ve y edita sus propias solicitudes
   ['TAL_Programas', 2], ['TAL_Piezas', 2], ['TAL_Lecturas', 3], ['TAL_Coleccion', 2],
   ['TAR_Tareas', 3], ['TAR_Categorias', 2], ['MAE_Empresas', 2],   // APP-109 Gestión de Clientes: todo el personal ve y actualiza las tareas
-  ['ACT_Actas', 3], ['ACT_Fotos', 3], ['ACT_Tipos', 2], ['MAE_Contactos', 2], ['MAE_Sucursales', 2],   // APP-121 Actas: los técnicos llenan y firman; leen clientes, contactos y sedes
+  ['ACT_Actas', 3], ['ACT_Fotos', 3], ['ACT_Inventario', 3], ['ACT_Tipos', 2], ['MAE_Productos', 2], ['MAE_Contactos', 2], ['MAE_Sucursales', 2],   // APP-121 Actas: los técnicos llenan y firman; leen clientes, contactos y sedes
   ['SYS_Accesos', 2], ['SYS_Permisos', 2]          // solo lectura: cada app reconoce el rol que la Dirección le dio a la persona (p. ej. Consulta en Novedades)
 ];
 let tecnicosLista = [];

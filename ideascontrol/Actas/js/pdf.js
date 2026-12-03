@@ -61,8 +61,8 @@ window.ACT = window.ACT || {};
     const eq = json(a.equipos).filter((e) => e.equipo || e.serial);
     if (eq.length) {
       sec('4. Equipos entregados');
-      T({ head: [['Equipo', 'Fabricante / modelo', 'Serial / ID', 'Cant.', 'Ubicación', 'Estado final']], body: eq.map((e) => [e.equipo, e.modelo, e.serial, e.cantidad || '1', e.ubicacion, e.estado].map(limpio)),
-        columnStyles: { 3: { cellWidth: 12, halign: 'center' }, 5: { cellWidth: 28 } } });
+      T({ head: [['Equipo', 'Fabricante / modelo', 'Serial / ID', 'Ubicación', 'Estado final']], body: eq.map((e) => [e.equipo, e.modelo, e.serial, e.ubicacion, e.estado].map(limpio)),
+        columnStyles: { 4: { cellWidth: 28 } } });
     }
     sec((eq.length ? '5' : '4') + '. Actividades realizadas');
     const act = json(a.actividades), marcadas = act.filter((x) => x.marcada && !x.libre).map((x) => x.actividad), libres = act.filter((x) => x.libre && x.actividad);
@@ -154,21 +154,26 @@ window.ACT = window.ACT || {};
     const cod = clave(emp.codigo_cliente), cod2 = clave(emp.codigo_cliente_anterior), nit = clave(String(emp.nit || '').split('-')[0]), raz = clave(emp.razon_social);
     return L.find((x) => { const k = clave(x.name); return (cod && k.indexOf(cod) === 0) || (cod2 && k.indexOf(cod2) === 0) || (nit && nit.length >= 6 && k.indexOf(nit) >= 0) || (raz && raz.length >= 4 && k.indexOf(raz) >= 0); }) || null;
   }
-  // Sube el PDF y devuelve { webUrl, ruta }. emp = registro de MAE_Empresas (o { razon_social, nit })
-  async function subir(a, emp, carpetaTipo, blob) {
+  // Sube un archivo a la carpeta del cliente y devuelve { webUrl, ruta }. emp = registro de MAE_Empresas (o { razon_social, nit })
+  // o = { carpeta: '03_Instalaciones', sub: 'Actas de entrega' (o '' para dejarlo en la carpeta del tipo), nombre, tipo }
+  async function subirArchivo(a, emp, o, blob) {
     await biblioteca();
     emp = emp || { razon_social: a.cliente, nit: a.nit };
     const ex = buscarCliente(await carpetas([]), emp);
     const cli = ex ? ex.name : nombreCarpeta(((emp.codigo_cliente || emp.nit || '') + ' ' + (emp.razon_social || a.cliente)).trim());
     if (!ex) await asegurar([], cli);
-    const sub = carpetaTipo || '04_Mantenimiento';
-    await asegurar([cli], sub); await asegurar([cli, sub], CFG.docs.subcarpeta);
-    const partes = [cli, sub, CFG.docs.subcarpeta, nombreArchivo(a)];
+    const tipo = o.carpeta || '04_Mantenimiento';
+    await asegurar([cli], tipo);
+    const dir = [cli, tipo];
+    if (o.sub) { await asegurar(dir, o.sub); dir.push(o.sub); }
+    const partes = dir.concat([o.nombre]);
     const res = await fetch('https://graph.microsoft.com/v1.0/drives/' + drive.id + '/root:/' + ruta(partes) + ':/content',
-      { method: 'PUT', headers: { Authorization: 'Bearer ' + await IC.auth.token(), 'Content-Type': 'application/pdf' }, body: blob });
-    if (!res.ok) { const e = new Error(res.status === 401 || res.status === 403 ? 'No tiene permiso para guardar en la carpeta del cliente (sitio Ideas Control › 01_CLIENTES).' : 'SharePoint respondió ' + res.status); e.status = res.status; throw e; }
+      { method: 'PUT', headers: { Authorization: 'Bearer ' + await IC.auth.token(), 'Content-Type': o.tipo || 'application/octet-stream' }, body: blob });
+    if (!res.ok) { const e = new Error(res.status === 401 || res.status === 403 ? 'No tiene permiso para guardar en la carpeta del cliente (sitio Ideas Control › 01_CLIENTES).' : res.status === 423 ? 'El archivo está abierto y bloqueado por otra persona; ciérrelo y use «Reintentar».' : 'SharePoint respondió ' + res.status); e.status = res.status; throw e; }
     const it = await res.json();
     return { webUrl: it.webUrl, ruta: [CFG.docs.biblioteca].concat(partes).join(' › ') };
   }
-  ACT.pdf = { generar, subir, nombreArchivo };
+  // Sube el PDF del acta a [cliente] › [carpeta del tipo] › Actas de entrega
+  const subir = (a, emp, carpetaTipo, blob) => subirArchivo(a, emp, { carpeta: carpetaTipo, sub: CFG.docs.subcarpeta, nombre: nombreArchivo(a), tipo: 'application/pdf' }, blob);
+  ACT.pdf = { generar, subir, subirArchivo, nombreArchivo };
 })();

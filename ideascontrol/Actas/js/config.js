@@ -6,7 +6,7 @@
    Datos: ACT_Actas y ACT_Tipos (IC Apps). PDF: sitio Ideas Control › 01_CLIENTES › [cliente] › [carpeta del tipo] › Actas de entrega.
    ===================================================================== */
 window.CFG = {
-  app: { id: 'APP-121', nombre: 'Actas de entrega', version: '0.2.0' },
+  app: { id: 'APP-121', nombre: 'Actas de entrega', version: '0.3.0' },
   auth: {
     clientId: 'bfe1678b-5690-4aa5-8ce8-6c2522b2a7d0',
     tenantId: 'f947955a-8748-4cc4-a54b-61ad1d4b0ba7',
@@ -50,6 +50,8 @@ window.CFG = {
     'La aceptación no limita las obligaciones de garantía, soporte o atención de incidentes que correspondan de acuerdo con las condiciones comerciales y contractuales aplicables.'
   ],
   // Gestión de Clientes (APP-109): estado y nota al firmar
+  // Envío del acta por correo al firmar (sale del buzón de quien envía; permiso delegado Mail.Send en Entra ID)
+  correo: { contabilidad: 'asistente.admin@ideascontrol.com' },
   tareaFinal: 'Finalizada',
   notaFirma: 'Acta firmada'
 };
