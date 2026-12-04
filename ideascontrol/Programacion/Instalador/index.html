@@ -1207,6 +1207,19 @@ async function crearBiblioteca(def) {
   return l.id;
 }
 
+// Columnas nuevas en listas que crea el Instalador de Comercial (para no depender de correr los dos instaladores)
+const COLUMNAS_EXTRA = [['MAE_Contactos', ['principal', 'b']]];
+async function columnasExtra() {
+  for (const [lista, col] of COLUMNAS_EXTRA) {
+    const id = listasExistentes[lista];
+    if (!id) { log(lista + ': no existe todavía (la crea el Instalador de Comercial)', 'warn'); continue; }
+    const cols = await graphAll('/sites/' + sitio.id + '/lists/' + id + '/columns?$select=name');
+    if (cols.some((c) => c.name === col[0])) { log(lista + ': columna ' + col[0] + ' ya existía', 'ok'); continue; }
+    await graph('POST', '/sites/' + sitio.id + '/lists/' + id + '/columns', columna(col));
+    log(lista + ': columna ' + col[0] + ' creada', 'ok');
+  }
+}
+
 // ====== PASOS ======
 let sitio = null, listasExistentes = {};
 
@@ -1321,6 +1334,7 @@ async function crearEstructura() {
     log('Creando listas…', 'title');
     for (const def of LISTAS) { progreso(i, total, def.n); await crearOActualizarLista(def); i++; progreso(i, total); }
     for (const def of BIBLIOTECAS) await crearBiblioteca(def);
+    await columnasExtra();
     log('Cargando datos iniciales…', 'title');
     progreso(i, total, 'Datos iniciales'); await cargarSemillas(); i++;
     progreso(i, total, 'Director de Operaciones'); await registrarDirector(); i++;
