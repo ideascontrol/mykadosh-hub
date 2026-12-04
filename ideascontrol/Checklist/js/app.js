@@ -161,7 +161,7 @@ const App = { usuario: null, items: [], cat: [], docs: {}, docsOk: false, sel: n
   function vistaChecklist(c) {
     const f = App.filtro;
     c.innerHTML = '<div class="ic-barra"><div><h1 class="ic-titulo">Checklist</h1><p class="ic-subtitulo" style="margin:0">Cambie el estado directo en la lista o haga clic en un elemento para editarlo. Marque varios para reclasificarlos juntos. Los códigos en azul abren el documento para leerlo.</p></div><span class="espacio"></span>' +
-      '<button class="ic-btn sec" id="bExcel">⬇ Excel</button><button class="ic-btn" id="bNuevo">+ Nuevo elemento</button></div>' +
+      '<button class="ic-btn sec" id="bCruce" title="Marcar como completados los elementos cuyo documento ya está publicado en Gestión documental">✓ Cruzar con Gestión documental</button><button class="ic-btn sec" id="bExcel">⬇ Excel</button><button class="ic-btn" id="bNuevo">+ Nuevo elemento</button></div>' +
       '<div class="ic-filtros">' + sel('fCat', [['', 'Todas las categorías']].concat(valores('CATEGORIA').map((x) => [x, x])), f.categoria) +
         sel('fTip', [['', 'Todo tipo']].concat(valores('TIPO').map((x) => [x, x])), f.tipo) +
         sel('fEst', [['', 'Todo estado'], ['ABIERTOS', 'Sin terminar'], ['VENCIDOS', 'Fecha vencida']].concat(CFG.estados.map((x) => [x, x])), f.estado) +
@@ -242,8 +242,54 @@ const App = { usuario: null, items: [], cat: [], docs: {}, docsOk: false, sel: n
     c.querySelector('#bLimpiar').onclick = () => { limpiarFiltro(); vistaChecklist(c); };
     c.querySelector('#bNuevo').onclick = () => formItem(null, pintar);
     c.querySelector('#bExcel').onclick = () => exportar().catch((e) => U.aviso(e.message, 'err'));
+    c.querySelector('#bCruce').onclick = () => cruceDocumental(pintar);
     pintar();
   }
+  // =====================================================================
+  // CRUCE CON GESTIÓN DOCUMENTAL
+  // Un elemento coincide cuando TODOS los códigos de documento que tiene (campo «Código doc.»
+  // y los que aparezcan en observaciones) están publicados en la biblioteca 00_Documentacion_Maestra.
+  // Se marca «Completado», Fecha objetivo = hoy y, si no la tenía, Fecha completado = hoy.
+  // =====================================================================
+  async function cruceDocumental(alTerminar) {
+    if (!App.docsOk) await cargarDocs();
+    if (!App.docsOk) { U.aviso('No se pudo leer la biblioteca de Gestión documental. Revisa tu acceso al sitio Ideas Control e inténtalo de nuevo.', 'err', 9000); return; }
+    const f0 = hoy(), conCod = App.items.filter((i) => docsDe(i).length);
+    const coinciden = conCod.filter((i) => docsDe(i).every((x) => App.docs[x]));
+    const parciales = conCod.filter((i) => !docsDe(i).every((x) => App.docs[x]) && docsDe(i).some((x) => App.docs[x]));
+    const L = coinciden.filter((i) => !(i.estado === 'Completado' && dia(i.fecha_objetivo) === f0));
+    const listos = coinciden.length - L.length;
+    const fila = (i) => '<tr><td class="chk-c"><input type="checkbox" data-id="' + esc(i.Title) + '" checked></td><td>' + docsDe(i).map((x) => '<span class="chk-doc pub">' + esc(x) + '</span>').join(' ') + '</td><td>' + esc(resumir(i.elemento, 70)) + '</td><td>' + esc(i.estado || '—') + '</td><td>' + esc(textoFecha(dia(i.fecha_objetivo)) || '—') + '</td></tr>';
+    U.modal('Cruzar con Gestión documental',
+      '<div class="ic-form"><p style="margin-top:0">' + Object.keys(App.docs).length + ' documentos publicados · ' + conCod.length + ' elementos con código · <b>' + coinciden.length + ' coinciden</b>' + (listos ? ' (' + listos + ' ya estaban completados con fecha de hoy)' : '') + '.</p>' +
+      (L.length ? '<p>Los marcados quedarán en <b>Completado</b> con Fecha objetivo <b>' + esc(textoFecha(f0)) + '</b>. Desmarca los que no quieras cambiar.</p>' +
+        '<div class="ic-tabla-caja" style="max-height:50vh;overflow:auto"><table class="ic-tabla"><thead><tr><th class="chk-c"><input type="checkbox" id="cTodo" checked></th><th>Código</th><th>Elemento</th><th>Estado actual</th><th>Fecha objetivo</th></tr></thead><tbody>' + L.map(fila).join('') + '</tbody></table></div>'
+        : '<div class="ic-vacio">No hay elementos por cambiar.</div>') +
+      (parciales.length ? '<p class="ic-subtitulo">No se tocan ' + parciales.length + ' elemento(s) con varios códigos donde falta publicar alguno: ' + parciales.slice(0, 8).map((i) => esc(docsDe(i).filter((x) => !App.docs[x]).join(', '))).join(' · ') + (parciales.length > 8 ? '…' : '') + '</p>' : '') +
+      '<p id="cEst" class="ic-subtitulo"></p><div class="ic-acciones"><button type="button" class="ic-btn sec" id="cNo">Cerrar</button>' + (L.length ? '<button type="button" class="ic-btn" id="cOk">✓ Marcar completados</button>' : '') + '</div></div>', (cu) => {
+      cu.querySelector('#cNo').onclick = () => U.cerrarModal();
+      const todo = cu.querySelector('#cTodo');
+      if (todo) todo.onchange = () => cu.querySelectorAll('[data-id]').forEach((x) => { x.checked = todo.checked; });
+      const ok = cu.querySelector('#cOk'); if (!ok) return;
+      ok.onclick = async () => {
+        const ids = new Set(Array.from(cu.querySelectorAll('[data-id]:checked')).map((x) => x.dataset.id));
+        const S = L.filter((i) => ids.has(i.Title));
+        if (!S.length) { cu.querySelector('#cEst').textContent = 'Marca al menos un elemento.'; return; }
+        let k = 0, malos = [];
+        await U.conCarga(ok, async () => {
+          for (const it of S) {
+            const cc = Object.assign({ fecha_objetivo: f0 }, camposEstado(it, 'Completado'));
+            try { await G.actualizar('CHK_Items', it._id, cc); Object.assign(it, cc); } catch (er) { malos.push(it.Title + ': ' + U.mensajeError(er)); }
+            ok.textContent = (++k) + ' de ' + S.length + '…';
+          }
+        });
+        U.cerrarModal();
+        U.aviso((S.length - malos.length) + ' elemento(s) marcados como completados' + (malos.length ? ' · fallaron ' + malos.length + ': ' + malos.slice(0, 3).join(' · ') : ''), malos.length ? 'warn' : 'ok', malos.length ? 12000 : 5000);
+        await cargar(); if (alTerminar) alTerminar();
+      };
+    });
+  }
+
   // Al completar se guarda la fecha; si vuelve a abrirse, se borra
   function camposEstado(it, est) {
     const c = { estado: est };

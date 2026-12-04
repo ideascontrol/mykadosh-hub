@@ -178,3 +178,10 @@ INSTALACIÓN:
       Microsoft Graph › Permisos delegados › Mail.Send › Agregar; luego «Conceder consentimiento de administrador».
       Sin esto, el envío por correo muestra «Falta el permiso Mail.Send».
    d) Matriz de permisos: dar APP-122.abrir a quien deba ver el histórico (si la matriz está activa).
+
+4 de diciembre de 2026 · Checklist de Operaciones (APP-113) v0.2.0 · Cruce con Gestión documental
+- Nuevo botón «✓ Cruzar con Gestión documental» en la pestaña Checklist.
+- Un elemento coincide cuando TODOS sus códigos de documento (campo Código doc. y los que aparezcan en
+  observaciones) están publicados en 00_Documentacion_Maestra (no se cuentan los obsoletos).
+- Muestra la lista para revisar y desmarcar; al confirmar deja Estado = Completado, Fecha objetivo = hoy
+  y Fecha completado = hoy si no la tenía. Los elementos con algún código aún sin publicar no se tocan.
