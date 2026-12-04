@@ -317,16 +317,21 @@
           try {
             const campos = { nombres: v.nombres, apellidos: v.apellidos, cargo: v.cargo, area: v.area, celular: v.celular, telefono: v.telefono,
               extension: v.extension, email: v.email.toLowerCase(), sucursal_id: v.sucursal_id, autoriza_datos: v.autoriza_datos, cumpleanos: v.cumpleanos, principal: !!v.principal };
-            let miId = x.Title;
-            if (nuevo) {
-              miId = 'CON-' + pad(await G.siguiente('CON'), 6);
-              await G.crear('MAE_Contactos', Object.assign({ Title: miId, empresa_id: emp.Title, estado: 'ACTIVO' }, campos));
-            } else await G.actualizar('MAE_Contactos', x._id, campos, x._etag);
+            let miId = x.Title, sinPrincipal = false;
+            if (nuevo) miId = 'CON-' + pad(await G.siguiente('CON'), 6);
+            const grabar = (c) => nuevo ? G.crear('MAE_Contactos', Object.assign({ Title: miId, empresa_id: emp.Title, estado: 'ACTIVO' }, c)) : G.actualizar('MAE_Contactos', x._id, c, x._etag);
+            try { await grabar(campos); }
+            catch (e1) {
+              // La columna «principal» se crea con el Instalador de Comercial (Crear estructura). Mientras no exista, se guarda el resto del contacto.
+              if (!/principal/i.test(e1.message || '') || !/not recognized|no se reconoce/i.test(e1.message || '')) throw e1;
+              delete campos.principal; sinPrincipal = true; await grabar(campos);
+            }
+            if (sinPrincipal) U.aviso('Contacto guardado, pero sin la marca de «Contacto principal»: falta crear esa columna. Un administrador debe abrir el Instalador de Comercial y dar clic en «Crear estructura».', 'warn', 12000);
             // Solo un contacto principal por empresa: al marcar este, se desmarcan los demás
-            if (v.principal) for (const o of datos.contactos.filter((o) => o.empresa_id === emp.Title && o.Title !== miId && o.principal)) {
+            if (v.principal && !sinPrincipal) for (const o of datos.contactos.filter((o) => o.empresa_id === emp.Title && o.Title !== miId && o.principal)) {
               try { await G.actualizar('MAE_Contactos', o._id, { principal: false }); } catch (e2) { console.warn(e2); }
             }
-            U.cerrarModal(); U.aviso(nuevo ? 'Contacto agregado' : 'Contacto actualizado', 'ok');
+            U.cerrarModal(); if (!sinPrincipal) U.aviso(nuevo ? 'Contacto agregado' : 'Contacto actualizado', 'ok');
             await refrescarFicha(emp.Title);
           } catch (er) { console.error(er); U.aviso(U.mensajeError(er), 'err', 7000); }
         });
