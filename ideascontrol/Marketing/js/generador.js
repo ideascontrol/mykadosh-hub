@@ -487,7 +487,15 @@ window.MKT_GEN = (function () {
     if (!words.length && !jsons.length) { el.innerHTML = '<p class="sec" style="margin:10px 0 0">Todavía no hay ' + (tipo === 'contenido' ? 'contenido' : 'newsletter') + ' generado para esta semana en SharePoint.</p>'; return; }
     const f = (x) => new Date(x.lastModifiedDateTime).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
     const reciente = (arr) => arr.slice().sort((a, b) => String(b.lastModifiedDateTime).localeCompare(String(a.lastModifiedDateTime)))[0];
-    const j = reciente(jsons);
+    let j = reciente(jsons);
+    // Si lo guardado es anterior a las publicaciones actuales del tema (por ejemplo, el plan se reemplazó), es de un plan anterior
+    const creadas = App.pubs.filter((p) => p.tema_id === t.Title).map((p) => String(p._creado || '')).filter(Boolean).sort();
+    const ultimo = reciente(words.concat(jsons)), viejo = tipo === 'contenido' && creadas.length && ultimo && String(ultimo.lastModifiedDateTime) < creadas[creadas.length - 1];
+    if (viejo) {
+      el.innerHTML = '<div class="gen-aviso" style="margin-top:12px"><b>Hay un Word de un plan anterior en la carpeta de esta semana</b> (' + words.map((w) => '<a href="' + esc(w.webUrl) + '" target="_blank" rel="noopener">' + esc(w.name) + ' ↗</a> · ' + esc(f(w))).join(', ') +
+        ').<br>Es de antes de que se crearan las publicaciones actuales, así que no corresponde a ellas. Genera con «Copiar prompt»: al guardar se reemplaza.</div>';
+      return;
+    }
     el.innerHTML = '<div class="gen-ok" style="margin-top:12px"><b>✅ Ya se generó para esta semana.</b>' +
       (words.length ? '<ul>' + words.map((w) => '<li><a href="' + esc(w.webUrl) + '" target="_blank" rel="noopener">' + esc(w.name) + ' ↗</a> <span class="sec">(' + esc(f(w)) + ')</span></li>').join('') + '</ul>' : '') +
       (pubs.length ? '<p class="sec" style="margin:6px 0 0">' + pubs.length + ' publicaciones de esta semana tienen el copy generado: <a href="#lista">ver en Publicaciones</a>. <button class="ic-btn sec chico" id="gImgs">📅 Copys y prompts de imágenes por día</button></p>' : '') +

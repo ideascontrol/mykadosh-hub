@@ -243,3 +243,7 @@ INSTALACIÓN:
 5 de diciembre de 2026 · Marketing (APP-112) v0.13.2 · «Se guarda en» más simple
 - Muestra la publicación destino como texto; el selector queda escondido en «cambiar».
 - Ya no intercambia destinos entre piezas: las publicaciones asignadas a otra pieza aparecen como «ya asignada» y no se pueden elegir.
+
+5 de diciembre de 2026 · Marketing (APP-112) v0.13.3 · Word de un plan anterior
+- En Generar, si el Word/respuesta guardados en la carpeta de la semana son anteriores a las publicaciones actuales del tema
+  (el plan se reemplazó), se avisa que son de un plan anterior y no se ofrece «Usar la respuesta guardada».
