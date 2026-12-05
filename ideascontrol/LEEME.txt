@@ -195,3 +195,8 @@ INSTALACIÓN:
   El reemplazo descarga antes una copia del checklist actual y deja en el catálogo solo las áreas y tipos del Excel.
 - Al aprobar un elemento: % Avance = 100 y, si no tenía, Fin = hoy. El cruce con Gestión documental deja
   Aprobado, 100 % y Fin = hoy.
+
+5 de diciembre de 2026 · Marketing (APP-112) v0.11.1 · Registrar métricas: buscador de publicaciones
+- La lista desplegable se cambió por un buscador con filtros: texto (título o código), red, mes (con año),
+  estado y «Solo sin métricas» (marcado por defecto al registrar). Muestra fecha completa con año.
+- Se elige con un clic; la publicación elegida se confirma debajo y llena nombre, red y fechas como antes.

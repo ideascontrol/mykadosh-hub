@@ -657,12 +657,24 @@ const App = { usuario: null, temas: [], pubs: [], mets: [], semana: null, filtro
     const nueva = !m.Title;
     // Todas las publicaciones (no canceladas), las más recientes primero; el buscador filtra la lista
     const pubsOp = App.pubs.filter((p) => p.estado !== 'Cancelada' || p.Title === m.publicacion_id).slice().reverse();
+    const conMet = new Set(App.mets.filter((x) => x.publicacion_id && x !== m).map((x) => x.publicacion_id));
+    const canalesOp = CFG.canales.concat(pubsOp.map((p) => p.canal)).filter((x, i, A) => x && A.indexOf(x) === i);
+    const mesesOp = pubsOp.map((p) => dia(p.fecha).slice(0, 7)).filter((x, i, A) => x && A.indexOf(x) === i).sort().reverse();
+    const estadosOp = pubsOp.map((p) => p.estado).filter((x, i, A) => x && A.indexOf(x) === i);
+    const pubIni = pubDe(m.publicacion_id);
+    const mesIni = pubIni ? dia(pubIni.fecha).slice(0, 7) : (mesesOp.indexOf(hoyISO().slice(0, 7)) >= 0 ? hoyISO().slice(0, 7) : '');
+    const nombreMes = (ym) => { const t = new Date(ym + '-15T12:00:00').toLocaleDateString('es-CO', { month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); };
+    const fLarga = (iso) => iso ? new Date(dia(iso) + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : 'Sin fecha';
     const temasOp = App.temas.filter((t) => t.estado !== 'INACTIVO').slice().sort((a, b) => dia(b.semana_inicio).localeCompare(dia(a.semana_inicio)));
     U.modal(nueva ? 'Registrar métricas' : 'Métricas ' + m.Title, '<form class="ic-form" id="fMet"><div class="ic-campos">' +
-      '<div class="ic-campo c12"><label for="m_pub">Publicación</label><input type="search" id="m_buscar" placeholder="Buscar por título, red, código o fecha…" autocomplete="off" style="margin-bottom:6px">' +
-        '<select id="m_pub" name="publicacion_id"><option value="">— Sin vincular (campaña paga u otra que no está en Publicaciones) —</option>' +
-        pubsOp.map((p) => '<option value="' + esc(p.Title) + '"' + (p.Title === m.publicacion_id ? ' selected' : '') + '>' + esc(fCorta(p.fecha) + ' · ' + p.canal + ' · ' + (p.titulo || '') + ' · ' + p.Title + (p.estado !== 'Publicada' ? ' (' + p.estado + ')' : '')) + '</option>').join('') + '</select>' +
-        '<span class="ayuda">Aparecen todas las publicaciones, en cualquier estado. Si no está, deje «Sin vincular».</span></div>' +
+      '<div class="ic-campo c12"><label>Publicación</label><input type="hidden" id="m_pub" name="publicacion_id" value="' + esc(m.publicacion_id || '') + '">' +
+        '<div class="mkt-pbus"><input type="search" id="m_buscar" placeholder="Buscar por título o código…" autocomplete="off">' +
+        '<select id="m_fRed"><option value="">Todas las redes</option>' + canalesOp.map((x) => '<option>' + esc(x) + '</option>').join('') + '</select>' +
+        '<select id="m_fMes"><option value="">Todos los meses</option>' + mesesOp.map((x) => '<option value="' + x + '"' + (x === mesIni ? ' selected' : '') + '>' + esc(nombreMes(x)) + '</option>').join('') + '</select>' +
+        '<select id="m_fEst"><option value="">Todo estado</option>' + estadosOp.map((x) => '<option>' + esc(x) + '</option>').join('') + '</select>' +
+        '<label class="ic-check mkt-pbus-chk"><input type="checkbox" id="m_fSin"' + (nueva ? ' checked' : '') + '> <span>Solo sin métricas</span></label></div>' +
+        '<div class="mkt-plista" id="m_lista"></div><div class="mkt-psel" id="m_sel"></div>' +
+        '<span class="ayuda">Filtra por red, mes o estado y da clic en la publicación. Si no está en Publicaciones (campaña paga u otra), elige «Sin vincular».</span></div>' +
       (nueva ? '<div class="ic-campo c12 mkt-alta" id="m_alta"><label class="ic-check"><input type="checkbox" name="crear_pub" id="m_crear"> <span><b>Agregarla también a Publicaciones</b> (ya publicada) — para campañas o posts hechos por fuera del plan</span></label>' +
         '<div class="ic-campos" id="m_altaCampos" hidden style="margin-top:8px">' +
         '<div class="ic-campo c4"><label for="m_canal">Canal</label><select id="m_canal" name="canal">' + opciones(CFG.canales, '', 'Seleccione…') + '</select></div>' +
@@ -689,13 +701,25 @@ const App = { usuario: null, temas: [], pubs: [], mets: [], semana: null, filtro
         f.red.addEventListener('change', () => { const cn = c.querySelector('#m_canal'); if (!cn.value) { const op = CFG.canales.find((x) => redDeCanal(x) === f.red.value); if (op) cn.value = op; } });
       }
       verAlta();
-      // Buscador: deja en la lista solo las publicaciones que coinciden (la elegida siempre queda)
-      const todas = Array.from(sp.options).map((o) => [o.value, o.textContent]);
-      c.querySelector('#m_buscar').oninput = (e) => {
-        const q = U.norm(e.target.value), sel = sp.value;
-        sp.innerHTML = todas.filter((o) => !o[0] || o[0] === sel || !q || U.norm(o[1]).indexOf(q) >= 0).map((o) => '<option value="' + esc(o[0]) + '"' + (o[0] === sel ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('');
-        if (q && !sel) { const pri = Array.from(sp.options).find((o) => o.value); if (pri) { sp.value = pri.value; sp.onchange(); } }
+      // Buscador de publicaciones: filtros (texto, red, mes, estado, sin métricas) + lista para elegir con un clic
+      const lst = c.querySelector('#m_lista'), selTxt = c.querySelector('#m_sel');
+      const fila = (p) => '<button type="button" class="mkt-pfila' + (p.Title === sp.value ? ' on' : '') + '" data-v="' + esc(p.Title) + '"><span class="f">' + esc(fLarga(p.fecha)) + '</span><span class="r">' + esc(p.canal || '') + '</span>' +
+        '<span class="t">' + esc(p.titulo || '(sin título)') + '</span><span class="k">' + esc(p.Title) + (p.estado !== 'Publicada' ? ' · ' + esc(p.estado) : '') + (conMet.has(p.Title) ? ' · <b>ya tiene métricas</b>' : '') + '</span></button>';
+      const pintarSel = () => {
+        const p = pubDe(sp.value);
+        selTxt.innerHTML = p ? '✔ <b>' + esc(p.titulo || p.Title) + '</b> · ' + esc(p.canal || '') + ' · ' + esc(fLarga(p.fecha)) + ' · ' + esc(p.Title) : (sp.value === '' ? 'Sin vincular a una publicación.' : '');
       };
+      const filtrarPubs = () => {
+        const q = U.norm(c.querySelector('#m_buscar').value), red = c.querySelector('#m_fRed').value, mes = c.querySelector('#m_fMes').value, est = c.querySelector('#m_fEst').value, sin = c.querySelector('#m_fSin').checked;
+        const L = pubsOp.filter((p) => (!red || p.canal === red) && (!mes || dia(p.fecha).slice(0, 7) === mes) && (!est || p.estado === est) && (!sin || !conMet.has(p.Title)) &&
+          (!q || U.norm([p.titulo, p.Title, p.canal].join(' ')).indexOf(q) >= 0));
+        lst.innerHTML = '<button type="button" class="mkt-pfila sinv' + (!sp.value ? ' on' : '') + '" data-v=""><span class="t">— Sin vincular (campaña paga u otra que no está en Publicaciones) —</span></button>' +
+          (L.length ? L.slice(0, 200).map(fila).join('') + (L.length > 200 ? '<p class="ayuda">Hay ' + L.length + '; afina los filtros para ver el resto.</p>' : '') : '<p class="ayuda" style="padding:8px">No hay publicaciones con estos filtros.</p>');
+        lst.querySelectorAll('.mkt-pfila').forEach((b) => { b.onclick = () => { sp.value = b.dataset.v; lst.querySelectorAll('.mkt-pfila').forEach((x) => x.classList.toggle('on', x === b)); pintarSel(); sp.onchange(); }; });
+        const on = lst.querySelector('.mkt-pfila.on:not(.sinv)'); if (on) on.scrollIntoView({ block: 'nearest' });
+      };
+      ['m_buscar', 'm_fRed', 'm_fMes', 'm_fEst', 'm_fSin'].forEach((id) => { const el = c.querySelector('#' + id); el.addEventListener(id === 'm_buscar' ? 'input' : 'change', filtrarPubs); });
+      filtrarPubs(); pintarSel();
       f.fecha_publicacion.addEventListener('change', () => { if (f.fecha_publicacion.value) f.fecha_campana.value = lunesDe(f.fecha_publicacion.value); });
       const del = c.querySelector('#mDel');
       if (del) del.onclick = async () => {
