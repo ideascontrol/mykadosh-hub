@@ -1,5 +1,19 @@
-/* Centro de conocimiento de Ideas Control: lista de artículos (newsletters). Generado por scratchpad/news/gen.py. */
+/* Centro de conocimiento de Ideas Control: lista de artículos (newsletters), del más reciente al más antiguo. Generado por Marketing (APP-112). */
 window.IC_ARTICULOS = [
+ {
+  "slug": "tardanzas-y-llegadas-tarde",
+  "titulo": "Tardanzas y llegadas tarde: ¿cuánto le cuestan a tu operación?",
+  "titulo1": "Tardanzas y llegadas tarde:",
+  "titulo2": "¿cuánto le cuestan a tu operación?",
+  "resumen": "Diez minutos parecen poca cosa. Multiplicados por días, personas y meses, se convierten en tiempo laboral que nadie está midiendo.",
+  "tema": "Problema y educación",
+  "fecha": "2026-12-07",
+  "fecha_txt": "7 de diciembre de 2026",
+  "minutos": 4,
+  "herramienta": "Diagnóstico de Madurez en Tiempo y Asistencia",
+  "herramienta_url": "https://www.mykadosh.com/ideascontrol/DiagnosticoMadurezTyA/",
+  "url": "https://www.mykadosh.com/ideascontrol/Recursos/tardanzas-y-llegadas-tarde/"
+ },
  {
   "slug": "diferencias-de-nomina",
   "titulo": "¿Sabes por qué tu nómina cambia? Las diferencias empiezan antes del cálculo",
