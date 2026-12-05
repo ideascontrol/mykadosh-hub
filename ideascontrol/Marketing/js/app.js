@@ -548,7 +548,7 @@ const App = { usuario: null, temas: [], pubs: [], mets: [], semana: null, filtro
     const bpl = raiz.querySelector('#bPlan'); if (bpl) bpl.onclick = () => MKT_PLAN.dialogo(async () => { await cargar(); vistaTemas(raiz); });
     pintar();
   }
-  const CAMPOS_TEMA = [['tema', 'Tema / título de trabajo', 't'], ['semana_inicio', 'Semana (lunes)', 'date'], ['categoria', 'Categoría', 't'], ['hook', 'Hook / guion', 'm'], ['problema', 'Problema', 'm'],
+  const CAMPOS_TEMA = [['tema', 'Tema / título de trabajo', 't'], ['semana_inicio', 'Semana (lunes)', 'date'], ['categoria', 'Categoría', 't'], ['dolor', 'Dolor', 't'], ['pregunta', 'Pregunta que revela el problema', 'm'], ['hook', 'Hook / guion', 'm'], ['problema', 'Problema', 'm'],
     ['autoridad', 'Autoridad', 'm'], ['solucion', 'Solución', 'm'], ['cta', 'CTA', 'm'], ['valor', 'Valor agregado', 'm'], ['seo', 'SEO', 't'], ['objetivo', 'Objetivo', 'm'], ['enfoque', 'Enfoque', 'm'],
     ['proposito', 'Propósito', 'm'], ['promesa', 'Promesa', 'm'], ['kpis', 'KPIs', 'm'], ['microapp', 'Microapp sugerida', 't'], ['cta_microapp', 'CTA sugerido con microapp', 'm'], ['hashtags', 'Hashtags', 'm'], ['palabras', 'Palabras clave', 'm'],
     ['publico', 'Público prioritario', 'm'], ['recurso_visual', 'Recurso visual / indicación de producción', 'm'], ['etapa_embudo', 'Etapa del embudo', 't'], ['control_previo', 'Control previo a publicación', 'm']];

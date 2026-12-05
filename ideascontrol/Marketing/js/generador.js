@@ -90,7 +90,7 @@ window.MKT_GEN = (function () {
 
   // ---------- prompt ----------
   function matriz(t) {
-    const campos = [['tema', 'Tema / título de trabajo'], ['hook', 'Hook / Guion'], ['problema', 'Problema'], ['autoridad', 'Autoridad'], ['solucion', 'Solución'], ['cta', 'CTA'],
+    const campos = [['tema', 'Tema / título de trabajo'], ['dolor', 'Dolor del cliente'], ['pregunta', 'Pregunta que revela el problema'], ['hook', 'Hook / Guion'], ['problema', 'Problema'], ['autoridad', 'Autoridad'], ['solucion', 'Solución'], ['cta', 'CTA'],
       ['valor', 'Valor Agregado'], ['seo', 'SEO'], ['objetivo', 'Objetivo'], ['enfoque', 'Enfoque'], ['proposito', 'Propósito'], ['promesa', 'Promesa'], ['microapp', 'Microapp sugerida'],
       ['cta_microapp', 'CTA sugerido con microapp'], ['palabras', 'Palabras clave'], ['categoria', 'Categoría'],
       ['publico', 'Público prioritario'], ['etapa_embudo', 'Etapa del embudo'], ['recurso_visual', 'Recurso visual / indicación de producción'], ['control_previo', 'Control previo a publicación (verificar antes de publicar)']];
@@ -659,7 +659,7 @@ window.MKT_GEN = (function () {
 
   // ---------- ¿cambió el tema después de generar? ----------
   // Al generar se guarda una «foto» de la matriz del tema; si después cambia, se avisa para volver a generar.
-  const CAMPOS_MATRIZ = [['tema', 'Tema'], ['kpis', 'KPIs'], ['hook', 'Hook / guion'], ['problema', 'Problema'], ['autoridad', 'Autoridad'], ['solucion', 'Solución'], ['cta', 'CTA'],
+  const CAMPOS_MATRIZ = [['tema', 'Tema'], ['dolor', 'Dolor'], ['pregunta', 'Pregunta que revela el problema'], ['kpis', 'KPIs'], ['hook', 'Hook / guion'], ['problema', 'Problema'], ['autoridad', 'Autoridad'], ['solucion', 'Solución'], ['cta', 'CTA'],
     ['valor', 'Valor agregado'], ['seo', 'SEO'], ['objetivo', 'Objetivo'], ['enfoque', 'Enfoque'], ['proposito', 'Propósito'], ['promesa', 'Promesa'], ['microapp', 'Microapp sugerida'],
     ['cta_microapp', 'CTA con microapp'], ['palabras', 'Palabras clave'], ['categoria', 'Categoría'], ['hashtags', 'Hashtags'], ['semana_inicio', 'Semana'],
     ['publico', 'Público prioritario'], ['etapa_embudo', 'Etapa del embudo'], ['recurso_visual', 'Recurso visual'], ['control_previo', 'Control previo']];

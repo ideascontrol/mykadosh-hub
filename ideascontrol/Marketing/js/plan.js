@@ -16,11 +16,11 @@ window.MKT_PLAN = (function () {
   const ADMIN = 'operaciones@ideascontrol.com';
   const puede = () => App.usuario && App.usuario.email === ADMIN;
   // Columnas del Excel → campos del tema (se buscan por el título de la fila 4, sin importar tildes)
-  const COLS = [['id', /^id$/], ['fecha', /^fecha$/], ['canal', /^canal/], ['formato', /^formato/], ['categoria', /^categ/], ['tema', /^tema/], ['hook', /^hook/],
+  const COLS = [['id', /^id$/], ['fecha', /^fecha$/], ['canal', /^canal/], ['formato', /^formato/], ['categoria', /^categ/], ['tema', /^tema/], ['dolor', /^dolor/], ['pregunta', /^pregunta/], ['hook', /^hook/],
     ['problema', /^problema/], ['autoridad', /^autoridad/], ['solucion', /^soluc/], ['cta', /^cta$/], ['valor', /^valor/], ['seo', /^seo/], ['objetivo', /^objetivo/],
     ['enfoque', /^enfoque/], ['proposito', /^proposito/], ['promesa', /^promesa/], ['kpis', /^kpi/], ['microapp', /^microapp/], ['cta_microapp', /^cta sugerido/],
     ['hashtags', /^hashtag/], ['palabras', /^palabras/], ['publico', /^publico/], ['recurso_visual', /^recurso/], ['etapa_embudo', /^etapa/], ['control_previo', /^control previo/]];
-  const CAMPOS_T = ['tema', 'categoria', 'hook', 'problema', 'autoridad', 'solucion', 'cta', 'valor', 'seo', 'objetivo', 'enfoque', 'proposito', 'promesa', 'kpis', 'microapp',
+  const CAMPOS_T = ['tema', 'dolor', 'pregunta', 'categoria', 'hook', 'problema', 'autoridad', 'solucion', 'cta', 'valor', 'seo', 'objetivo', 'enfoque', 'proposito', 'promesa', 'kpis', 'microapp',
     'cta_microapp', 'hashtags', 'palabras', 'publico', 'recurso_visual', 'etapa_embudo', 'control_previo'];
   const txt = (v) => (v == null ? '' : String(v).trim());
   const clave = (t) => U.norm(txt(t)).replace(/[¿?¡!."“”]/g, '').trim();
@@ -190,7 +190,7 @@ window.MKT_PLAN = (function () {
       err = err.concat(r.err);
       const [colT, colP] = await Promise.all([columnas(L.temas), columnas(L.pubs)]);
       const solo = (o, cols) => { const x = {}; Object.keys(o).forEach((k) => { if (!cols || k === 'Title' || cols.indexOf(k) >= 0) x[k] = o[k]; }); return limpiar(x); };
-      const faltan = colT ? ['publico', 'recurso_visual', 'etapa_embudo', 'control_previo'].filter((k) => colT.indexOf(k) < 0) : [];
+      const faltan = colT ? ['dolor', 'pregunta', 'publico', 'recurso_visual', 'etapa_embudo', 'control_previo'].filter((k) => colT.indexOf(k) < 0) : [];
       paso('Reservando la numeración…', 0, 1);
       let nT = await G.reservar('TEM', plan.temas.length);
       const totP = plan.temas.reduce((a, t) => a + t.pubs.length, 0);

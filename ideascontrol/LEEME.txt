@@ -231,3 +231,8 @@ INSTALACIÓN:
 - En la vista previa de Generar, la columna «Se guarda en» tiene un selector con las publicaciones de esa semana
   y esa red (o «Nueva publicación»). Al cambiarla se recalcula si queda marcada (si ya tiene copy, queda desmarcada).
 - El Word incluye también las piezas desmarcadas por tener copy, con el copy actual de su publicación.
+
+5 de diciembre de 2026 · Marketing (APP-112) v0.13.0 · Campos Dolor y Pregunta del tema
+- MKT_Temas gana «dolor» y «pregunta» (Pregunta que revela el problema): Instalador IC Apps › Crear estructura.
+- Se leen del Excel al reemplazar el plan (columnas «Dolor» y «Pregunta…»), se ven y editan en la ficha del tema,
+  van en el prompt a Claude y cuentan para el aviso de «el tema cambió».
