@@ -198,7 +198,8 @@ const LISTAS = [
   // APP-113 · Checklist de Operaciones (antes Checklist_Operaciones_IC.xlsx). estado, prioridad, categoría y tipo son texto: se reclasifican desde la app
   { n: 'CHK_Items', title: 'item_id', d: 'Checklist de Operaciones: elementos del área (estructura, políticas, procesos, formatos, indicadores, gobierno)', cols: [
     ['orden', 'n'], ['categoria', 't', null, 1], ['tipo', 't'], ['elemento', 'm'], ['prioridad', 't'], ['estado', 't', null, 1], ['responsable', 't'],
-    ['fecha_objetivo', 'd'], ['codigo_doc', 't'], ['observaciones', 'm'], ['fecha_completado', 'd']] },
+    ['fecha_objetivo', 'd'], ['codigo_doc', 't'], ['observaciones', 'm'], ['fecha_completado', 'd'],
+    ['fecha_inicio', 'd'], ['fecha_fin', 'd'], ['avance', 'n']] },
   // APP-114 · Proyectos de implementación (manual 2600-MAN-OPE). Fechas en texto AAAA-MM-DD (días hábiles, sin zona horaria)
   { n: 'PRY_Plantillas', title: 'plantilla_key', d: 'Proyectos: biblioteca de plantillas GNT por versión', cols: [
     ['codigo', 't', null, 1], ['nombre', 't'], ['version', 't'], ['estado', 't'], ['registros', 'n'], ['fecha_aprobacion', 't'], ['aprobador', 't'], ['notas', 'm']] },

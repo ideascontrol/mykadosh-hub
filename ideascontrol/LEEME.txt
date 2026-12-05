@@ -185,3 +185,13 @@ INSTALACIÓN:
   observaciones) están publicados en 00_Documentacion_Maestra (no se cuentan los obsoletos).
 - Muestra la lista para revisar y desmarcar; al confirmar deja Estado = Completado, Fecha objetivo = hoy
   y Fecha completado = hoy si no la tenía. Los elementos con algún código aún sin publicar no se tocan.
+
+4 de diciembre de 2026 · Checklist de Operaciones (APP-113) v0.3.0 · Formato del listado de procesos
+- El checklist usa las columnas del Excel «Listado de Procesos»: ID, Código, Área, Subproceso, Responsable,
+  Prioridad, Inicio, Fin, % Avance, Estado y Tipo. Estados: Elaboración y Aprobado.
+- CHK_Items gana las columnas fecha_inicio, fecha_fin y avance: correr «Crear estructura» en el
+  Instalador IC Apps (Programación) antes de importar. Si faltan, la importación se detiene sin borrar nada.
+- Excel › Importar tiene tres modos: agregar nuevos, agregar y actualizar, o borrar todo y reemplazar.
+  El reemplazo descarga antes una copia del checklist actual y deja en el catálogo solo las áreas y tipos del Excel.
+- Al aprobar un elemento: % Avance = 100 y, si no tenía, Fin = hoy. El cruce con Gestión documental deja
+  Aprobado, 100 % y Fin = hoy.
