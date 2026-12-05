@@ -226,3 +226,8 @@ INSTALACIÓN:
 5 de diciembre de 2026 · Marketing (APP-112) v0.12.4 · Generar no reemplaza copy existente sin querer
 - En la vista previa de Generar, las piezas cuya publicación ya tiene copy quedan desmarcadas, con aviso
   «ya tiene copy: se reemplaza solo si la marcas». Solo se reemplaza si se marca a mano.
+
+5 de diciembre de 2026 · Marketing (APP-112) v0.12.5 · Elegir a qué publicación va cada pieza
+- En la vista previa de Generar, la columna «Se guarda en» tiene un selector con las publicaciones de esa semana
+  y esa red (o «Nueva publicación»). Al cambiarla se recalcula si queda marcada (si ya tiene copy, queda desmarcada).
+- El Word incluye también las piezas desmarcadas por tener copy, con el copy actual de su publicación.

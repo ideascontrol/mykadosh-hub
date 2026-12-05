@@ -277,10 +277,18 @@ window.MKT_GEN = (function () {
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   }
 
+  // Copy de una publicación → texto para el Word: sin contacto ni hashtags (el Word los pone) y con el enlace otra vez como enlace
+  function copyParaWord(copy, etq) {
+    let c = M().partirCopy(copy).cuerpo;
+    [etq + ' (enlace en la bio)', etq + ' 👇'].forEach((x) => { c = c.split(x).join('{{ENLACE}}'); });
+    return c;
+  }
   // ---------- crear Word ----------
   async function wordContenido(t, lectura, titulo) {
-    const piezas = lectura.slots.filter((s) => s.pieza && s.incluir !== false).map((s) => {
-      const url = s.url || (s.pub ? M().utm(s.pub, destinoDe(t), 'organico') : destinoDe(t)), p = s.pieza, etq = etiquetaDe(t);
+    // Van al Word las piezas marcadas y también las desmarcadas porque su publicación ya tenía copy (con el copy actual de la publicación)
+    const piezas = lectura.slots.filter((s) => s.pieza && (s.incluir !== false || s.protegida)).map((s) => {
+      const url = s.url || (s.pub ? M().utm(s.pub, destinoDe(t), 'organico') : destinoDe(t)), etq = etiquetaDe(t);
+      const p = s.protegida && s.incluir === false && s.pub ? Object.assign({}, s.pieza, { copy: copyParaWord(s.pub.copy, etq) }) : s.pieza;
       return Object.assign({}, p, { grupo: s.grupo, seccion: p.seccion || s.seccion, fechaTxt: diaTitulo(s.fecha), pubId: s.pubId || (s.pub ? s.pub.Title : ''), formato: mapFormato(p.formato) || p.formato,
         copy: enlaceWord(p.copy, url, etq), copy_b: enlaceWord(p.copy_b, url, etq), variantes: (p.variantes || []).map((v) => Object.assign({}, v, { copy: enlaceWord(v.copy, url, etq) })),
         hashtags: s.hashtags, contacto: s.contacto,
@@ -508,6 +516,18 @@ window.MKT_GEN = (function () {
       : 'No hay publicación «LinkedIn Newsletter» para este tema: se creará para el miércoles ' + esc(M().fCorta(M().sumarDias(lunesTema(t), 2))) + '.') + '</p>';
   }
 
+  // Publicaciones posibles para una pieza: las de la semana con la misma red (y la opción de crear una nueva)
+  function destinos(t, s) {
+    const red = redDe(s.canal || s.grupo);
+    const L = App.pubs.filter((p) => p.tema_id === t.Title && p.estado !== 'Cancelada' && !/newsletter/i.test(p.canal || '') && redDe(p.canal) === red)
+      .sort((a, b) => M().dia(a.fecha).localeCompare(M().dia(b.fecha)) || String(a.Title).localeCompare(String(b.Title)));
+    return L.length ? L.concat([null]) : [];
+  }
+  function marcarDestino(s) {
+    s.editable = !s.pub || EDITABLES.indexOf(s.pub.estado || 'Planeada') >= 0;
+    s.protegida = !!(s.pub && s.editable && String(s.pub.copy || '').trim());
+    s.incluir = s.editable && !s.protegida;
+  }
   function pintarPrevia(raiz, t) {
     const c = raiz.querySelector('#gPrev'), Lr = ST.lectura, lunes = lunesTema(t);
     const tituloDef = ST.tipo === 'contenido' ? 'Post semana ' + semanaTxt(lunes) : '';
@@ -522,7 +542,7 @@ window.MKT_GEN = (function () {
             '<td class="nw">' + esc(mapFormato(p.formato) || p.formato || '—') + '<span class="sec">' + esc(p.herramienta || '') + (p.video ? ' · 🎬' : '') + '</span></td>' +
             '<td><details><summary>' + esc(sinNegritas(p.titulo || String(p.copy || '').split('\n')[0]).slice(0, 90)) + '</summary><div class="gen-copy">' + esc(sinNegritas(p.copy || '')) + '</div>' +
               (p.copy_b ? '<div class="gen-copy b"><b>Versión B</b>\n' + esc(sinNegritas(p.copy_b)) + '</div>' : '') + ((p.diseno || {}).descripcion ? '<div class="gen-copy d"><b>Diseño</b>\n' + esc(p.diseno.descripcion) + '</div>' : '') + '</details></td>' +
-            '<td class="nw">' + (s.pub ? esc(s.pub.Title) + '<span class="sec">' + esc(s.editable ? s.pub.estado : 'ya ' + s.pub.estado + ' · no se cambia') + '</span>' + (s.protegida ? '<span class="sec" style="color:#B45309">⚠ ya tiene copy: se reemplaza solo si la marcas</span>' : '') : 'Nueva publicación') + '</td></tr>'; }).join('') +
+            '<td class="nw">' + (destinos(t, s).length > 1 ? '<select data-dest="' + i + '" style="max-width:220px">' + destinos(t, s).map((q) => '<option value="' + esc(q ? q.Title : '') + '"' + ((q ? q.Title : '') === (s.pub ? s.pub.Title : '') ? ' selected' : '') + '>' + esc(q ? q.Title + ' · ' + M().fCorta(q.fecha) + ' · ' + (String(q.copy || '').trim() ? 'con copy' : 'sin copy') : 'Nueva publicación') + '</option>').join('') + '</select>' : '') + (s.pub ? (destinos(t, s).length > 1 ? '' : esc(s.pub.Title)) + '<span class="sec">' + esc(s.editable ? s.pub.estado : 'ya ' + s.pub.estado + ' · no se cambia') + '</span>' + (s.protegida ? '<span class="sec" style="color:#B45309">⚠ ya tiene copy: se reemplaza solo si la marcas</span>' : '') : 'Nueva publicación') + '</td></tr>'; }).join('') +
         '</tbody></table></div>';
     } else {
       const n = Lr.datos;
@@ -537,6 +557,16 @@ window.MKT_GEN = (function () {
         esc(ST.tipo === 'contenido' ? GC.carpetaSemanas + '/' + lunes : CFG.carpetaPiezas + '/<publicación>') + '/</span></div></div>' +
       '<div class="ic-acciones" style="justify-content:flex-start"><button class="ic-btn" id="gGuardar">Guardar en el portal y crear el Word</button><button class="ic-btn sec" id="gSolo">Solo descargar el Word</button>' + (ST.tipo === 'newsletter' ? '<button class="ic-btn sec" id="gWeb">🌐 Artículo para la web</button>' : '') + '</div></div><div id="gRes"></div>';
     c.innerHTML = html;
+    // Cambiar a qué publicación va una pieza (misma semana y misma red)
+    c.querySelectorAll('[data-dest]').forEach((se) => {
+      se.onchange = () => {
+        const s = Lr.slots.filter((x) => x.pieza)[+se.dataset.dest], q = App.pubs.find((x) => x.Title === se.value) || null;
+        const otro = q && Lr.slots.find((x) => x !== s && x.pub === q);
+        if (otro) { otro.pub = s.pub; otro.id = otro.pub ? otro.pub.Title : otro.id; marcarDestino(otro); }   // se intercambian
+        s.pub = q; s.id = q ? q.Title : 'NUEVA-X'; if (q) { s.canal = q.canal || s.canal; s.fecha = M().dia(q.fecha) || s.fecha; }
+        marcarDestino(s); pintarPrevia(raiz, t);
+      };
+    });
     c.querySelectorAll('[data-inc]').forEach((ch) => { ch.onchange = () => { Lr.slots.filter((s) => s.pieza)[+ch.dataset.inc].incluir = ch.checked; }; });
     const nombres = () => ({ titulo: (c.querySelector('#gTit') || {}).value || tituloDef, archivo: conDocx(limpiarArchivo(c.querySelector('#gArch').value) || archivoDef) });
     const bw = c.querySelector('#gWeb');
@@ -616,11 +646,9 @@ window.MKT_GEN = (function () {
       const d = extraerJSON(await r.text()), etq = etiquetaDe(t);
       const pz = (d.piezas || []).find((x) => String(x.pub_id || x.id || '').trim() === p.Title);
       if (!pz) return { ok: false };
-      let cuerpo = M().partirCopy(p.copy).cuerpo;
-      [etq + ' (enlace en la bio)', etq + ' 👇'].forEach((x) => { cuerpo = cuerpo.split(x).join('{{ENLACE}}'); });
-      pz.copy = cuerpo; if (p.titulo) pz.titulo = p.titulo;
-      const lectura = leer('contenido', JSON.stringify(d), t);
-      lectura.slots.forEach((s) => { if (s.pieza) { s.incluir = true; if (s.pub) s.pubId = s.pub.Title; } });
+      pz.copy = copyParaWord(p.copy, etq); if (p.titulo) pz.titulo = p.titulo;
+      const lectura = leer('contenido', JSON.stringify(d), t);   // cada pieza sale con el copy actual de su publicación
+      lectura.slots.forEach((s) => { if (s.pieza && s.pub) s.pubId = s.pub.Title; });
       const blob = await wordContenido(t, lectura, 'Post semana ' + semanaTxt(lunesTema(t)));
       await subir(carpeta + '/' + docx, blob);
       await G.subirArchivo(carpeta + '/' + j.name, new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }));
