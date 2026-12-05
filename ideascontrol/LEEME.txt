@@ -222,3 +222,7 @@ INSTALACIÓN:
 - Tomaba el archivo más reciente de la carpeta de la semana, que era la «foto» del tema (Tema_generado_….json),
   y fallaba con «La respuesta no trae piezas». Ahora la ignora y toma la respuesta de Claude.
 - Revisión: si una publicación sin copy tiene otra del mismo tema, red y día con copy, lo indica (posible duplicado).
+
+5 de diciembre de 2026 · Marketing (APP-112) v0.12.4 · Generar no reemplaza copy existente sin querer
+- En la vista previa de Generar, las piezas cuya publicación ya tiene copy quedan desmarcadas, con aviso
+  «ya tiene copy: se reemplaza solo si la marcas». Solo se reemplaza si se marca a mano.

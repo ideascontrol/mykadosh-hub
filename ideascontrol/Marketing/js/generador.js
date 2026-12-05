@@ -181,6 +181,10 @@ window.MKT_GEN = (function () {
         if (!s) { avisos.push('Claude devolvió una pieza con id «' + (p.id || 'sin id') + '» que no está en la lista: se omite.'); return; }
         usadas[s.id] = true; s.pieza = p; s.incluir = s.editable; porOrden++;
       });
+      // Nunca reemplazar sin querer: si la publicación ya tiene copy, la pieza queda desmarcada (se marca a mano para reemplazar)
+      const prot = sl.filter((s) => s.pieza && s.pub && s.editable && String(s.pub.copy || '').trim());
+      prot.forEach((s) => { s.incluir = false; s.protegida = true; });
+      if (prot.length) avisos.push(prot.length + ' publicación(es) ya tienen copy (' + prot.map((s) => s.pub.Title).join(', ') + '): quedan desmarcadas para no reemplazarlas. Márcalas solo si quieres reemplazar su copy.');
       if (porOrden) avisos.push(porOrden + ' pieza(s) se emparejaron con sus publicaciones por el orden de la semana. Revise en la vista previa que cada una esté en su red y día.');
       sl.filter((s) => s.editable && !usadas[s.id]).forEach((s) => avisos.push('Falta la pieza ' + s.id + ' (' + s.grupo + ' · ' + diaTitulo(s.fecha) + '). Puede pedírsela a Claude y volver a pegar.'));
       return { tipo, datos: d, slots: sl, avisos };
@@ -518,7 +522,7 @@ window.MKT_GEN = (function () {
             '<td class="nw">' + esc(mapFormato(p.formato) || p.formato || '—') + '<span class="sec">' + esc(p.herramienta || '') + (p.video ? ' · 🎬' : '') + '</span></td>' +
             '<td><details><summary>' + esc(sinNegritas(p.titulo || String(p.copy || '').split('\n')[0]).slice(0, 90)) + '</summary><div class="gen-copy">' + esc(sinNegritas(p.copy || '')) + '</div>' +
               (p.copy_b ? '<div class="gen-copy b"><b>Versión B</b>\n' + esc(sinNegritas(p.copy_b)) + '</div>' : '') + ((p.diseno || {}).descripcion ? '<div class="gen-copy d"><b>Diseño</b>\n' + esc(p.diseno.descripcion) + '</div>' : '') + '</details></td>' +
-            '<td class="nw">' + (s.pub ? esc(s.pub.Title) + '<span class="sec">' + esc(s.editable ? s.pub.estado : 'ya ' + s.pub.estado + ' · no se cambia') + '</span>' : 'Nueva publicación') + '</td></tr>'; }).join('') +
+            '<td class="nw">' + (s.pub ? esc(s.pub.Title) + '<span class="sec">' + esc(s.editable ? s.pub.estado : 'ya ' + s.pub.estado + ' · no se cambia') + '</span>' + (s.protegida ? '<span class="sec" style="color:#B45309">⚠ ya tiene copy: se reemplaza solo si la marcas</span>' : '') : 'Nueva publicación') + '</td></tr>'; }).join('') +
         '</tbody></table></div>';
     } else {
       const n = Lr.datos;
