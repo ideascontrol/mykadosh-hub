@@ -636,7 +636,8 @@ window.MKT_GEN = (function () {
   async function fotoTema(t, tipo) {
     const campos = {}; CAMPOS_MATRIZ.forEach((c) => { campos[c[0]] = valorTema(t, c[0]); });
     try { await G.subirArchivo(rutaFoto(t, tipo), new Blob([JSON.stringify({ tema_id: t.Title, fecha: new Date().toISOString(), por: App.usuario.nombre, campos }, null, 2)], { type: 'application/json' })); }
-    catch (e) { console.warn('No se guardó la foto del tema', e); }
+    catch (e) { console.warn('No se guardó la foto del tema', e); return false; }
+    return true;
   }
   async function cambiosTema(t) {
     const out = [];
@@ -657,7 +658,12 @@ window.MKT_GEN = (function () {
     const c = await cambiosTema(t); if (!el.isConnected) return;
     el.innerHTML = c.map((x) => '<div class="gen-aviso tema-cambio" style="margin:0 0 12px">⚠️ <b>El tema cambió después de generar ' + (x.tipo === 'contenido' ? 'el contenido de la semana' : 'el newsletter') + '</b> (' +
       esc(new Date(x.fecha).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })) + '). Cambió: ' + esc(x.campos.join(', ')) + '. ' +
-      '<a class="ic-btn chico" href="#generar/' + esc(t.Title) + '/' + x.tipo + '">Volver a generar</a></div>').join('');
+      '<div class="gen-acc" style="margin-top:6px"><a class="ic-btn chico" href="#generar/' + esc(t.Title) + '/' + x.tipo + '">Volver a generar</a>' +
+      '<button type="button" class="ic-btn sec chico" data-quitar="' + x.tipo + '">Quitar aviso</button></div></div>').join('');
+    // «Quitar aviso»: toma como base el tema tal como está ahora; el aviso vuelve solo si el tema cambia otra vez
+    el.querySelectorAll('[data-quitar]').forEach((b) => {
+      b.onclick = () => U.conCarga(b, async () => { if (!(await fotoTema(t, b.dataset.quitar))) { U.aviso('No se pudo quitar el aviso (SharePoint no respondió). Inténtalo de nuevo.', 'err', 7000); return; } const caja = b.closest('.tema-cambio'); if (caja) caja.remove(); U.aviso('Aviso quitado', 'ok', 2500); });
+    });
   }
 
   return { vista, avisoCambios, cambiosTema, fechasEnWord, sincronizarWord, _slots: slots, _leer: leer, _armarPrompt: armarPrompt };

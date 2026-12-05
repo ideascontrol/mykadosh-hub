@@ -213,3 +213,7 @@ INSTALACIÓN:
 - Al guardar un cambio de copy o título (en Revisión o en la ficha de Publicaciones) se vuelve a crear el Word de la
   semana (Marketing/Semanas/<lunes>/Contenido_Sem_…docx) con el copy actual, y se actualiza su respaldo .json.
   No aplica al newsletter. Revisión y Publicaciones usan el mismo registro, así que el cambio se ve en ambas.
+
+5 de diciembre de 2026 · Marketing (APP-112) v0.12.2 · «Quitar aviso» de tema cambiado
+- El aviso «El tema cambió después de generar…» tiene el botón «Quitar aviso»: guarda el tema actual como base
+  (Tema_generado_<tipo>.json) y el aviso solo vuelve si el tema se cambia otra vez.
