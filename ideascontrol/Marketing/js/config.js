@@ -4,7 +4,7 @@
    Datos: MKT_Temas, MKT_Publicaciones, MKT_Metricas (IC Apps). Piezas: Documentos/Marketing/Piezas/<PUB>/
    ===================================================================== */
 window.CFG = {
-  app: { id: 'APP-112', nombre: 'Marketing', version: '0.12.0' },
+  app: { id: 'APP-112', nombre: 'Marketing', version: '0.12.1' },
   auth: {
     clientId: 'bfe1678b-5690-4aa5-8ce8-6c2522b2a7d0',
     tenantId: 'f947955a-8748-4cc4-a54b-61ad1d4b0ba7',
@@ -22,7 +22,7 @@ window.CFG = {
     'margarita@ideascontrol.com': 'Dirección Comercial',
     'operaciones@ideascontrol.com': 'Dirección de Operaciones'
   },
-  minAprobaciones: 2,
+  minAprobaciones: 1,   // aprobaciones necesarias para que una publicación quede «Aprobada» (5 dic 2026: basta una)
 
   estados: [
     ['Planeada', 'Está en el plan; todavía no se produce.'],

@@ -597,6 +597,34 @@ window.MKT_GEN = (function () {
     return out;
   }
 
+  // ---------- Copy editado (Revisión o ficha) → Word de la semana ----------
+  // Toma el respaldo .json de la respuesta de Claude de esa semana, le pone el copy y el título actuales de la publicación
+  // y vuelve a crear el Word (mismo nombre, se reemplaza en SharePoint). El enlace del texto vuelve a quedar como enlace.
+  async function sincronizarWord(p) {
+    const t = M().temaDe(p.tema_id);
+    if (!t || /newsletter/i.test(p.canal || '')) return { ok: false };
+    try {
+      const carpeta = GC.carpetaSemanas + '/' + lunesTema(t), h = await hijos(carpeta);
+      const js = h.filter((x) => /\.json$/i.test(x.name) && !/^Tema_generado_/i.test(x.name)).sort((a, b) => String(b.lastModifiedDateTime).localeCompare(String(a.lastModifiedDateTime)));
+      if (!js.length) return { ok: false };
+      const j = js[0], docx = j.name.replace(/\.json$/i, '.docx');
+      const r = await fetch(j['@microsoft.graph.downloadUrl']); if (!r.ok) throw new Error('No se pudo leer ' + j.name);
+      const d = extraerJSON(await r.text()), etq = etiquetaDe(t);
+      const pz = (d.piezas || []).find((x) => String(x.pub_id || x.id || '').trim() === p.Title);
+      if (!pz) return { ok: false };
+      let cuerpo = M().partirCopy(p.copy).cuerpo;
+      [etq + ' (enlace en la bio)', etq + ' 👇'].forEach((x) => { cuerpo = cuerpo.split(x).join('{{ENLACE}}'); });
+      pz.copy = cuerpo; if (p.titulo) pz.titulo = p.titulo;
+      const lectura = leer('contenido', JSON.stringify(d), t);
+      lectura.slots.forEach((s) => { if (s.pieza) { s.incluir = true; if (s.pub) s.pubId = s.pub.Title; } });
+      const blob = await wordContenido(t, lectura, 'Post semana ' + semanaTxt(lunesTema(t)));
+      await subir(carpeta + '/' + docx, blob);
+      await G.subirArchivo(carpeta + '/' + j.name, new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }));
+      U.aviso('Word de la semana actualizado (' + docx + ')', 'ok', 4000);
+      return { ok: true, docx };
+    } catch (e) { console.warn(e); U.aviso('Se guardó la publicación, pero no se pudo actualizar el Word de la semana: ' + U.mensajeError(e), 'warn', 9000); return { ok: false }; }
+  }
+
   // ---------- ¿cambió el tema después de generar? ----------
   // Al generar se guarda una «foto» de la matriz del tema; si después cambia, se avisa para volver a generar.
   const CAMPOS_MATRIZ = [['tema', 'Tema'], ['kpis', 'KPIs'], ['hook', 'Hook / guion'], ['problema', 'Problema'], ['autoridad', 'Autoridad'], ['solucion', 'Solución'], ['cta', 'CTA'],
@@ -632,5 +660,5 @@ window.MKT_GEN = (function () {
       '<a class="ic-btn chico" href="#generar/' + esc(t.Title) + '/' + x.tipo + '">Volver a generar</a></div>').join('');
   }
 
-  return { vista, avisoCambios, cambiosTema, fechasEnWord, _slots: slots, _leer: leer, _armarPrompt: armarPrompt };
+  return { vista, avisoCambios, cambiosTema, fechasEnWord, sincronizarWord, _slots: slots, _leer: leer, _armarPrompt: armarPrompt };
 })();

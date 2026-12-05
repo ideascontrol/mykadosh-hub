@@ -321,7 +321,7 @@ const App = { usuario: null, temas: [], pubs: [], mets: [], semana: null, filtro
           '<div class="ic-campo c4"><label for="p_formato">Formato</label><select id="p_formato" name="formato">' + opciones(CFG.formatos, p.formato || '', 'Sin definir') + '</select></div>' +
           U.campo({ name: 'titulo', label: 'Título de trabajo', valor: p.titulo || t.tema || '', c: 'c12', max: 250 }) +
           '<div class="ic-campo c12"><label for="p_copy">Copy final</label><textarea id="p_copy" name="copy" rows="10" placeholder="Aún no tiene copy. Se llena solo al guardar el contenido en Generar, o escríbelo en Revisión con «✎ Editar».">' + esc(p.copy || '') + '</textarea><span class="ayuda" id="cuenta"></span></div>' +
-          '<div class="ic-campo c6"><label for="p_estado">Estado</label><select id="p_estado" name="estado">' + opciones(estadosPermitidos, p.estado || 'Planeada') + '</select><span class="ayuda">Aprobada solo llega con ' + CFG.minAprobaciones + ' aprobaciones. Programada y Publicada, después de aprobar.</span></div>' +
+          '<div class="ic-campo c6"><label for="p_estado">Estado</label><select id="p_estado" name="estado">' + opciones(estadosPermitidos, p.estado || 'Planeada') + '</select><span class="ayuda">Aprobada solo llega con ' + CFG.minAprobaciones + (CFG.minAprobaciones === 1 ? ' aprobación' : ' aprobaciones') + '. Programada y Publicada, después de aprobar.</span></div>' +
           U.campo({ name: 'link', label: 'Link publicado', valor: p.link || '', c: 'c6', ph: 'https://…' }) +
           U.campo({ name: 'notas', label: 'Notas', t: 'textarea', valor: p.notas || '', c: 'c12', filas: 2 }) +
         '</div><div class="ic-acciones"><button class="ic-btn" id="bGuardar">Guardar</button></div></form></div></section>' +
@@ -337,7 +337,7 @@ const App = { usuario: null, temas: [], pubs: [], mets: [], semana: null, filtro
           '<div class="ic-campo c12"><input id="u_url" readonly value="' + esc(p.utm_url || '') + '" placeholder="Genere el enlace y péguelo en el post o en el primer comentario"></div>' +
         '</div></div></div></section>' +
       '</div><div class="mkt-col">' +
-        '<section class="ic-bloque mkt-aprob"><div class="cab"><h2>Aprobación</h2><span class="sec">' + ap.length + ' de ' + CFG.minAprobaciones + ' necesarias</span></div><div class="cuerpo" id="aprob"></div></section>' +
+        '<section class="ic-bloque mkt-aprob"><div class="cab"><h2>Aprobación</h2><span class="sec">' + ap.length + ' de ' + CFG.minAprobaciones + (CFG.minAprobaciones === 1 ? ' necesaria' : ' necesarias') + '</span></div><div class="cuerpo" id="aprob"></div></section>' +
         '<section class="ic-bloque"><div class="cab"><h2>Tema</h2>' + (t.Title ? '<a class="sec" href="#tema/' + esc(t.Title) + '">Abrir tema</a>' : '') + '</div><div class="cuerpo"><dl class="mkt-dl">' +
           tf('hook', 'Hook / guion') + tf('problema', 'Problema') + tf('autoridad', 'Autoridad') + tf('solucion', 'Solución') + tf('cta', 'CTA') + tf('valor', 'Valor agregado') +
           tf('promesa', 'Promesa') + tf('microapp', 'Microapp sugerida') + tf('cta_microapp', 'CTA con microapp') + tf('hashtags', 'Hashtags') + tf('seo', 'SEO') + '</dl></div></section>' +
@@ -355,6 +355,7 @@ const App = { usuario: null, temas: [], pubs: [], mets: [], semana: null, filtro
       const v = U.leerForm(f);
       if (!v.fecha) { U.marcarErrores(f, { fecha: 'Obligatorio' }); return; }
       if (v.estado === 'Publicada' && !v.link && !(await U.confirmar('Sin link publicado', '¿Marcar como Publicada sin el link? Lo puede agregar después.', 'Sí, marcar'))) return;
+      const copyAntes = p.copy || '', tituloAntes = p.titulo || '';
       const campos = { fecha: v.fecha, canal: v.canal, formato: v.formato, titulo: v.titulo, copy: v.copy, estado: v.estado, link: v.link, notas: v.notas };
       if (hayColSemana()) campos.fecha_semana = v.fecha_semana ? lunesDe(v.fecha_semana) : semanaDe(p);
       if (v.copy !== (p.copy || '') && ['En aprobación', 'Aprobada'].indexOf(p.estado) >= 0) {
@@ -363,7 +364,7 @@ const App = { usuario: null, temas: [], pubs: [], mets: [], semana: null, filtro
         campos.aprobaciones = JSON.stringify(eventos(p).concat([{ tipo: 'EDICION', email: App.usuario.email, nombre: App.usuario.nombre, fecha: new Date().toISOString(), comentario: 'Cambió el copy' }]));
       }
       await U.conCarga(raiz.querySelector('#bGuardar'), async () => {
-        try { await guardarPub(p, campos); U.aviso('Publicación guardada', 'ok'); vistaPub(raiz); pintarEncabezado(); } catch (e) { U.aviso(U.mensajeError(e), 'err', 8000); }
+        try { await guardarPub(p, campos); U.aviso('Publicación guardada', 'ok'); vistaPub(raiz); pintarEncabezado(); if (campos.copy !== undefined && (v.copy !== copyAntes || v.titulo !== tituloAntes)) MKT_GEN.sincronizarWord(p); } catch (e) { U.aviso(U.mensajeError(e), 'err', 8000); }
       });
     };
     raiz.querySelector('#bBrief').onclick = async () => copiar(await MKT_IMG.promptDe(p), 'Prompt de la imagen copiado');
@@ -591,8 +592,8 @@ const App = { usuario: null, temas: [], pubs: [], mets: [], semana: null, filtro
   function vistaAprobar(raiz) {
     const mias = pendientesMias(), todas = App.pubs.filter((p) => p.estado === 'En aprobación');
     const fila = (p) => '<a class="ic-item" href="#pub/' + esc(p.Title) + '"><div><div class="titulo">' + esc(p.titulo || (temaDe(p.tema_id) || {}).tema || p.Title) + '</div><div class="sec">' + esc(fLarga(p.fecha)) + ' · ' + esc(p.canal) +
-      ' · ' + aprobadores(p).length + ' de ' + CFG.minAprobaciones + ' aprobaciones</div></div>' + chipCanal(p.canal) + '</a>';
-    raiz.innerHTML = '<div class="ic-barra"><h1 class="ic-titulo" style="margin:0">Por aprobar</h1><span class="espacio"></span><a class="ic-btn" href="#revision">Revisar por semana</a></div><p class="ic-subtitulo">Cada publicación necesita ' + CFG.minAprobaciones + ' aprobaciones de Gerencia General, Dirección Comercial o Dirección de Operaciones.</p>' +
+      ' · ' + aprobadores(p).length + ' de ' + CFG.minAprobaciones + (CFG.minAprobaciones === 1 ? ' aprobación' : ' aprobaciones') + '</div></div>' + chipCanal(p.canal) + '</a>';
+    raiz.innerHTML = '<div class="ic-barra"><h1 class="ic-titulo" style="margin:0">Por aprobar</h1><span class="espacio"></span><a class="ic-btn" href="#revision">Revisar por semana</a></div><p class="ic-subtitulo">Cada publicación necesita ' + CFG.minAprobaciones + (CFG.minAprobaciones === 1 ? ' aprobación' : ' aprobaciones') + ' de Gerencia General, Dirección Comercial o Dirección de Operaciones.</p>' +
       '<section class="ic-bloque"><div class="cab"><h2>Esperan su respuesta (' + mias.length + ')</h2></div><div class="cuerpo">' + (mias.map(fila).join('') || '<p class="ic-vacio" style="padding:8px 0">Nada pendiente para usted. 🎉</p>') + '</div></section>' +
       '<section class="ic-bloque" style="margin-top:16px"><div class="cab"><h2>Todas en aprobación (' + todas.length + ')</h2></div><div class="cuerpo">' + (todas.map(fila).join('') || '<p class="ic-vacio" style="padding:8px 0">Ninguna.</p>') + '</div></section>';
   }
@@ -964,6 +965,6 @@ const App = { usuario: null, temas: [], pubs: [], mets: [], semana: null, filtro
   }
   // Funciones que usa el generador (js/generador.js)
   window.MKT = { dia, hoyISO, sumarDias, lunesDe, fLarga, fCorta, pad, temaDe, utm, redDeCanal, copiar, rutaUrl, chipCanal, chipEstado, opciones, nombreCorto, parecido, metVacia,
-    eventos, ronda, aprobadores, miDecision, guardarPub, soyAprobador, pintarEncabezado, semanaDe, conSemana, opcionesCopy, elegirOpcion, archivosDe, bajarArchivos, ordenRed };
+    eventos, ronda, aprobadores, miDecision, guardarPub, soyAprobador, pintarEncabezado, semanaDe, conSemana, opcionesCopy, elegirOpcion, partirCopy, archivosDe, bajarArchivos, ordenRed };
   window.addEventListener('DOMContentLoaded', arrancar);
 })();

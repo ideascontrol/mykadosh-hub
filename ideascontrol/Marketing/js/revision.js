@@ -93,7 +93,7 @@ window.MKT_REV = (function () {
     const faltanMias = ps.filter((p) => p.estado === 'En aprobación' && !M().miDecision(p));
     const listas = ps.filter((p) => ['Planeada', 'En producción'].indexOf(p.estado) >= 0 && String(p.copy || '').trim());
     const aprobadas = ps.filter((p) => ['Aprobada', 'Programada', 'Publicada'].indexOf(p.estado) >= 0).length;
-    raiz.innerHTML = '<div class="ic-barra"><div><h1 class="ic-titulo">Revisión de la semana</h1><p class="ic-subtitulo" style="margin:0">Revise cada publicación, apruebe o pida cambios. Cada una necesita ' + CFG.minAprobaciones + ' aprobaciones.</p></div></div>' +
+    raiz.innerHTML = '<div class="ic-barra"><div><h1 class="ic-titulo">Revisión de la semana</h1><p class="ic-subtitulo" style="margin:0">Revise cada publicación, apruebe o pida cambios. Cada una necesita ' + CFG.minAprobaciones + (CFG.minAprobaciones === 1 ? ' aprobación' : ' aprobaciones') + '.</p></div></div>' +
       '<div class="rev-cab"><select id="rTema" aria-label="Semana">' + opTemas + '</select>' +
         '<div class="rev-prog"><div class="rev-barra"><i style="width:' + (ps.length ? Math.round(100 * aprobadas / ps.length) : 0) + '%"></i></div><span><b>' + aprobadas + ' de ' + ps.length + '</b> aprobadas · ' + cuenta('En aprobación') + ' en aprobación · ' + (cuenta('En producción') + cuenta('Planeada')) + ' en producción</span></div>' +
         '<div class="gen-acc">' + (listas.length ? '<button class="ic-btn" id="rEnviar">Enviar a aprobación (' + listas.length + ')</button>' : '') +
@@ -124,7 +124,7 @@ window.MKT_REV = (function () {
     raiz.querySelector('#rAvisar').onclick = () => {
       const para = Object.keys(CFG.usuarios).filter((e) => e !== yo);
       const url = location.origin + '/ideascontrol/Marketing/#revision/' + t.Title;
-      const cuerpo = 'Hola,\n\nYa está lista para revisión la semana del ' + M().fLarga(t.semana_inicio) + ': «' + t.tema + '».\n\n' + cuenta('En aprobación') + ' publicaciones esperan aprobación (cada una necesita ' + CFG.minAprobaciones + ' aprobaciones).\n\nRevísela aquí (con su cuenta de Ideas Control):\n' + url + '\n\nPueden aprobar cada pieza o pedir cambios con un comentario.\n\nGracias,\n' + App.usuario.nombre;
+      const cuerpo = 'Hola,\n\nYa está lista para revisión la semana del ' + M().fLarga(t.semana_inicio) + ': «' + t.tema + '».\n\n' + cuenta('En aprobación') + ' publicaciones esperan aprobación (cada una necesita ' + CFG.minAprobaciones + (CFG.minAprobaciones === 1 ? ' aprobación' : ' aprobaciones') + ').\n\nRevísela aquí (con su cuenta de Ideas Control):\n' + url + '\n\nPueden aprobar cada pieza o pedir cambios con un comentario.\n\nGracias,\n' + App.usuario.nombre;
       location.href = 'mailto:' + para.join(';') + '?subject=' + encodeURIComponent('Revisión de contenido · semana del ' + M().fCorta(t.semana_inicio) + ' · ' + t.tema) + '&body=' + encodeURIComponent(cuerpo);
     };
     // Opción 1 / Opción 2 / variantes del copy
@@ -181,6 +181,7 @@ window.MKT_REV = (function () {
                 campos.aprobaciones = JSON.stringify(M().eventos(p).concat([evento('EDICION', 'Editó el copy en la revisión de la semana')]));
               } else if (cambioCopy && p.estado === 'Planeada' && copy.trim()) campos.estado = 'En producción';
               if (Object.keys(campos).length) await M().guardarPub(p, campos);
+              const sync = ('copy' in campos || 'titulo' in campos) ? MKT_GEN.sincronizarWord(p) : null;
               let msg = Object.keys(campos).length ? p.Title + ' guardada' : 'Sin cambios';
               if (aprobar) {
                 if (p.estado !== 'En aprobación' && p.estado !== 'Aprobada') await enviar(p);
@@ -190,6 +191,7 @@ window.MKT_REV = (function () {
                 } else if (p.estado === 'En aprobación') msg += ' · ya la habías aprobado';
               }
               U.aviso(msg, 'ok', 6000);
+              if (sync) sync.then(() => { const w = raiz.querySelector('#rWords'); if (w) pintarWords(w, t, pubsDe(t)); });
             } catch (e) { U.aviso(U.mensajeError(e), 'err', 8000); }
             M().pintarEncabezado(); pintar(raiz);
           });
