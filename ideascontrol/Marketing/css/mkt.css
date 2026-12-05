@@ -243,3 +243,7 @@ th.mkt-ord.on .mkt-flecha { opacity: 1; }
 .rev-edit { margin: 6px 0; display: flex; flex-direction: column; gap: 4px; }
 .rev-edit input, .rev-edit textarea { width: 100%; font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid #c9d4df; border-radius: 8px; }
 .rev-edit textarea { line-height: 1.5; min-height: 220px; }
+
+.gen-dest { margin-top: 4px; font-size: 12px; }
+.gen-dest summary { cursor: pointer; color: #0E76BC; }
+.gen-dest select { margin-top: 4px; font-size: 13px; }

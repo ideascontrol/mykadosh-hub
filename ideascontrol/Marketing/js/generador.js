@@ -542,7 +542,10 @@ window.MKT_GEN = (function () {
             '<td class="nw">' + esc(mapFormato(p.formato) || p.formato || '—') + '<span class="sec">' + esc(p.herramienta || '') + (p.video ? ' · 🎬' : '') + '</span></td>' +
             '<td><details><summary>' + esc(sinNegritas(p.titulo || String(p.copy || '').split('\n')[0]).slice(0, 90)) + '</summary><div class="gen-copy">' + esc(sinNegritas(p.copy || '')) + '</div>' +
               (p.copy_b ? '<div class="gen-copy b"><b>Versión B</b>\n' + esc(sinNegritas(p.copy_b)) + '</div>' : '') + ((p.diseno || {}).descripcion ? '<div class="gen-copy d"><b>Diseño</b>\n' + esc(p.diseno.descripcion) + '</div>' : '') + '</details></td>' +
-            '<td class="nw">' + (destinos(t, s).length > 1 ? '<select data-dest="' + i + '" style="max-width:220px">' + destinos(t, s).map((q) => '<option value="' + esc(q ? q.Title : '') + '"' + ((q ? q.Title : '') === (s.pub ? s.pub.Title : '') ? ' selected' : '') + '>' + esc(q ? q.Title + ' · ' + M().fCorta(q.fecha) + ' · ' + (String(q.copy || '').trim() ? 'con copy' : 'sin copy') : 'Nueva publicación') + '</option>').join('') + '</select>' : '') + (s.pub ? (destinos(t, s).length > 1 ? '' : esc(s.pub.Title)) + '<span class="sec">' + esc(s.editable ? s.pub.estado : 'ya ' + s.pub.estado + ' · no se cambia') + '</span>' + (s.protegida ? '<span class="sec" style="color:#B45309">⚠ ya tiene copy: se reemplaza solo si la marcas</span>' : '') : 'Nueva publicación') + '</td></tr>'; }).join('') +
+            '<td class="nw">' + (s.pub ? esc(s.pub.Title) + '<span class="sec">' + esc(s.editable ? s.pub.estado : 'ya ' + s.pub.estado + ' · no se cambia') + '</span>' + (s.protegida ? '<span class="sec" style="color:#B45309">⚠ ya tiene copy: se reemplaza solo si la marcas</span>' : '') : 'Nueva publicación') +
+              (destinos(t, s).length > 1 ? '<details class="gen-dest"><summary>cambiar</summary><select data-dest="' + i + '" style="max-width:220px">' + destinos(t, s).map((q) => {
+                const usada = q && Lr.slots.some((x) => x !== s && x.pieza && x.pub === q);
+                return '<option value="' + esc(q ? q.Title : '') + '"' + ((q ? q.Title : '') === (s.pub ? s.pub.Title : '') ? ' selected' : '') + (usada ? ' disabled' : '') + '>' + esc(q ? q.Title + ' · ' + M().fCorta(q.fecha) + ' · ' + (usada ? 'ya asignada' : String(q.copy || '').trim() ? 'con copy' : 'sin copy') : 'Nueva publicación') + '</option>'; }).join('') + '</select></details>' : '') + '</td></tr>'; }).join('') +
         '</tbody></table></div>';
     } else {
       const n = Lr.datos;
@@ -557,12 +560,10 @@ window.MKT_GEN = (function () {
         esc(ST.tipo === 'contenido' ? GC.carpetaSemanas + '/' + lunes : CFG.carpetaPiezas + '/<publicación>') + '/</span></div></div>' +
       '<div class="ic-acciones" style="justify-content:flex-start"><button class="ic-btn" id="gGuardar">Guardar en el portal y crear el Word</button><button class="ic-btn sec" id="gSolo">Solo descargar el Word</button>' + (ST.tipo === 'newsletter' ? '<button class="ic-btn sec" id="gWeb">🌐 Artículo para la web</button>' : '') + '</div></div><div id="gRes"></div>';
     c.innerHTML = html;
-    // Cambiar a qué publicación va una pieza (misma semana y misma red)
+    // Cambiar a qué publicación va una pieza (misma semana y misma red; las ya asignadas a otra pieza no se pueden elegir)
     c.querySelectorAll('[data-dest]').forEach((se) => {
       se.onchange = () => {
         const s = Lr.slots.filter((x) => x.pieza)[+se.dataset.dest], q = App.pubs.find((x) => x.Title === se.value) || null;
-        const otro = q && Lr.slots.find((x) => x !== s && x.pub === q);
-        if (otro) { otro.pub = s.pub; otro.id = otro.pub ? otro.pub.Title : otro.id; marcarDestino(otro); }   // se intercambian
         s.pub = q; s.id = q ? q.Title : 'NUEVA-X'; if (q) { s.canal = q.canal || s.canal; s.fecha = M().dia(q.fecha) || s.fecha; }
         marcarDestino(s); pintarPrevia(raiz, t);
       };
