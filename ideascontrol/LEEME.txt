@@ -217,3 +217,8 @@ INSTALACIÓN:
 5 de diciembre de 2026 · Marketing (APP-112) v0.12.2 · «Quitar aviso» de tema cambiado
 - El aviso «El tema cambió después de generar…» tiene el botón «Quitar aviso»: guarda el tema actual como base
   (Tema_generado_<tipo>.json) y el aviso solo vuelve si el tema se cambia otra vez.
+
+5 de diciembre de 2026 · Marketing (APP-112) v0.12.3 · Corrección «Usar la respuesta guardada»
+- Tomaba el archivo más reciente de la carpeta de la semana, que era la «foto» del tema (Tema_generado_….json),
+  y fallaba con «La respuesta no trae piezas». Ahora la ignora y toma la respuesta de Claude.
+- Revisión: si una publicación sin copy tiene otra del mismo tema, red y día con copy, lo indica (posible duplicado).

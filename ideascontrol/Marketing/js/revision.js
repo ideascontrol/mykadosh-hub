@@ -215,6 +215,11 @@ window.MKT_REV = (function () {
     });
   }
 
+  // Otra publicación del mismo tema, red y día que sí tiene copy (pasa cuando el contenido se guardó como publicación nueva)
+  function gemela(p) {
+    const o = App.pubs.filter((x) => x !== p && x.tema_id === p.tema_id && x.canal === p.canal && M().dia(x.fecha) === M().dia(p.fecha) && x.estado !== 'Cancelada' && String(x.copy || '').trim());
+    return o.length ? '<br><b>Ojo:</b> ' + o.map((x) => '<a href="#pub/' + esc(x.Title) + '">' + esc(x.Title) + '</a>').join(', ') + ' es del mismo canal y día y ya tiene copy: probablemente esta es un duplicado.' : '';
+  }
   function tarjeta(p, yo, aprobador) {
     const ap = M().aprobadores(p), mia = M().miDecision(p), cambios = ultimosCambios(p), op = M().opcionesCopy(p);
     const notas = String(p.notas || ''), i = notas.indexOf(MARCA);
@@ -238,7 +243,7 @@ window.MKT_REV = (function () {
       '<div class="rev-edit" data-edit-de="' + esc(p.Title) + '" hidden></div>' +
       (cambios && p.estado === 'En producción' ? '<div class="rev-cambios"><b>Cambios pedidos por ' + esc(cambios.nombre) + ':</b> ' + esc(cambios.comentario) + '</div>' : '') +
       (op.lista.length ? '<div class="rev-ops" role="tablist">' + op.lista.map((x) => '<button type="button" class="rev-op' + (x.n === op.elegida ? ' on' : '') + '" data-op="' + x.n + '" data-id="' + esc(p.Title) + '">' + esc(x.nombre) + (x.n === op.elegida ? ' ✔' : '') + '</button>').join('') + '</div>' : '') +
-      (p.copy ? '<div class="rev-copy" data-copy-de="' + esc(p.Title) + '">' + esc(p.copy) + '</div>' : '<p class="sec rev-sincopy">Sin copy todavía. Usa «✎ Editar» para escribirlo o pegarlo.</p>') +
+      (p.copy ? '<div class="rev-copy" data-copy-de="' + esc(p.Title) + '">' + esc(p.copy) + '</div>' : '<p class="sec rev-sincopy">Sin copy todavía. Usa «✎ Editar» para escribirlo o pegarlo.' + gemela(p) + '</p>') +
       (op.lista.length ? '<div class="rev-opacc" data-opacc="' + esc(p.Title) + '"></div>' : '') +
       (detalle ? '<details class="rev-det"><summary>Notas de Claude: versiones, diseño y video</summary><div class="rev-copy chico">' + esc(detalle) + '</div></details>' : '') +
       (manual ? '<p class="sec" style="margin:6px 0 0">Notas: ' + esc(manual.slice(0, 300)) + '</p>' : '') +

@@ -464,11 +464,11 @@ window.MKT_GEN = (function () {
     let words = [], jsons = [];
     if (tipo === 'contenido') {
       const h = await hijos(GC.carpetaSemanas + '/' + lunes);
-      words = h.filter((x) => /\.docx$/i.test(x.name)); jsons = h.filter((x) => /\.json$/i.test(x.name));
+      words = h.filter((x) => /\.docx$/i.test(x.name)); jsons = h.filter((x) => /\.json$/i.test(x.name) && !/^Tema_generado_/i.test(x.name));   // la «foto» del tema no es la respuesta de Claude
     } else {
       const pn = pubNewsletter(t);
       const [hp, hj] = await Promise.all([pn ? hijos(CFG.carpetaPiezas + '/' + pn.Title) : Promise.resolve([]), hijos(GC.carpetaNewsletters + '/' + lunes)]);
-      words = hp.filter((x) => /\.docx$/i.test(x.name)); jsons = hj.filter((x) => /\.json$/i.test(x.name));
+      words = hp.filter((x) => /\.docx$/i.test(x.name)); jsons = hj.filter((x) => /\.json$/i.test(x.name) && !/^Tema_generado_/i.test(x.name));
     }
     if (!el.isConnected || ST.tipo !== tipo || ST.temaId !== t.Title) return;
     const pubs = tipo === 'contenido' ? App.pubs.filter((p) => p.tema_id === t.Title && !/newsletter/i.test(p.canal || '') && /Generado con Claude/.test(p.notas || '')) : [];
