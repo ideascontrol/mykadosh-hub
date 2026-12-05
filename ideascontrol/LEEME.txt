@@ -236,3 +236,6 @@ INSTALACIÓN:
 - MKT_Temas gana «dolor» y «pregunta» (Pregunta que revela el problema): Instalador IC Apps › Crear estructura.
 - Se leen del Excel al reemplazar el plan (columnas «Dolor» y «Pregunta…»), se ven y editan en la ficha del tema,
   van en el prompt a Claude y cuentan para el aviso de «el tema cambió».
+
+5 de diciembre de 2026 · Marketing (APP-112) v0.13.1 · Reemplazar plan: opción de borrar lo Programado
+- Casilla «Borrar también lo Programado». Lo Publicado y lo que tiene métricas nunca se borra.

@@ -1,7 +1,7 @@
 /* =====================================================================
    APP-112 · Marketing — Reemplazar el plan desde una semana (Banco de temas › «Reemplazar plan desde una semana»)
    Lee la hoja «Temas» del Excel Plan_Marketing_IdeasControl (fila de títulos con «ID» y «Fecha»):
-   - Borra de esa semana en adelante los temas y publicaciones del plan anterior. Nunca borra lo Programado, lo Publicado
+   - Borra de esa semana en adelante los temas y publicaciones del plan anterior. Nunca borra lo Publicado (lo Programado solo si se marca)
      ni lo que tiene métricas (el historial se conserva); un tema con algo así se queda.
    - Carga desde el Excel: un tema por «Tema / título de trabajo» y una publicación por fila con fecha.
      Las filas sin fecha quedan como temas del banco, sin publicaciones.
@@ -85,7 +85,7 @@ window.MKT_PLAN = (function () {
   // Lo que se borra del plan actual
   function aBorrar(desde, op) {
     const conMet = new Set(App.mets.map((m) => m.publicacion_id)), sem = (p) => M().semanaDe(p);
-    const protegida = (p) => ['Programada', 'Publicada'].indexOf(p.estado) >= 0 || conMet.has(p.Title);
+    const protegida = (p) => (op.programadas ? ['Publicada'] : ['Programada', 'Publicada']).indexOf(p.estado) >= 0 || conMet.has(p.Title);
     const pubsDesde = App.pubs.filter((p) => sem(p) >= desde);
     const pubs = pubsDesde.filter((p) => !protegida(p)), quedan = pubsDesde.filter(protegida);
     const sinSemana = (t) => !M().dia(t.semana_inicio);
@@ -112,12 +112,13 @@ window.MKT_PLAN = (function () {
       '<div class="ic-campo c8"><label for="rpArch">Plan de marketing (Excel, hoja «Temas»)</label><input type="file" id="rpArch" accept=".xlsx,.xls"></div>' +
       '<div class="ic-campo c12"><label class="sec" style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="rpSep" checked> Separar «Facebook / Instagram» en dos publicaciones (Instagram el martes si la fila es del lunes)</label>' +
       '<label class="sec" style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="rpYt"> Crear también la publicación de YouTube cuando la fila dice «TikTok / Youtube»</label>' +
-      '<label class="sec" style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="rpBanco"> Borrar también los temas sin semana (banco) que no tienen publicaciones</label></div></div>' +
+      '<label class="sec" style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="rpBanco"> Borrar también los temas sin semana (banco) que no tienen publicaciones</label>' +
+      '<label class="sec" style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="rpProg"> Borrar también lo <b>Programado</b> (lo Publicado y lo que tiene métricas nunca se borra)</label></div></div>' +
       '<div id="rpRes"><p class="sec">Elija la semana y el archivo: antes de cambiar nada se muestra qué se borra y qué se carga.</p></div>' +
       '<div class="ic-acciones"><span class="espacio"></span><button class="ic-btn sec" id="rpNo">Cancelar</button><button class="ic-btn" id="rpOk" disabled>Reemplazar</button></div></div>', (m) => {
       const $ = (s) => m.querySelector(s), res = $('#rpRes'), ok = $('#rpOk');
       $('#rpNo').onclick = U.cerrarModal;
-      const op = () => ({ separar: $('#rpSep').checked, youtube: $('#rpYt').checked, banco: $('#rpBanco').checked });
+      const op = () => ({ separar: $('#rpSep').checked, youtube: $('#rpYt').checked, banco: $('#rpBanco').checked, programadas: $('#rpProg').checked });
       let plan = null, borrar = null;
       const resumen = () => {
         const desde = M().lunesDe($('#rpDesde').value || lunesSig);
@@ -127,7 +128,7 @@ window.MKT_PLAN = (function () {
         const porCanal = {}; plan.temas.forEach((t) => t.pubs.forEach((p) => { porCanal[p.canal] = (porCanal[p.canal] || 0) + 1; }));
         const ultima = plan.temas.map((t) => t.semana_inicio).filter(Boolean).pop();
         res.innerHTML = '<h3 class="img-dia">Se borra (desde el ' + esc(M().fLarga(desde)) + ')</h3><p>' + borrar.temas.length + ' tema(s) y ' + borrar.pubs.length + ' publicación(es) del plan actual, con lo que se les haya trabajado (copys, imágenes, aprobaciones).</p>' +
-          (borrar.quedan.length ? '<p class="sec">No se tocan ' + borrar.quedan.length + ' publicación(es) programadas, publicadas o con métricas' + (borrar.temasQuedan.length ? ' ni sus ' + borrar.temasQuedan.length + ' tema(s)' : '') + ': ' + borrar.quedan.slice(0, 8).map((p) => esc(p.Title + ' (' + p.estado + ')')).join(', ') + (borrar.quedan.length > 8 ? '…' : '') + '</p>' : '') +
+          (borrar.quedan.length ? '<p class="sec">No se tocan ' + borrar.quedan.length + ' publicación(es) ' + (op().programadas ? 'publicadas' : 'programadas, publicadas') + ' o con métricas' + (borrar.temasQuedan.length ? ' ni sus ' + borrar.temasQuedan.length + ' tema(s)' : '') + ': ' + borrar.quedan.slice(0, 8).map((p) => esc(p.Title + ' (' + p.estado + ')')).join(', ') + (borrar.quedan.length > 8 ? '…' : '') + '</p>' : '') +
           '<h3 class="img-dia">Se carga del Excel</h3><p>' + plan.temas.length + ' tema(s): ' + (plan.temas.length - banco) + ' con semana (hasta la del ' + esc(M().fLarga(ultima || desde)) + ') y ' + banco + ' sin fecha, al banco.<br>' +
           nPubs + ' publicación(es), todas Planeadas: ' + Object.keys(porCanal).sort((a, b) => M().ordenRed(a) - M().ordenRed(b)).map((k) => esc(k) + ' ' + porCanal[k]).join(' · ') + '.</p>' +
           (plan.ignoradas ? '<p class="sec">' + plan.ignoradas + ' fila(s) del Excel con fecha anterior al ' + esc(M().fCorta(desde)) + ' no se cargan.</p>' : '') +
@@ -139,7 +140,7 @@ window.MKT_PLAN = (function () {
         res.innerHTML = '<p class="sec">Leyendo el archivo…</p>'; ok.disabled = true;
         try { filas = await leerExcel(f); resumen(); } catch (x) { filas = null; res.innerHTML = '<div class="ic-alerta">' + esc(U.mensajeError(x)) + '</div>'; }
       };
-      ['#rpDesde', '#rpSep', '#rpYt', '#rpBanco'].forEach((s) => { $(s).onchange = resumen; });
+      ['#rpDesde', '#rpSep', '#rpYt', '#rpBanco', '#rpProg'].forEach((s) => { $(s).onchange = resumen; });
       ok.onclick = async () => {
         if (!plan) return;
         if (!(await U.confirmar('Reemplazar el plan', 'Se borrarán ' + borrar.temas.length + ' tema(s) y ' + borrar.pubs.length + ' publicación(es), y se cargarán ' + plan.temas.length + ' tema(s) y ' + plan.temas.reduce((n, t) => n + t.pubs.length, 0) + ' publicación(es) del Excel.\n\nNo se puede deshacer.', 'Reemplazar'))) return;
