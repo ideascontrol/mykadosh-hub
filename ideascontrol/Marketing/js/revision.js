@@ -11,6 +11,7 @@ window.MKT_REV = (function () {
   const M = () => window.MKT;
   const ST = { temaId: '' };
   const MARCA = '── Generado con Claude ──';
+  const EDITABLE = ['Planeada', 'En producción', 'En aprobación', 'Aprobada'];   // Programada/Publicada ya no se tocan
   const ordRed = (c) => M().ordenRed(c);
   const evento = (tipo, comentario) => ({ tipo, email: App.usuario.email, nombre: App.usuario.nombre, fecha: new Date().toISOString(), comentario: comentario || '' });
   const lunesTema = (t) => M().lunesDe(M().dia(t.semana_inicio) || M().hoyISO());
@@ -148,6 +149,53 @@ window.MKT_REV = (function () {
         if (bp) bp.onclick = () => { const ta = card.querySelector('textarea'); if (ta) { ta.value = 'Prefiero la ' + x.nombre.split(' · ')[0].toLowerCase() + '.'; ta.focus(); } U.aviso('Escrito en el comentario: pulse «Pedir cambios»', 'ok'); };
       };
     });
+    // Editar título y copy en línea. Guardar sigue la regla de la ficha: si estaba «En aprobación» o «Aprobada» y cambia
+    // el copy, vuelve a «En producción» (nueva ronda). «Guardar y aprobar» además la envía a aprobación y registra mi aprobación.
+    raiz.querySelectorAll('[data-editar]').forEach((b) => {
+      b.onclick = () => {
+        const p = App.pubs.find((x) => x.Title === b.dataset.editar), card = b.closest('.rev-card'), ed = card.querySelector('[data-edit-de]');
+        const vista = card.querySelector('[data-copy-de]') || card.querySelector('.rev-sincopy');
+        if (!ed.hidden) { ed.hidden = true; ed.innerHTML = ''; if (vista) vista.hidden = false; return; }
+        if (vista) vista.hidden = true;
+        const resetea = p.estado === 'En aprobación' || p.estado === 'Aprobada';
+        ed.innerHTML = '<label class="sec">Título</label><input type="text" class="rev-tit" maxlength="250" value="' + esc(p.titulo || '') + '">' +
+          '<label class="sec">Copy</label><textarea class="rev-ta" rows="12" placeholder="Escribe o pega el copy de esta publicación…">' + esc(p.copy || '') + '</textarea>' +
+          (resetea ? '<p class="sec" style="margin:4px 0 0">Está «' + esc(p.estado) + '»: si cambias el copy, empieza una nueva ronda de aprobación.</p>' : '') +
+          '<div class="gen-acc" style="margin-top:8px"><button type="button" class="ic-btn chico" data-g="1">Guardar</button>' +
+          (aprobador ? '<button type="button" class="ic-btn chico" data-g="2">Guardar y aprobar</button>' : '') +
+          '<button type="button" class="ic-btn sec chico" data-g="0">Cancelar</button></div>';
+        ed.hidden = false; ed.querySelector('.rev-ta').focus();
+        ed.querySelector('[data-g="0"]').onclick = () => { ed.hidden = true; ed.innerHTML = ''; if (vista) vista.hidden = false; };
+        ed.querySelectorAll('[data-g="1"],[data-g="2"]').forEach((bg) => {
+          bg.onclick = () => U.conCarga(bg, async () => {
+            const copy = ed.querySelector('.rev-ta').value.replace(/\s+$/, ''), titulo = ed.querySelector('.rev-tit').value.trim(), aprobar = bg.dataset.g === '2';
+            if (aprobar && !copy.trim()) { U.aviso('Escribe el copy antes de aprobar', 'warn'); return; }
+            try {
+              await fresca(p);
+              if (EDITABLE.indexOf(p.estado) < 0) { U.aviso(p.Title + ' ya está ' + p.estado + ': no se cambia', 'warn'); pintar(raiz); return; }
+              const campos = {}, cambioCopy = copy !== String(p.copy || '').replace(/\s+$/, '');
+              if (titulo !== String(p.titulo || '')) campos.titulo = titulo;
+              if (cambioCopy) campos.copy = copy;
+              if (cambioCopy && (p.estado === 'En aprobación' || p.estado === 'Aprobada')) {
+                campos.estado = 'En producción';
+                campos.aprobaciones = JSON.stringify(M().eventos(p).concat([evento('EDICION', 'Editó el copy en la revisión de la semana')]));
+              } else if (cambioCopy && p.estado === 'Planeada' && copy.trim()) campos.estado = 'En producción';
+              if (Object.keys(campos).length) await M().guardarPub(p, campos);
+              let msg = Object.keys(campos).length ? p.Title + ' guardada' : 'Sin cambios';
+              if (aprobar) {
+                if (p.estado !== 'En aprobación' && p.estado !== 'Aprobada') await enviar(p);
+                if (p.estado === 'En aprobación' && !M().miDecision(p)) {
+                  const r = await decidir(p, 'APROBADA', cambioCopy ? 'Aprobada con ajustes en la revisión de la semana' : 'Aprobada en la revisión de la semana');
+                  msg = r.ok ? (r.estado === 'Aprobada' ? '¡' + p.Title + ' aprobada!' : p.Title + ' guardada y aprobada por ti (' + M().aprobadores(p).length + ' de ' + CFG.minAprobaciones + ')') : r.msg;
+                } else if (p.estado === 'En aprobación') msg += ' · ya la habías aprobado';
+              }
+              U.aviso(msg, 'ok', 6000);
+            } catch (e) { U.aviso(U.mensajeError(e), 'err', 8000); }
+            M().pintarEncabezado(); pintar(raiz);
+          });
+        });
+      };
+    });
     // Acciones por publicación
     raiz.querySelectorAll('[data-acc]').forEach((b) => {
       b.onclick = async () => {
@@ -183,10 +231,12 @@ window.MKT_REV = (function () {
     else if (p.estado === 'Programada' || p.estado === 'Publicada') acc = '<span class="rev-listo">✔ ' + esc(p.estado) + '</span>';
     return '<article class="rev-card e-' + esc(U.norm(p.estado || '').replace(/\s+/g, '-')) + '">' +
       '<header>' + M().chipCanal(p.canal) + '<span class="rev-fecha">' + esc(M().fLarga(p.fecha)) + '</span>' + (p.formato ? '<span class="sec">' + esc(p.formato) + '</span>' : '') + '<span class="espacio"></span>' + M().chipEstado(p.estado) + '</header>' +
-      '<h3>' + esc(p.titulo || p.Title) + ' <a class="sec" href="#pub/' + esc(p.Title) + '">' + esc(p.Title) + ' ›</a></h3>' +
+      '<h3>' + esc(p.titulo || p.Title) + ' <a class="sec" href="#pub/' + esc(p.Title) + '">' + esc(p.Title) + ' ›</a>' +
+        (EDITABLE.indexOf(p.estado) >= 0 ? ' <button type="button" class="ic-btn sec chico rev-editar" data-editar="' + esc(p.Title) + '">✎ Editar</button>' : '') + '</h3>' +
+      '<div class="rev-edit" data-edit-de="' + esc(p.Title) + '" hidden></div>' +
       (cambios && p.estado === 'En producción' ? '<div class="rev-cambios"><b>Cambios pedidos por ' + esc(cambios.nombre) + ':</b> ' + esc(cambios.comentario) + '</div>' : '') +
       (op.lista.length ? '<div class="rev-ops" role="tablist">' + op.lista.map((x) => '<button type="button" class="rev-op' + (x.n === op.elegida ? ' on' : '') + '" data-op="' + x.n + '" data-id="' + esc(p.Title) + '">' + esc(x.nombre) + (x.n === op.elegida ? ' ✔' : '') + '</button>').join('') + '</div>' : '') +
-      (p.copy ? '<div class="rev-copy" data-copy-de="' + esc(p.Title) + '">' + esc(p.copy) + '</div>' : '<p class="sec">Sin copy todavía.</p>') +
+      (p.copy ? '<div class="rev-copy" data-copy-de="' + esc(p.Title) + '">' + esc(p.copy) + '</div>' : '<p class="sec rev-sincopy">Sin copy todavía. Usa «✎ Editar» para escribirlo o pegarlo.</p>') +
       (op.lista.length ? '<div class="rev-opacc" data-opacc="' + esc(p.Title) + '"></div>' : '') +
       (detalle ? '<details class="rev-det"><summary>Notas de Claude: versiones, diseño y video</summary><div class="rev-copy chico">' + esc(detalle) + '</div></details>' : '') +
       (manual ? '<p class="sec" style="margin:6px 0 0">Notas: ' + esc(manual.slice(0, 300)) + '</p>' : '') +

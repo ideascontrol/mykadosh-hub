@@ -320,7 +320,7 @@ const App = { usuario: null, temas: [], pubs: [], mets: [], semana: null, filtro
           '<div class="ic-campo c4"><label for="p_canal">Red</label><select id="p_canal" name="canal">' + opciones(CFG.canales, p.canal) + '</select></div>' +
           '<div class="ic-campo c4"><label for="p_formato">Formato</label><select id="p_formato" name="formato">' + opciones(CFG.formatos, p.formato || '', 'Sin definir') + '</select></div>' +
           U.campo({ name: 'titulo', label: 'Título de trabajo', valor: p.titulo || t.tema || '', c: 'c12', max: 250 }) +
-          '<div class="ic-campo c12"><label for="p_copy">Copy final</label><textarea id="p_copy" name="copy" rows="10" placeholder="Pegue aquí el copy aprobado para esta red (desde el Word de la semana o desde Claude).">' + esc(p.copy || '') + '</textarea><span class="ayuda" id="cuenta"></span></div>' +
+          '<div class="ic-campo c12"><label for="p_copy">Copy final</label><textarea id="p_copy" name="copy" rows="10" placeholder="Aún no tiene copy. Se llena solo al guardar el contenido en Generar, o escríbelo en Revisión con «✎ Editar».">' + esc(p.copy || '') + '</textarea><span class="ayuda" id="cuenta"></span></div>' +
           '<div class="ic-campo c6"><label for="p_estado">Estado</label><select id="p_estado" name="estado">' + opciones(estadosPermitidos, p.estado || 'Planeada') + '</select><span class="ayuda">Aprobada solo llega con ' + CFG.minAprobaciones + ' aprobaciones. Programada y Publicada, después de aprobar.</span></div>' +
           U.campo({ name: 'link', label: 'Link publicado', valor: p.link || '', c: 'c6', ph: 'https://…' }) +
           U.campo({ name: 'notas', label: 'Notas', t: 'textarea', valor: p.notas || '', c: 'c12', filas: 2 }) +

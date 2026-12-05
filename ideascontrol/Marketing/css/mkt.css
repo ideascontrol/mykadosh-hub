@@ -237,3 +237,9 @@ th.mkt-ord.on .mkt-flecha { opacity: 1; }
 .mkt-pfila.sinv .t { font-weight: 400; color: #555; }
 .mkt-psel { margin-top: 6px; font-size: 13px; color: #0F766E; min-height: 18px; }
 @media (max-width: 640px) { .mkt-pfila { grid-template-columns: 1fr; } .mkt-pfila .k { grid-column: 1; } }
+
+/* Revisión: edición en línea */
+.rev-editar { margin-left: 8px; vertical-align: middle; }
+.rev-edit { margin: 6px 0; display: flex; flex-direction: column; gap: 4px; }
+.rev-edit input, .rev-edit textarea { width: 100%; font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid #c9d4df; border-radius: 8px; }
+.rev-edit textarea { line-height: 1.5; min-height: 220px; }

@@ -200,3 +200,10 @@ INSTALACIÓN:
 - La lista desplegable se cambió por un buscador con filtros: texto (título o código), red, mes (con año),
   estado y «Solo sin métricas» (marcado por defecto al registrar). Muestra fecha completa con año.
 - Se elige con un clic; la publicación elegida se confirma debajo y llena nombre, red y fechas como antes.
+
+5 de diciembre de 2026 · Marketing (APP-112) v0.12.0 · Edición en Revisión de la semana
+- Cada publicación (Planeada, En producción, En aprobación o Aprobada) tiene «✎ Editar»: cambia título y copy en línea.
+- «Guardar» sigue la regla de la ficha: si estaba En aprobación o Aprobada y cambia el copy, vuelve a En producción.
+- «Guardar y aprobar» (aprobadores): guarda, la envía a aprobación si hace falta y registra tu aprobación.
+  Sigue necesitando CFG.minAprobaciones (2) para quedar Aprobada.
+- Publicaciones: el campo Copy vacío ahora explica de dónde llega el copy.
