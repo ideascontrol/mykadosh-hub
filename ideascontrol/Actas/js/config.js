@@ -6,7 +6,7 @@
    Datos: ACT_Actas y ACT_Tipos (IC Apps). PDF: sitio Ideas Control › 01_CLIENTES › [cliente] › [carpeta del tipo] › Actas de entrega.
    ===================================================================== */
 window.CFG = {
-  app: { id: 'APP-121', nombre: 'Actas de entrega', version: '0.3.0' },
+  app: { id: 'APP-121', nombre: 'Actas de entrega', version: '0.4.0' },
   auth: {
     clientId: 'bfe1678b-5690-4aa5-8ce8-6c2522b2a7d0',
     tenantId: 'f947955a-8748-4cc4-a54b-61ad1d4b0ba7',

@@ -56,7 +56,7 @@ window.ACT = window.ACT || {};
     pares([['Razón social', a.cliente], ['NIT', a.nit || '—'], ['Sede', a.sede || '—'], ['Ciudad', a.ciudad || '—'], ['Dirección', a.direccion || '—'], ['Contacto', a.contacto_nombre || '—'],
       ['Cargo', a.contacto_cargo || '—'], ['Correo / celular', [a.contacto_email, a.contacto_celular].filter(Boolean).join(' · ') || '—']]);
     sec('3. Información del servicio');
-    pares([['Técnico responsable', a.tecnico_nombre || '—'], ['Tipo de trabajo', a.tipo_trabajo]]);
+    pares([['Técnico responsable', a.tecnico_nombre || '—'], ['Tipo de trabajo', a.tipo_trabajo]].concat(a.proveedor ? [['Ejecutado por (proveedor)', a.proveedor], ['Registro', a.Title === 'PROVISIONAL' ? 'Pendiente de registro en Ideas Control' : 'Registrada en Ideas Control']] : []));
     T({ body: [['Motivo / objeto', limpio(a.motivo || '—')], ['Resumen del trabajo realizado', limpio(a.resumen || '—')]], columnStyles: { 0: { fillColor: CLARO, fontStyle: 'bold', cellWidth: 48 } } });
     const eq = json(a.equipos).filter((e) => e.equipo || e.serial);
     if (eq.length) {

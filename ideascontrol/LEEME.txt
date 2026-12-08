@@ -254,3 +254,17 @@ INSTALACIÓN:
   entrada de bitácora de la tarea al crear el proyecto). Si el archivo trae «Rol» y «Responsable», son columnas distintas.
 - «Programar en Operaciones»: nuevo campo «Sitio / cliente final», sugerido desde el nombre de la tarea («… · SITE (Ciudad)»);
   la ciudad y el tipo (Envío / Instalación) también se sugieren. La actividad queda con su sitio en la Agenda.
+
+8 de diciembre de 2026 · Actas de proveedores (técnicos externos)
+- Programación v0.1.34: campo «Ejecuta un proveedor» en la actividad (lista OPE_Proveedores) y botón «📲 Acta del proveedor»
+  que arma el mensaje con el enlace a la plantilla pública y lo abre en WhatsApp del proveedor. El enlace lleva el código
+  de la actividad, cliente, sitio, ciudad, tipo y el nombre y celular del técnico de IC responsable de HOY (si cambia el
+  responsable, se vuelve a enviar el enlace).
+- Nueva página pública /ideascontrol/ActaExterna/ (sin inicio de sesión ni acceso a SharePoint): el proveedor llena el acta,
+  agrega fotos, firman él y el cliente, y genera el PDF (formato de Actas, n.° PROVISIONAL) con los datos adjuntos
+  (acta_ic.json, pdf-lib 1.17.1). Lo comparte por WhatsApp al técnico responsable. El borrador queda solo en ese celular.
+- Actas v0.4.0: «📲 Registrar acta de proveedor» (en Nueva acta). Lee los datos del PDF, muestra el resumen y avisos
+  (actividad, acta repetida, cliente o equipos fuera de catálogo) y al registrar: número oficial, fotos a ACT_Fotos,
+  PDF oficial (con «Ejecutado por (proveedor)») y el original del proveedor en la carpeta del cliente, y los pasos de un
+  acta firmada (inventario, agenda Ejecutada, tarea/proyecto, seguimiento).
+- Instalador IC Apps: OPE_Actividades.proveedor, ACT_Actas.proveedor y ACT_Actas.origen_acta → «Crear estructura».

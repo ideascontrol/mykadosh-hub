@@ -124,8 +124,10 @@ window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista:
   async function vistaNueva(c) {
     if (!puede('crear')) { location.hash = ''; return; }
     c.innerHTML = '<a class="ic-volver" href="#">← Actas</a><h1 class="ic-titulo">Nueva acta</h1><p class="ic-subtitulo">Elija la visita de la agenda: el acta toma el cliente, la sede, el técnico, el ticket y la tarea de Gestión de Clientes. Al firmar, la visita queda <b>Ejecutada</b>.</p>' +
-      '<div class="ic-filtros"><input type="search" id="aq" placeholder="Buscar cliente, sitio o técnico…"><button class="ic-btn sec" id="sinAg">Acta sin agenda</button></div><div id="ag"><div class="ic-vacio">Cargando la agenda…</div></div>';
+      '<div class="ic-filtros"><input type="search" id="aq" placeholder="Buscar cliente, sitio o técnico…"><button class="ic-btn sec" id="sinAg">Acta sin agenda</button>' +
+      '<label class="ic-btn sec" title="El PDF que el proveedor envió por WhatsApp">📲 Registrar acta de proveedor<input type="file" accept="application/pdf,.pdf" hidden id="provPdf"></label></div><div id="ag"><div class="ic-vacio">Cargando la agenda…</div></div>';
     c.querySelector('#sinAg').onclick = () => abrirNueva(c, null);
+    c.querySelector('#provPdf').onchange = (e) => { const fl = e.target.files[0]; e.target.value = ''; if (fl) registrarProveedor(fl); };
     let acts = [];
     try {
       const desde = sumar(hoy(), -CFG.agendaDiasAtras), hasta = sumar(hoy(), CFG.agendaDiasAdelante);
@@ -154,6 +156,98 @@ window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista:
     };
     c.querySelector('#aq').oninput = (e) => pintar(e.target.value);
     pintar('');
+  }
+
+  // =====================================================================
+  // ACTA DE PROVEEDOR: el PDF generado en /ideascontrol/ActaExterna/ (firmado por el proveedor y el cliente)
+  // trae adentro sus datos (acta_ic.json). Al registrarlo: número oficial, fotos a ACT_Fotos, PDF oficial y
+  // el original en la carpeta del cliente, y los mismos pasos de una acta firmada (agenda, tarea, proyecto, inventario).
+  // =====================================================================
+  async function leerAdjunto(file) {
+    if (!window.PDFLib) await new Promise((ok, mal) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js'; s.onload = ok; s.onerror = () => mal(new Error('No se pudo cargar la librería de PDF')); document.head.appendChild(s); });
+    const { PDFDocument, PDFName, PDFDict, PDFArray, decodePDFRawStream } = PDFLib;
+    const pdf = await PDFDocument.load(await file.arrayBuffer(), { updateMetadata: false });
+    const nombres = pdf.catalog.lookupMaybe(PDFName.of('Names'), PDFDict), ef = nombres && nombres.lookupMaybe(PDFName.of('EmbeddedFiles'), PDFDict);
+    const buscar = (nodo) => {
+      const arr = nodo.lookupMaybe(PDFName.of('Names'), PDFArray);
+      if (arr) for (let i = 0; i + 1 < arr.size(); i += 2) {
+        const fs = arr.lookup(i + 1, PDFDict), efd = fs.lookupMaybe(PDFName.of('EF'), PDFDict), st = efd && efd.lookup(PDFName.of('F'));
+        if (st && /acta_ic\.json/i.test(arr.lookup(i).decodeText ? arr.lookup(i).decodeText() : String(arr.lookup(i)))) return new TextDecoder().decode(decodePDFRawStream(st).decode());
+      }
+      const kids = nodo.lookupMaybe(PDFName.of('Kids'), PDFArray);
+      if (kids) for (let i = 0; i < kids.size(); i++) { const r = buscar(kids.lookup(i, PDFDict)); if (r) return r; }
+      return null;
+    };
+    const txt = ef ? buscar(ef) : null;
+    if (!txt) throw new Error('Este PDF no es un acta de proveedor de Ideas Control (no trae los datos adjuntos). Pídale al proveedor que la genere con el enlace de la agenda.');
+    return JSON.parse(txt);
+  }
+  async function registrarProveedor(file) {
+    let d, act = null;
+    try {
+      d = await leerAdjunto(file);
+      if (d.actividad_id) act = (await G.items('OPE_Actividades', { filtro: "fields/Title eq '" + lit(d.actividad_id) + "'" }))[0] || null;
+    } catch (e) { U.aviso(U.mensajeError(e), 'err', 10000); return; }
+    if (act) normal(act);
+    const ya = App.actas.find((x) => x.actividad_id && x.actividad_id === d.actividad_id && x.estado !== 'ANULADA');
+    const emp = (act && empresa(act.empresa_id)) || empresaPorNombre(d.cliente) || (act && empresaPorNombre(act.cliente));
+    const avisos = [];
+    if (!d.actividad_id) avisos.push('El acta no trae código de actividad: se registra sin agenda (no cierra ninguna visita ni tarea).');
+    else if (!act) avisos.push('No se encontró la actividad ' + d.actividad_id + ' en la agenda: se registra sin cerrar la visita.');
+    if (ya) avisos.push('La actividad ' + d.actividad_id + ' ya tiene el acta ' + ya.Title + ' (' + ya.estado + '). Si registra esta, quedan dos.');
+    if (!emp) avisos.push('El cliente «' + d.cliente + '» no está en Comercial › Empresas: el PDF no se podrá guardar en su carpeta hasta que exista.');
+    const fueraCat = (App.productos || []).length ? (d.equipos || []).filter((e) => e.equipo && !productoPorNombre(e.equipo)) : [];
+    if (fueraCat.length) avisos.push('Equipos que no coinciden con el catálogo de productos (entran así al inventario): ' + fueraCat.map((e) => e.equipo).join(', ') + '.');
+    const tec = act ? persona(act.tecnico_id) : App.yo;
+    U.modal('Registrar acta de proveedor', '<div class="ic-form"><p style="margin-top:0">' + esc(file.name) + '</p>' +
+      '<table class="ic-tabla"><tbody>' + [['Actividad', (d.actividad_id || '—') + (act ? ' · ' + Ope.nombreTipo(act.tipo) + ' · ' + textoFecha(act.fecha) : '')], ['Cliente', d.cliente + (d.sede ? ' · ' + d.sede : '') + (d.ciudad ? ' · ' + d.ciudad : '')],
+        ['Tipo de trabajo', d.tipo_trabajo], ['Fecha', textoFecha(d.fecha)], ['Ejecutó', (d.proveedor || '—') + ' · ' + (d.firma_ic_nombre || '')], ['Responsable IC', tec ? tec.nombre : '—'],
+        ['Recibió', d.firma_cli_nombre + (d.firma_cli_cargo ? ' (' + d.firma_cli_cargo + ')' : '') + ' · ' + d.aceptacion], ['Equipos', String((d.equipos || []).length)], ['Fotos', String((d.fotos || []).length)], ['Resumen', d.resumen]]
+        .map((x) => '<tr><th style="width:130px">' + esc(x[0]) + '</th><td>' + esc(x[1]) + '</td></tr>').join('') + '</tbody></table>' +
+      (avisos.length ? '<div class="ic-alerta chica" style="margin-top:10px">' + avisos.map(esc).join('<br>') + '</div>' : '') +
+      '<p class="act-nota">Al registrar, el acta recibe su número oficial y queda firmada' + (act ? '; la visita ' + esc(act.Title) + ' queda Ejecutada y se cierra su tarea o proyecto' : '') + '. El PDF original del proveedor también se guarda en la carpeta del cliente.</p>' +
+      '<div class="ic-acciones"><button type="button" class="ic-btn sec" id="rpNo">Cancelar</button><button type="button" class="ic-btn" id="rpOk">Registrar acta</button></div></div>', (cu) => {
+      cu.querySelector('#rpNo').onclick = U.cerrarModal;
+      cu.querySelector('#rpOk').onclick = () => U.conCarga(cu.querySelector('#rpOk'), () => registrar(d, act, emp, tec, file));
+    });
+  }
+  async function registrar(d, act, emp, tec, file) {
+    const F = { Title: '', estado: 'BORRADOR', fecha: d.fecha, tipo_trabajo: d.tipo_trabajo, empresa_id: emp ? emp.Title : (act && act.empresa_id) || '', cliente: emp ? emp.razon_social : d.cliente, nit: emp ? emp.nit || '' : '',
+      sede: d.sede || '', ciudad: d.ciudad || '', direccion: d.direccion || '', contacto_id: '', contacto_nombre: d.contacto_nombre || '', contacto_cargo: d.contacto_cargo || '', contacto_email: d.contacto_email || '', contacto_celular: d.contacto_celular || '',
+      oc: d.oc || '', ticket_os: d.ticket_os || (act && act.ticket_os) || '', actividad_id: act ? act.Title : '', tar_id: (act && act.tar_id) || '', tecnico_id: tec ? tec.Title : '',
+      motivo: d.motivo || '', resumen: d.resumen || '', actividades: d.actividades || [], equipos: (d.equipos || []).map((e) => { const p = productoPorNombre(e.equipo); return Object.assign({}, e, p ? { producto_id: p.Title, codigo: p.codigo || '' } : {}); }),
+      resultado: d.resultado || '', recomendaciones: d.recomendaciones || '', pendientes: d.pendientes || [], obs_cliente: d.obs_cliente || '', aceptacion: d.aceptacion || '', fotos: [],
+      firma_ic: d.firma_ic, firma_ic_nombre: d.firma_ic_nombre, firma_ic_cargo: d.firma_ic_cargo || ('Técnico de ' + (d.proveedor || 'proveedor')), firma_ic_fecha: d.firma_ic_fecha,
+      firma_cli: d.firma_cli, firma_cli_nombre: d.firma_cli_nombre, firma_cli_cargo: d.firma_cli_cargo, firma_cli_documento: d.firma_cli_documento, firma_cli_fecha: d.firma_cli_fecha };
+    const extra = { proveedor: d.proveedor || '', origen_acta: 'PROVEEDOR' };
+    const conExtra = async (estado) => { try { await guardar(F, Object.assign({ estado }, estado === 'FIRMADA' ? { firmada_en: d.firma_cli_fecha || new Date().toISOString() } : {}, extra)); }
+      catch (e) { if (/proveedor|origen_acta/i.test(e.message || '')) { await guardar(F, Object.assign({ estado }, estado === 'FIRMADA' ? { firmada_en: d.firma_cli_fecha || new Date().toISOString() } : {})); U.aviso('Falta actualizar ACT_Actas (Instalador IC Apps › Crear estructura): no se guardó el nombre del proveedor.', 'warn', 9000); } else throw e; } };
+    try {
+      await conExtra('BORRADOR');
+      // Fotos → ACT_Fotos (carpeta del acta)
+      for (const ft of d.fotos || []) {
+        try {
+          const blob = await (await fetch(ft.data)).blob();
+          const it = await ACT.fotos.subir(F.Title, blob);
+          F.fotos.push({ id: it.id, nombre: it.name, desc: ft.desc || '', w: ft.w, h: ft.h, kb: Math.round(blob.size / 1024), en: new Date().toISOString(), por: App.usuario.email });
+        } catch (e) { U.aviso('Una foto no se pudo guardar: ' + U.mensajeError(e), 'warn', 7000); }
+      }
+      F.proveedor = extra.proveedor;
+      await conExtra('FIRMADA'); F.estado = 'FIRMADA'; F.firmada_en = d.firma_cli_fecha;
+    } catch (e) { U.aviso(U.mensajeError(e), 'err', 10000); return; }
+    // Original del proveedor en la carpeta del cliente (junto al PDF oficial)
+    let orig = '';
+    try { const t = tipoDe(F.tipo_trabajo); const up = await ACT.pdf.subirArchivo(F, empresa(F.empresa_id), { carpeta: t ? t.carpeta : '', sub: CFG.docs.subcarpeta, nombre: F.Title + '_original_proveedor.pdf', tipo: 'application/pdf' }, file); orig = up.ruta; }
+    catch (e) { console.warn(e); }
+    const pasos = [['acta', 'Acta registrada'], ['pdf', 'PDF oficial en la carpeta del cliente'], ['inv', 'Inventario instalado del cliente'], ['agenda', 'Agenda: visita Ejecutada'], ['tarea', 'Gestión de Clientes: tarea Finalizada'], ['seg', 'Nota «' + CFG.notaFirma + '» en el seguimiento']];
+    U.modal('Registrando el acta del proveedor', '<ul class="act-pasos">' + pasos.map((p) => '<li data-p="' + p[0] + '"><span class="act-p-ic">…</span>' + esc(p[1]) + '<small></small></li>').join('') + '</ul>' +
+      '<p class="act-nota">' + (orig ? 'Original del proveedor: ' + esc(orig) : 'No se pudo guardar el PDF original del proveedor en la carpeta del cliente.') + '</p><div class="ic-acciones"><button class="ic-btn" id="pOk" disabled>Ver el acta</button></div>', (cu) => {
+      cu.querySelector('#pOk').onclick = () => { U.cerrarModal(); location.hash = 'acta/' + F.Title; vistaActa(document.getElementById('contenido')); };
+    });
+    const paso = (k, est, msg) => { const li = document.querySelector('#ic-modal [data-p="' + k + '"]'); if (!li) return; li.className = est; li.querySelector('.act-p-ic').textContent = est === 'ok' ? '✓' : est === 'na' ? '—' : est === 'err' ? '!' : '…'; li.querySelector('small').textContent = msg || ''; };
+    paso('acta', 'ok', F.Title + ' · ejecutó ' + (extra.proveedor || 'proveedor'));
+    await sincronizar(F, paso);
+    const b = document.querySelector('#pOk'); if (b) b.disabled = false;
   }
   // Tipo de trabajo según el tipo de la agenda (por nombre)
   // (Mantenimiento queda por elegir: preventivo o correctivo)

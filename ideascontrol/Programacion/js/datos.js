@@ -200,7 +200,7 @@ window.Ope = (function () {
         entidad, registro_id: registro, accion, antes: antes ? JSON.stringify(antes) : '', despues: despues ? JSON.stringify(despues) : '' });
     } catch (e) { console.warn('Auditoría no registrada', e); }
   }
-  const CAMPOS_ACT = ['fecha', 'tecnico_id', 'tipo', 'cliente', 'empresa_id', 'ciudad', 'equipos', 'hora_inicio', 'ticket_os', 'estado', 'observaciones', 'reprograma_de', 'autorizado', 'motivo_cambio', 'origen', 'sitio', 'sede', 'direccion', 'pry_id', 'pry_tarea', 'tar_id'];
+  const CAMPOS_ACT = ['fecha', 'tecnico_id', 'tipo', 'cliente', 'empresa_id', 'ciudad', 'equipos', 'hora_inicio', 'ticket_os', 'estado', 'observaciones', 'reprograma_de', 'autorizado', 'motivo_cambio', 'origen', 'sitio', 'sede', 'direccion', 'pry_id', 'pry_tarea', 'tar_id', 'proveedor'];
   function soloCampos(o) { const r = {}; CAMPOS_ACT.forEach((k) => { if (o[k] !== undefined) r[k] = o[k]; }); return r; }
 
   // Cliente principal = quien contrata y paga (p. ej. Casa Limpia) · sitio = cliente final donde se instala
@@ -224,6 +224,8 @@ window.Ope = (function () {
       return new Error('Falta actualizar las listas de SharePoint (columna «sede»). Abra el Instalador (Programacion/Instalador/) y haga clic en «Crear estructura».');
     if (/sitio/i.test(String(e && e.message)) && /recogni|reconoc|not found|no existe|does not exist/i.test(String(e.message)))
       return new Error('Falta actualizar las listas de SharePoint (columna «sitio»). Abra el Instalador (Programacion/Instalador/) y haga clic en «Crear estructura».');
+    if (/proveedor/i.test(String(e && e.message)) && /recogni|reconoc|not found|no existe|does not exist/i.test(String(e.message)))
+      return new Error('Falta actualizar las listas de SharePoint (columna «proveedor» de la agenda). Abra el Instalador (Programacion/Instalador/) y haga clic en «Crear estructura».');
     if (/tar_id/i.test(String(e && e.message)))
       return new Error('Falta actualizar las listas de SharePoint (enlace con Gestión de Clientes). Abra el Instalador (Programacion/Instalador/) y haga clic en «Crear estructura».');
     if (/pry_(id|tarea)/i.test(String(e && e.message)))
@@ -335,11 +337,45 @@ window.Ope = (function () {
     return nuevo;
   }
 
+  // ---------- Actas de proveedores (técnicos externos) ----------
+  // El proveedor llena la plantilla pública /ideascontrol/ActaExterna/ en su celular, la firman él y el cliente,
+  // y el PDF le llega por WhatsApp al técnico de IC responsable de la actividad (su celular, el de hoy: si cambia
+  // el responsable, se vuelve a enviar el enlace). El técnico la registra en Actas › «Registrar acta de proveedor».
+  async function proveedores() {
+    if (D.proveedores) return D.proveedores;
+    try { D.proveedores = (await G.items('OPE_Proveedores', { top: 2000 })).filter((x) => x.estado !== 'INACTIVO').sort((a, b) => String(a.razon_social).localeCompare(String(b.razon_social), 'es')); }
+    catch (e) { D.proveedores = []; }
+    return D.proveedores;
+  }
+  const celularWA = (v) => { let d = String(v || '').replace(/\D/g, ''); if (d.length === 10) d = '57' + d; return d.length >= 11 ? d : ''; };
+  async function enlaceProveedor(a) {
+    const U = IC.ui, esc = U.esc, tc = D.personal.find((x) => x.Title === a.tecnico_id);
+    const prov = (await proveedores()).find((x) => U.norm(x.razon_social) === U.norm(a.proveedor || '')) || null;
+    const wTec = celularWA(tc && tc.celular), wProv = celularWA(prov && (prov.celular || prov.telefono));
+    const q = { a: a.Title, f: dia(a.fecha), t: nombreTipo(a.tipo), c: a.cliente || '', s: a.sitio || a.sede || '', ci: a.ciudad || '', d: a.direccion || '', o: a.ticket_os || '',
+      p: a.proveedor || '', r: tc ? tc.nombre : '', w: wTec };
+    const url = location.origin + '/ideascontrol/ActaExterna/?' + Object.keys(q).filter((k) => q[k]).map((k) => k + '=' + encodeURIComponent(q[k])).join('&');
+    const msg = 'Hola' + (prov ? ' ' + prov.razon_social : '') + '. Esta es el acta de entrega de Ideas Control para ' + (q.t || 'el servicio') + ' en ' + [q.s || q.c, q.ci].filter(Boolean).join(', ') +
+      ' (' + a.Title + ', ' + textoFecha(q.f) + '). Llénala en el sitio, fírmenla tú y el cliente, y envía el PDF por WhatsApp a ' + (q.r || 'el técnico responsable de Ideas Control') + ':\n' + url;
+    const avisos = [];
+    if (!tc) avisos.push('La actividad no tiene técnico responsable de Ideas Control: asígnelo antes de enviar el enlace.');
+    else if (!wTec) avisos.push('El técnico ' + tc.nombre + ' no tiene celular registrado (Administración › Técnicos): el proveedor no podrá enviarle el PDF directo por WhatsApp.');
+    if (!a.proveedor) avisos.push('Escriba el proveedor en «Ejecuta un proveedor» y guarde la actividad.');
+    U.modal('Acta del proveedor · ' + a.Title, '<div class="ic-form"><p style="margin-top:0">Envíe este enlace al proveedor. El PDF firmado le llegará por WhatsApp a <b>' + esc(q.r || 'el técnico responsable') + '</b>' + (wTec ? ' (+' + esc(wTec) + ')' : '') + ', que lo registra en Actas.</p>' +
+      (avisos.length ? '<div class="ic-alerta chica">' + avisos.map(esc).join('<br>') + '</div>' : '') +
+      '<textarea readonly rows="5" style="width:100%;font-size:13px" id="eTxt">' + esc(msg) + '</textarea>' +
+      '<div class="ic-acciones"><button type="button" class="ic-btn sec" id="eCop">Copiar mensaje</button>' +
+      (wProv ? '<a class="ic-btn" target="_blank" rel="noopener" href="https://wa.me/' + wProv + '?text=' + encodeURIComponent(msg) + '">Enviar por WhatsApp a ' + esc(prov.razon_social) + '</a>'
+        : '<a class="ic-btn" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msg) + '">Abrir WhatsApp</a>') + '</div></div>', (cu) => {
+      cu.querySelector('#eCop').onclick = async () => { try { await navigator.clipboard.writeText(msg); U.aviso('Mensaje copiado', 'ok', 2500); } catch (e) { cu.querySelector('#eTxt').select(); } };
+    });
+  }
+
   return {
     D, ESTADOS, ESPERAS, VINCULOS, ADMINISTRATIVO, DIAS, DIAS_CORTOS, MESES,
     dia, pad, hoy, aFecha, sumar, dow, lunesDe, ym, finDeMes, esFestivo, esHabil, diasHabilesMes, textoFecha,
     cargarCatalogos, catalogosFrescos, tec, tipo, habilidades, puede, usaEquipos, diasPref, tecnicosActivos, tecnicosIC, nombreTec, nombreTipo, nombreEstado,
     cargarMes, cargarRango, delRango, delDia, activa, buscar, recordar, orden,
-    cargaDia, validar, etiqueta, resumenDia, empresas, sedes, sitiosConocidos, auditar, crearActividad, actualizarActividad, completarTareaProyecto
+    cargaDia, validar, etiqueta, resumenDia, empresas, sedes, sitiosConocidos, auditar, crearActividad, actualizarActividad, completarTareaProyecto, proveedores, enlaceProveedor
   };
 })();

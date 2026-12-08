@@ -98,6 +98,8 @@
       '<div class="ic-campo c3" id="cEquipos"><label for="f_equipos">Equipos</label><input id="f_equipos" name="equipos" type="number" min="0" step="1" value="' + esc(a.equipos === undefined ? '' : a.equipos) + '"><span class="ayuda" id="ayCarga"></span></div>' +
       U.campo({ name: 'hora_inicio', label: 'Hora inicio', t: 'time', valor: a.hora_inicio, c: 'c3' }) +
       U.campo({ name: 'ticket_os', label: 'Ticket / OS', valor: a.ticket_os, c: 'c3' }) +
+      '<div class="ic-campo c6"><label for="f_proveedor">Ejecuta un proveedor (opcional)</label><input id="f_proveedor" name="proveedor" list="dlProv" value="' + esc(a.proveedor || '') + '" placeholder="Vacío si lo hace el técnico de Ideas Control"><datalist id="dlProv"></datalist>' +
+        '<span class="ayuda">El responsable sigue siendo el técnico de IC: recibe el acta del proveedor por WhatsApp y la registra en Actas.</span></div>' +
       U.campo({ name: 'estado', label: 'Estado', t: 'select', op: Ope.ESTADOS.filter((e) => nueva ? e[0] === 'PROGRAMADO' || e[0] === 'CONFIRMADO' : true).concat(a.estado && !Ope.ESTADOS.some((e) => e[0] === a.estado) ? [[a.estado, Ope.nombreEstado(a.estado) + ' (anterior)']] : []), valor: a.estado, c: 'c3', vacio: false }) +
       U.campo({ name: 'observaciones', label: 'Observaciones', t: 'textarea', valor: a.observaciones, c: 'c12', filas: 2 }) +
       '<div class="ic-campo c12" id="cAut"' + (App.esAdmin() ? '' : ' hidden') + '><label class="ic-check"><input type="checkbox" name="autorizado"' + (a.autorizado ? ' checked' : '') + '> <span>Autorizado por el Director de Operaciones (festivo o fin de semana)</span></label></div>' +
@@ -112,6 +114,7 @@
       '<div class="ic-acciones">' +
         (!nueva && edita && Ope.activa(a) ? '<button type="button" class="ic-btn sec" id="bRep">Reprogramar</button><button type="button" class="ic-btn sec peligro-txt" id="bCan">Cancelar actividad</button><span style="flex:1"></span>' : '') +
         '<button type="button" class="ic-btn sec" id="bCerrar">Cerrar</button>' +
+        (!nueva && Ope.activa(a) && a.estado !== 'EJECUTADO' ? '<button type="button" class="ic-btn sec" id="bProv" title="Enlace de la plantilla del acta para el proveedor">📲 Acta del proveedor</button>' : '') +
         (soloEjecutar && Ope.activa(a) && a.estado !== 'EJECUTADO' ? '<button type="button" class="ic-btn" id="bEje">Marcar ejecutado</button>' : '') +
         (edita ? '<button type="submit" class="ic-btn" id="bGuardar">' + (nueva ? 'Programar' : 'Guardar cambios') + '</button>' : '') +
       '</div>' +
@@ -129,6 +132,7 @@
         const p = Object.assign({}, a, v, { equipos: v.equipos === '' ? '' : Number(v.equipos), autorizado: !!v.autorizado });
         if (!p.estado) p.estado = a.estado || 'PROGRAMADO';
         if (!v.sede && !a.sede) delete p.sede;      // sin sede: no se envía (la columna puede no existir aún)
+        if (!String(v.proveedor || '').trim() && !a.proveedor) delete p.proveedor; else p.proveedor = String(v.proveedor || '').trim();
         return p;
       };
       // Dirección y ciudad: se proponen desde la sede elegida o desde la empresa (Comercial). Se pueden cambiar aquí
@@ -233,6 +237,10 @@
         } catch (e) { U.aviso(U.mensajeError(e), 'err', 7000); }
       };
 
+      // Proveedores (OPE_Proveedores) para el campo «Ejecuta un proveedor»
+      Ope.proveedores().then((L) => { const dl = cuerpo.querySelector('#dlProv'); if (dl) dl.innerHTML = L.map((x) => '<option value="' + esc(x.razon_social) + '">').join(''); });
+      const bProv = cuerpo.querySelector('#bProv');
+      if (bProv) bProv.onclick = () => Ope.enlaceProveedor(Object.assign({}, a, leer()));
       const bEje = cuerpo.querySelector('#bEje');
       if (bEje) bEje.onclick = async () => {
         try {

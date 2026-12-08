@@ -127,5 +127,5 @@ window.ACT = window.ACT || {};
     miniaturas(caja, fotos, false);
   }
 
-  ACT.fotos = { panel, galeria, dataUrl, MAX };
+  ACT.fotos = { panel, galeria, dataUrl, MAX, subir };   // subir(acta, blobJPEG): también lo usa el registro de actas de proveedores
 })();

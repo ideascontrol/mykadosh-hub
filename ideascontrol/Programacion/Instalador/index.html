@@ -145,7 +145,7 @@ const LISTAS = [
     ['fecha', 'd', null, 1], ['tecnico_id', 't', null, 1], ['tipo', 't', null, 1], ['cliente', 't'], ['empresa_id', 't'], ['ciudad', 't'],
     ['equipos', 'n'], ['hora_inicio', 't'], ['ticket_os', 't'],
     ['estado', 'c', ['PROGRAMADO', 'CONFIRMADO', 'EJECUTADO', 'REPROGRAMADO', 'CANCELADO', 'STANDBY', 'ESPERA_CLIENTE', 'ESPERA_INTERNA', 'ESPERA_PROVEEDOR'], 1],
-    ['observaciones', 'm'], ['reprograma_de', 't'], ['autorizado', 'b'], ['motivo_cambio', 't'], ['origen', 't', null, 1], ['sitio', 't'], ['sede', 't', null, 1], ['pry_id', 't', null, 1], ['pry_tarea', 't', null, 1], ['tar_id', 't', null, 1], ['direccion', 't']] },
+    ['observaciones', 'm'], ['reprograma_de', 't'], ['autorizado', 'b'], ['motivo_cambio', 't'], ['origen', 't', null, 1], ['sitio', 't'], ['sede', 't', null, 1], ['pry_id', 't', null, 1], ['pry_tarea', 't', null, 1], ['tar_id', 't', null, 1], ['direccion', 't'], ['proveedor', 't']] },
   { n: 'OPE_Sedes', title: 'sede_id', d: 'Sedes de los clientes finales (p. ej. las 33 sedes de los clientes de Casa Limpia): código de sede, dirección y estado registrado', cols: [
     ['cod_cliente', 't'], ['cliente_principal', 't', null, 1], ['sitio', 't', null, 1], ['biometrico', 't'], ['ciudad', 't'], ['direccion', 't'], ['estado', 't'], ['notas', 'm'], ['estado_fila', 't']] },
   // APP-106 · Proveedores (Vendors) fuera de Bogotá: misma estructura que Empresas/Sedes/Contactos de Comercial, en listas separadas
@@ -244,7 +244,7 @@ const LISTAS = [
     ['motivo', 'm'], ['resumen', 'm'], ['actividades', 'm'], ['equipos', 'm'], ['resultado', 't'], ['recomendaciones', 'm'], ['pendientes', 'm'], ['obs_cliente', 'm'], ['aceptacion', 't'],
     ['firma_ic', 'm'], ['firma_ic_nombre', 't'], ['firma_ic_cargo', 't'], ['firma_ic_fecha', 'dt'], ['firma_cli', 'm'], ['firma_cli_nombre', 't'], ['firma_cli_cargo', 't'], ['firma_cli_documento', 't'], ['firma_cli_fecha', 'dt'],
     ['firmada_en', 'dt'], ['pdf_url', 'm'], ['pdf_ruta', 'm'], ['sincronizacion', 'm'], ['creado_por', 't'], ['creado_por_email', 't', null, 1], ['anulada_motivo', 'm'],
-    ['fotos', 'm'], ['correo', 'm']] },   // correo: JSON del último envío por correo { en, por, para[] } · registro fotográfico: JSON [{ id, nombre, desc, w, h, kb, en, por }] · archivos en la biblioteca ACT_Fotos
+    ['fotos', 'm'], ['correo', 'm'], ['proveedor', 't'], ['origen_acta', 't']] },   // correo: JSON del último envío por correo { en, por, para[] } · registro fotográfico: JSON [{ id, nombre, desc, w, h, kb, en, por }] · archivos en la biblioteca ACT_Fotos
   { n: 'ACT_Inventario', title: 'equipo_id', d: 'Inventario instalado por cliente: un equipo por fila (serial único), alimentado por las actas de instalación firmadas', cols: [
     ['empresa_id', 't', null, 1], ['cliente', 't', null, 1], ['nit', 't'], ['sede', 't'], ['ciudad', 't'], ['producto_id', 't'], ['codigo_producto', 't'], ['equipo', 't'], ['modelo', 't'],
     ['serial', 't', null, 1], ['ubicacion', 't'], ['estado_equipo', 't'], ['fecha_instalacion', 'd'], ['acta_id', 't', null, 1], ['tecnico_nombre', 't'], ['estado', 'c', ['ACTIVO', 'RETIRADO']],
