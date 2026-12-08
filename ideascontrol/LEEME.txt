@@ -247,3 +247,10 @@ INSTALACIÓN:
 5 de diciembre de 2026 · Marketing (APP-112) v0.13.3 · Word de un plan anterior
 - En Generar, si el Word/respuesta guardados en la carpeta de la semana son anteriores a las publicaciones actuales del tema
   (el plan se reemplazó), se avisa que son de un plan anterior y no se ofrece «Usar la respuesta guardada».
+
+8 de diciembre de 2026 · Proyectos (APP-114) v0.2.1 · Cronograma propio con fechas, responsables, estado y bitácora; sitio al programar
+- «Importar cronograma propio (Excel)» acepta columnas opcionales: Inicio fijado, Responsable (persona de IC por nombre;
+  si no es de IC queda el nombre), Estado (Completada → 100 % y fecha real = inicio fijado) y Bitácora (se guarda como
+  entrada de bitácora de la tarea al crear el proyecto). Si el archivo trae «Rol» y «Responsable», son columnas distintas.
+- «Programar en Operaciones»: nuevo campo «Sitio / cliente final», sugerido desde el nombre de la tarea («… · SITE (Ciudad)»);
+  la ciudad y el tipo (Envío / Instalación) también se sugieren. La actividad queda con su sitio en la Agenda.

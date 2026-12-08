@@ -92,13 +92,19 @@
     const tecs = cat.tec.filter((x) => x.estado !== 'INACTIVO'), tipos = cat.tip.filter((x) => x.estado !== 'INACTIVO');
     const tecResp = tecs.find((x) => String(x.email || '').toLowerCase() === String(t.responsable_email || '').toLowerCase());
     let fecha = t.inicio_plan && t.inicio_plan > PRY.hoy() ? t.inicio_plan : PRY.sigHabil(PRY.hoy());
+    // Sitio / cliente final y ciudad sugeridos desde el nombre de la tarea: «Instalación · SITE (Ciudad)»
+    const mS = String(t.actividad || '').match(/·\s*([^·]+?)\s*\(([^()]+)\)\s*$/);
+    const sitioSug = mS ? mS[1].trim() : '', ciudadSug = mS ? mS[2].trim() : '';
+    const n0 = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const tipoSug = (tipos.find((x) => /^envio/.test(n0(t.actividad)) && /envio/.test(n0(x.nombre))) || tipos.find((x) => /^instalacion/.test(n0(t.actividad)) && x.Title === 'INS') || {}).Title || '';
     U.modal('Programar ' + t.tarea_id + ' en Operaciones', '<form class="ic-form" id="fPg"><p class="pry-nota" style="margin-top:0">' + esc(p.Title + ' · ' + p.cliente + ' · ' + t.actividad) + '</p><div class="ic-campos">' +
-      U.campo({ name: 'tipo', label: 'Tipo de actividad', t: 'select', op: tipos.map((x) => [x.Title, x.nombre + ' (' + x.Title + ')']), req: true, c: 'c6' }) +
+      U.campo({ name: 'tipo', label: 'Tipo de actividad', t: 'select', op: tipos.map((x) => [x.Title, x.nombre + ' (' + x.Title + ')']), valor: tipoSug, req: true, c: 'c6' }) +
       U.campo({ name: 'tecnico_id', label: 'Responsable', t: 'select', op: U.opcionesPersonal(cat.tec, tecResp ? tecResp.Title : ''), valor: tecResp ? tecResp.Title : '', req: true, c: 'c6' }) +
       U.campo({ name: 'fecha', label: 'Fecha', t: 'date', valor: fecha, req: true, c: 'c4' }) +
       U.campo({ name: 'hora_inicio', label: 'Hora inicio', t: 'time', c: 'c4' }) +
       U.campo({ name: 'equipos', label: 'Equipos', t: 'number', c: 'c4', ayuda: 'Solo instalaciones o mantenimientos' }) +
-      U.campo({ name: 'ciudad', label: 'Ciudad', valor: emp && emp.ciudad ? emp.ciudad : '', req: true, c: 'c6' }) +
+      U.campo({ name: 'sitio', label: 'Sitio / cliente final (dónde se instala)', valor: sitioSug, c: 'c6', ayuda: 'Si el servicio es para un cliente del cliente (p. ej. los sites de Sodexo)' }) +
+      U.campo({ name: 'ciudad', label: 'Ciudad', valor: ciudadSug || (emp && emp.ciudad ? emp.ciudad : ''), req: true, c: 'c6' }) +
       U.campo({ name: 'ticket_os', label: 'Ticket / OS', valor: p.os_numero || '', c: 'c6' }) +
       U.campo({ name: 'observaciones', label: 'Observaciones para el técnico', t: 'textarea', filas: 2, valor: 'Proyecto ' + p.Title + ' · ' + t.tarea_id + ' ' + t.actividad + (t.criterio ? '. Criterio: ' + t.criterio : ''), c: 'c12' }) + '</div>' +
       '<div id="pgVal"></div><p class="pry-nota">Queda en la Programación como «Programado», con el cliente del proyecto. Desde allá se confirma, reprograma o marca ejecutada; al quedar ejecutada, esta tarea se completa sola.</p>' +
@@ -136,7 +142,7 @@
           await U.conCarga(cu.querySelector('#pgOk'), async () => {
             const n = await G.siguiente('PRG');
             const fila = { Title: 'PRG-' + PRY.pad(n, 6), fecha: v.fecha, tecnico_id: v.tecnico_id, tipo: v.tipo, cliente: p.cliente, empresa_id: p.empresa_id, ciudad: v.ciudad,
-              hora_inicio: v.hora_inicio, ticket_os: v.ticket_os, estado: 'PROGRAMADO', observaciones: v.observaciones, origen: 'PROYECTO', pry_id: p.Title, pry_tarea: p.Title + '#' + t.tarea_id };
+              hora_inicio: v.hora_inicio, ticket_os: v.ticket_os, estado: 'PROGRAMADO', observaciones: v.observaciones, sitio: String(v.sitio || '').trim().toUpperCase(), origen: 'PROYECTO', pry_id: p.Title, pry_tarea: p.Title + '#' + t.tarea_id };
             if (v.equipos !== '') fila.equipos = Number(v.equipos);
             Object.keys(fila).forEach((k) => { if (fila[k] === '' || fila[k] == null) delete fila[k]; });
             try { creada = await G.crear('OPE_Actividades', fila); }

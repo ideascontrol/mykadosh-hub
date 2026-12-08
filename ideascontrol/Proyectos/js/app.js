@@ -157,8 +157,14 @@ const App = { usuario: null, rol: '', proyectos: [], tareasTodas: [], vistas: {}
     const iCab = filas.findIndex((r) => r.some((x) => sinTilde(x) === 'actividad'));
     if (iCab < 0) return { errores: ['No se encontró la fila de encabezados (debe tener la columna «Actividad»). Use el formato descargable.'], tareas };
     const cab = filas[iCab].map(sinTilde), col = (...nombres) => cab.findIndex((x) => nombres.indexOf(x) >= 0);
+    const conRol = col('rol') >= 0;
     const C = { id: col('id'), tipo: col('tipo'), act: col('actividad'), dias: col('dias habiles', 'dias', 'duracion'), pred: col('predecesoras', 'predecesora'), org: col('organizacion'),
-      rol: col('rol', 'responsable'), crit: col('criterio de cumplimiento', 'criterio'), desc: col('descripcion') };
+      rol: conRol ? col('rol') : col('responsable'), crit: col('criterio de cumplimiento', 'criterio'), desc: col('descripcion'),
+      // Opcionales (plan de un cliente): fecha fija, responsable, estado y notas para la bitácora
+      fijo: col('inicio fijado', 'fecha plan', 'fecha'), resp: conRol ? col('responsable') : -1, est: col('estado'), bit: col('bitacora') };
+    const fechaDe = (v) => { if (v === '' || v == null) return ''; if (typeof v === 'number') { const d = new Date(Math.round((v - 25569) * 864e5)); return d.toISOString().slice(0, 10); }
+      const x = String(v).trim(), m = x.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : (/^\d{4}-\d{2}-\d{2}/.test(x) ? x.slice(0, 10) : ''); };
+    const estados = {}; CFG.estadosTarea.forEach((x) => { estados[sinTilde(x)] = x; });
     if (C.id < 0 || C.tipo < 0) return { errores: ['Faltan las columnas «ID» y/o «Tipo». Use el formato descargable.'], tareas };
     const val = (r, k) => (C[k] < 0 ? '' : String(r[C[k]] == null ? '' : r[C[k]]).replace(/\s+/g, ' ').trim());
     const tipos = {}; CFG.tipos.forEach((x) => { tipos[sinTilde(x)] = x; });
@@ -184,9 +190,19 @@ const App = { usuario: null, rol: '', proyectos: [], tareasTodas: [], vistas: {}
         return;
       }
       if (!fase) { errores.push('Fila ' + n + ': la primera fila debe ser una Fase.'); return; }
-      tareas.push({ tarea_id: id, plantilla: '', plantilla_version: '', id_padre: fase.tarea_id, fase: fase.actividad, actividad: act, tipo, descripcion: val(r, 'desc'), organizacion: org || 'IC', rol: val(r, 'rol'),
+      const t = { tarea_id: id, plantilla: '', plantilla_version: '', id_padre: fase.tarea_id, fase: fase.actividad, actividad: act, tipo, descripcion: val(r, 'desc'), organizacion: org || 'IC', rol: val(r, 'rol'),
         duracion: d == null ? (tipo === 'Hito' ? 0 : 1) : d, estimada: 'No', predecesoras: val(r, 'pred').split(/[;,\s]+/).filter(Boolean).join(';'), criterio: val(r, 'crit'), obligatoria: 'No', comun: '',
-        orden: (k + 1) * 10, aplica: true, condicion: '', estado: 'No iniciada', salud: 'Normal', porcentaje: 0, propia: 'No', visibilidad: 'Compartida' });
+        orden: (k + 1) * 10, aplica: true, condicion: '', estado: 'No iniciada', salud: 'Normal', porcentaje: 0, propia: 'No', visibilidad: 'Compartida' };
+      const fx = C.fijo >= 0 ? fechaDe(r[C.fijo]) : '';
+      if (fx) t.inicio_fijo = fx;
+      const rn = val(r, 'resp');
+      if (rn) { const pe = PRY.D.personas.find((x) => sinTilde(x.nombre) === sinTilde(rn)); t.responsable = pe ? pe.nombre : rn; t.responsable_email = pe ? pe.email : ''; }
+      const eT = val(r, 'est');
+      if (eT) { const e = estados[sinTilde(eT)]; if (e) t.estado = e; else errores.push('Fila ' + n + ': estado «' + eT + '» no válido (' + CFG.estadosTarea.join(', ') + ').'); }
+      if (t.estado === 'Completada') { t.porcentaje = 100; if (fx) { t.inicio_real = fx; t.fin_real = fx; } }
+      const bt = C.bit >= 0 ? String(r[C.bit] == null ? '' : r[C.bit]).trim() : '';
+      if (bt) t._bitacora = bt;
+      tareas.push(t);
     });
     if (!errores.length && !tareas.some((t) => !PRY.esFase(t))) errores.push('El archivo no tiene tareas.');
     if (tareas.length > 500) errores.push('Máximo 500 filas por cronograma.');
@@ -371,6 +387,12 @@ const App = { usuario: null, rol: '', proyectos: [], tareasTodas: [], vistas: {}
         }
         await PRY.enParalelo(tareas, 4, (t) => G.crear('PRY_Tareas', App.filaTarea(id, t)), (h, tot) => { est.textContent = 'Copiando tareas: ' + h + ' de ' + tot + '…'; });
         await PRY.bitacora(id, '', [{ campo: 'Proyecto creado', antes: '', despues: proyecto.plantillas + ' · ' + tareas.length + ' registros' }], 'Escenario: ' + proyecto.escenario, '', App.usuario.nombre);
+        // Notas del plan del cliente (columna «Bitácora» del cronograma propio): una entrada por tarea
+        const conNotas = tareas.filter((t) => t._bitacora);
+        for (let i = 0; i < conNotas.length; i++) {
+          est.textContent = 'Guardando la bitácora: ' + (i + 1) + ' de ' + conNotas.length + '…';
+          await PRY.bitacora(id, conNotas[i].tarea_id, [{ campo: 'Información del plan del cliente', antes: '', despues: conNotas[i]._bitacora }], 'Importado con el cronograma ' + (importado ? importado.archivo : ''), '', App.usuario.nombre);
+        }
         U.aviso('Proyecto ' + id + ' creado. Revise duraciones y dependencias y apruebe la línea base.' + avisoCarpeta, avisoCarpeta ? 'warn' : 'ok', avisoCarpeta ? 12000 : 8000);
         location.hash = '#p/' + id + '/cronograma';
       } catch (e2) {

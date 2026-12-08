@@ -6,7 +6,7 @@
    Datos en IC Apps (listas PRY_*). Clientes: MAE_Empresas / MAE_Contactos (Comercial).
    ===================================================================== */
 window.CFG = {
-  app: { id: 'APP-114', nombre: 'Proyectos', version: '0.2.0 · Etapa 3' },
+  app: { id: 'APP-114', nombre: 'Proyectos', version: '0.2.1 · Etapa 3' },
   auth: {
     clientId: 'bfe1678b-5690-4aa5-8ce8-6c2522b2a7d0',
     tenantId: 'f947955a-8748-4cc4-a54b-61ad1d4b0ba7',
