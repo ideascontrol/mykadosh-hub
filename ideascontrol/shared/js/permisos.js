@@ -104,6 +104,7 @@ IC.permisos = (function () {
     {"id": "APP-107.registrar","area": "Gestión Humana y Administrativa","app": "Novedades del personal","cod": "APP-107","op": "Registrar novedad","tipo": "Crear","desc": "Registrar una novedad a nombre de otra persona."},
     {"id": "APP-107.personal","area": "Gestión Humana y Administrativa","app": "Novedades del personal","cod": "APP-107","op": "Personal","tipo": "Administrar","desc": "Personal administrativo y su acceso en Novedades."},
     {"id": "APP-107.faltas","area": "Gestión Humana y Administrativa","app": "Novedades del personal","cod": "APP-107","op": "Faltas","tipo": "Crear / ver","desc": "Faltas del personal (confidencial)."},
+    {"id": "APP-123.abrir","area": "Gestión Humana y Administrativa","app": "Bonos por indicadores","cod": "APP-123","op": "Abrir la app","tipo": "Entrar","desc": "Ver la tarjeta en el portal y entrar (además, la app solo deja entrar a Martín, Patricia y Margarita)."},
     {"id": "APP-105.abrir","area": "Gestión Documental","app": "Manuales y Procedimientos","cod": "APP-105","op": "Consultar documentos y plantillas","tipo": "Ver","desc": "Manuales, procedimientos, formatos y plantillas vigentes."},
     {"id": "APP-113.abrir","area": "Gestión Documental","app": "Checklist de Operaciones","cod": "APP-113","op": "Abrir la app","tipo": "Entrar","desc": "Ver la tarjeta en el portal y entrar."},
     {"id": "APP-113.resumen","area": "Gestión Documental","app": "Checklist de Operaciones","cod": "APP-113","op": "Resumen","tipo": "Ver","desc": "Avance del área por categoría."},

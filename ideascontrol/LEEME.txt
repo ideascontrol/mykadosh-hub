@@ -268,3 +268,15 @@ INSTALACIÓN:
   PDF oficial (con «Ejecutado por (proveedor)») y el original del proveedor en la carpeta del cliente, y los pasos de un
   acta firmada (inventario, agenda Ejecutada, tarea/proyecto, seguimiento).
 - Instalador IC Apps: OPE_Actividades.proveedor, ACT_Actas.proveedor y ACT_Actas.origen_acta → «Crear estructura».
+
+8 de diciembre de 2026 · Bonos por indicadores (APP-123) v0.1.0 · Nueva app en Gestión Humana y Administrativa
+- Reemplaza IC_Metricas_Bonos_Tecnicos_PM_v7.xlsx: bono trimestral de técnicos, Coordinador de Implementaciones y
+  Contabilidad y Administración con las mismas fórmulas del Excel (condiciones de entrada EBITDA/liquidez, 3 rangos por
+  KPI, redistribución de pesos con aprobación del Director, llave CSAT, tolerancia cero en Mesa de Ayuda, puntaje mínimo,
+  bono = base trimestral × puntaje). Verificado contra los valores del Excel con sus filas de ejemplo.
+- Acceso: Martín, Patricia y Margarita (CFG.usuarios en Bonos/js/config.js y «solo» en el Portal).
+- Carga manual (Registrar mes / Editar, Proyectos entregados), carga desde archivo (reporte de la Mesa de Ayuda →
+  tiquetes cerrados por técnico y mes; Excel v7 → capturas, proyectos y, opcional, Parámetros y Equipo) y descarga del
+  Excel del trimestre (mismo formato de captura, sirve de plantilla).
+- Parámetros guardados por trimestre; un trimestre nuevo hereda del anterior sin pesos ajustados ni aprobaciones.
+- Instalador IC Apps: listas BON_Parametros, BON_Capturas y BON_Proyectos → «Crear estructura». Festivos: SYS_Festivos.

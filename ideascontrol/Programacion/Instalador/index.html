@@ -251,6 +251,14 @@ const LISTAS = [
     ['registrado_por', 't'], ['observaciones', 'm']] },
   { n: 'ACT_Tipos', title: 'nombre', d: 'Tipos de trabajo de las actas: formato del PDF, carpeta del cliente y categoría de la tarea en Gestión de Clientes', cols: [
     ['formato', 't'], ['carpeta', 't'], ['categoria_tarea', 't'], ['orden', 'n'], ['estado', 'c', ESTADO]] },
+  // APP-123 · Bonos por indicadores (antes IC_Metricas_Bonos_Tecnicos_PM_v7.xlsx). Fechas en texto AAAA-MM-DD; datos y valores = JSON
+  { n: 'BON_Parametros', title: 'trimestre', d: 'Bonos por indicadores: metas, rangos, pesos, bono base, condiciones de entrada y equipo de cada trimestre (JSON)', cols: [
+    ['datos', 'm'], ['actualizado_por', 't']] },
+  { n: 'BON_Capturas', title: 'captura_id', d: 'Bonos por indicadores: captura mensual de técnicos, Coordinador de Implementaciones y Contabilidad (una fila por bono, mes y persona)', cols: [
+    ['bono', 't', null, 1], ['trimestre', 't', null, 1], ['mes', 't'], ['persona', 't'], ['valores', 'm'], ['origen', 't'], ['observaciones', 'm'], ['actualizado_por', 't']] },
+  { n: 'BON_Proyectos', title: 'proyecto_id', d: 'Bonos por indicadores: proyectos entregados del Coordinador de Implementaciones (CSAT del cliente y retroalimentación)', cols: [
+    ['trimestre', 't', null, 1], ['proyecto', 't'], ['cliente', 't'], ['tipo', 't'], ['fecha_comprometida', 't'], ['fecha_entrega', 't'], ['retraso_cliente', 't'], ['csat', 'n'],
+    ['horas_presupuestadas', 'n'], ['horas_reales', 'n'], ['tickets_30d', 'n'], ['acta_firmada', 't'], ['observaciones', 'm'], ['actualizado_por', 't']] },
   { n: 'CHK_Catalogo', title: 'catalogo_id', d: 'Checklist de Operaciones: categorías, tipos de elemento, tipos de documento, áreas y series', cols: [
     ['grupo', 't', null, 1], ['codigo', 't'], ['nombre', 't'], ['descripcion', 'm'], ['orden', 'n']] },
   // APP-110 · Calculadora de costos y precios. Cada cálculo guardado es un registro histórico; lineas = JSON con las líneas de costo

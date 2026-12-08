@@ -1,0 +1,55 @@
+/* APP-123 · Bonos por indicadores */
+.ic-main { max-width: 1360px; }
+.bon-nav { display: flex; gap: 4px; margin-right: 14px; }
+.bon-nav a { padding: 7px 12px; border-radius: 999px; font-weight: 600; font-size: 14px; color: var(--ic-gris); text-decoration: none; white-space: nowrap; }
+.bon-nav a:hover { background: var(--ic-fondo); }
+.bon-nav a.on { background: rgba(14, 118, 188, .1); color: var(--ic-azul); }
+.bon-barra { flex-wrap: wrap; gap: 8px; align-items: center; }
+.bon-barra .ic-subtitulo { margin: 0; max-width: 760px; }
+.bon-trim { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ic-gris); }
+.bon-trim select { width: auto; font-weight: 700; }
+.bon-scroll { overflow-x: auto; }
+.bon-tabla td, .bon-tabla th { padding: 7px 10px; vertical-align: top; }
+.bon-tabla th { font-size: 12.5px; }
+.bon-tabla .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bon-tabla tbody tr { cursor: default; }
+.bon-tabla tr.tot td { background: #F8FAFC; font-weight: 700; }
+.bon-tabla tr.grp th { text-align: center; background: #F1F6FA; color: var(--ic-azul); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.bon-tabla tr.meta td { background: #FBFCFD; font-size: 12px; color: var(--ic-gris); }
+.bon-tabla .sec { color: var(--ic-gris); font-size: 13px; }
+.bon-tabla td.pts.r1 { background: #E3F4EF; color: #0F766E; font-weight: 700; }
+.bon-tabla td.pts.r2 { background: #FFF4D6; color: #8A6100; font-weight: 700; }
+.bon-tabla td.pts.r3 { background: #FDE8E7; color: #B42318; font-weight: 700; }
+.bon-tabla td.mal { background: #FDE8E7; color: #B42318; font-weight: 700; }
+.bon-tabla td.falta { color: #A0AAB2; }
+.bon-tabla td.calc { background: #F3F5F7; color: var(--ic-gris); }
+.bon-tabla td.cambia { color: #8A6100; font-weight: 700; }
+.bon-cap td:first-child, .bon-cap td:nth-child(2), .bon-tec td:first-child { white-space: nowrap; }
+.bon-cap th { white-space: normal; min-width: 70px; }
+.bon-acc { white-space: nowrap; text-align: right; }
+.ic-btn.peligro.sec { color: #B42318; }
+.bon-est { display: inline-block; white-space: nowrap; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 6px; background: #EEF1F4; color: #3D4A55; }
+.bon-est.ok { background: #E3F4EF; color: #0F766E; }
+.bon-est.pend { background: #FFF4D6; color: #8A6100; }
+.bon-est.no { background: #FDE8E7; color: #B42318; }
+.bon-cond { margin-left: auto; font-size: 13px; font-weight: 700; padding: 4px 12px; border-radius: 999px; background: #FFF4D6; color: #8A6100; }
+.bon-cond.ok { background: #E3F4EF; color: #0F766E; } .bon-cond.no { background: #FDE8E7; color: #B42318; }
+.bon-fin { display: flex; align-items: flex-end; }
+.bon-res { margin-top: 14px; }
+.bon-res .valor { font-size: 22px; }
+.bon-v-est .bon-est { font-size: 13px; white-space: normal; }
+.bon-aprob { display: flex; gap: 8px; align-items: center; margin-top: 6px; font-weight: 600; }
+.bon-aprob input { width: auto; }
+.bon-retro { margin-top: 12px; font-size: 14px; background: #F8FAFC; border: 1px solid var(--ic-borde); border-radius: 10px; padding: 10px 12px; }
+.bon-par input, .bon-par select, .bon-eq input, .bon-eq select, .bon-par-cab input { padding: 6px 8px; font: inherit; font-size: 14px; }
+.bon-par select { width: auto; }
+.bon-par td small { display: block; max-width: 320px; font-size: 12px; line-height: 1.35; margin-top: 2px; }
+.bon-par-cab { margin-bottom: 10px; }
+.bon-h3 { font-size: 15px; margin: 18px 0 8px; color: var(--ic-azul); }
+.ic-alerta.chica { background: #EEF6FB; border: 1px solid #CFE3F1; border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 14px; }
+input[type=file] { margin: 4px 0 10px; }
+@media (max-width: 1100px) { .ic-header { flex-wrap: wrap; } .bon-nav { order: 10; flex-basis: 100%; overflow-x: auto; margin: 6px 0 0; } }
+@media (max-width: 640px) { .bon-res { grid-template-columns: 1fr 1fr; } }
+.bon-par td:first-child { min-width: 280px; }
+.bon-tabla td[title] b { white-space: normal; }
+.bon-tabla td:first-child { min-width: 150px; }

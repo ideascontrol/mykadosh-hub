@@ -4,7 +4,7 @@
    está en la lista SYS_Microapps (columna url), esa tiene prioridad.
    ===================================================================== */
 window.CFG = {
-  app: { id: 'APP-100', nombre: 'Portal de Ideas Control', version: '0.3.3' },
+  app: { id: 'APP-100', nombre: 'Portal de Ideas Control', version: '0.3.4' },
   auth: {
     clientId: 'bfe1678b-5690-4aa5-8ce8-6c2522b2a7d0',
     tenantId: 'f947955a-8748-4cc4-a54b-61ad1d4b0ba7',
@@ -78,6 +78,9 @@ window.APPS = [
   { grupo: 'Gestión Humana y Administrativa', id: 'APP-107', nombre: 'Novedades del personal', icono: 'novedad', color: '',
     texto: 'Permisos, vacaciones, licencias, incapacidades y cambios de horario. Se tramitan solo con la Dirección de Operaciones.',
     url: '/ideascontrol/Novedades/', datos: 'SHAREPOINT', acceso: 'APP107' },
+  { grupo: 'Gestión Humana y Administrativa', id: 'APP-123', nombre: 'Bonos por indicadores', icono: 'bono', color: 'teal',
+    texto: 'Bono trimestral de técnicos, Coordinador de Implementaciones y Contabilidad: captura mensual, carga de la Mesa de Ayuda, metas, rangos y resumen a pagar.',
+    url: '/ideascontrol/Bonos/', datos: 'SHAREPOINT', solo: ['operaciones@ideascontrol.com', 'patricia@ideascontrol.com', 'margarita@ideascontrol.com'] },
   // ---------- Gestión Documental ----------
   { grupo: 'Gestión Documental', id: 'APP-105', nombre: 'Manuales y Procedimientos', icono: 'docs', color: 'dorado',
     texto: 'Manuales, procedimientos, instructivos, formatos y políticas vigentes de Ideas Control.',
