@@ -280,3 +280,12 @@ INSTALACIÓN:
   Excel del trimestre (mismo formato de captura, sirve de plantilla).
 - Parámetros guardados por trimestre; un trimestre nuevo hereda del anterior sin pesos ajustados ni aprobaciones.
 - Instalador IC Apps: listas BON_Parametros, BON_Capturas y BON_Proyectos → «Crear estructura». Festivos: SYS_Festivos.
+
+11 de diciembre de 2026 · Programación (APP-106) v0.1.35 · Lista de precios del proveedor: crear, modificar, borrar e histórico
+- En la ficha del proveedor (Proveedores (Vendors)): «+ Servicio», «Modificar», «×» (borrar) e «Histórico». Solo Director,
+  igual que «Importar lista de precios».
+- Modificar exige «Nota sobre el cambio» y nunca sobrescribe: la versión anterior queda INACTIVO con «vigente hasta» y la
+  nueva se crea con la nota y quién la registró. Si cambia el costo, el precio de venta en Comercial se recalcula con el
+  margen (igual que la importación).
+- Borrar exige motivo y deja la fila INACTIVO con el motivo (visible en el Histórico); no toca el producto ni su precio de venta.
+- Instalador IC Apps: OPE_ProveedorPrecios.nota_cambio, registrado_por, motivo_baja y baja_por → «Crear estructura».
