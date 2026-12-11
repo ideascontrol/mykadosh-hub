@@ -242,3 +242,5 @@
 .ope-sit-tag.verde{background:#e5f4ea;color:#23704a}.ope-sit-tag.azul{background:#e6f0f9;color:#0A5A90}.ope-sit-tag.dorado{background:#fbf3d9;color:#7a5f00}.ope-sit-tag.teal{background:#e3f4f4;color:#0f6f6f}.ope-sit-tag.gris{background:#eef1f4;color:#45525c}.ope-sit-tag.rojo{background:#fbe9e7;color:#a03024}
 .ope-sede-amb{display:flex;flex-direction:column;gap:6px;margin-top:8px}.ope-sede-fila{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .ope-sede-fila span{font-size:13px}.ope-sede-fila select{font:inherit;font-size:13px;padding:5px 8px;border:1px solid #d5dce1;border-radius:8px;max-width:100%}
+.ope-carga tr.ope-sep-prov td { background: #F6F1E1; color: #7A5B00; font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.ope-carga tr.ope-fila-prov td:first-child { border-left: 3px solid #C9A227; }

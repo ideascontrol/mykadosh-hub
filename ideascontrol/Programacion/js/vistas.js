@@ -263,20 +263,36 @@
       try { await Ope.cargarRango(ini, fin); } catch (e) { c.querySelector('#tabla').innerHTML = errorCaja(e); return; }
       const acts = Ope.delRango(ini, fin).filter(Ope.activa);
       const tipos = Ope.D.tipos.filter((t) => acts.some((a) => a.tipo === t.Title));
+      // Las actividades que ejecuta un proveedor van en su propia fila (no suman al técnico); el técnico responsable de IC se indica en la fila del proveedor
+      const prov = (a) => String(a.proveedor || '').trim();
+      const propias = acts.filter((a) => !prov(a)), externas = acts.filter((a) => prov(a));
       const tecs = Ope.D.tecnicos.filter((t) => t.estado !== 'INACTIVO' || acts.some((a) => a.tecnico_id === t.Title));
       const habiles = Ope.diasHabilesMes(y, m).length;
-      const fila = (t) => {
-        const mias = acts.filter((a) => a.tecnico_id === t.Title);
+      const celdas = (mias) => {
         const diasCon = new Set(mias.map((a) => a.fecha)).size;
         const eq = mias.filter((a) => Ope.usaEquipos(a.tipo)).reduce((s, a) => s + (Number(a.equipos) || 0), 0);
-        return '<tr><td><b>' + esc(t.nombre) + '</b><span class="sec">' + esc(t.vinculacion === 'TECNICO_CAMPO' ? 'Técnico de campo' : 'Ideas Control') + '</span></td>' +
-          tipos.map((tp) => { const n = mias.filter((a) => a.tipo === tp.Title).length; return '<td class="num' + (n ? '' : ' cero') + '">' + (n || '·') + '</td>'; }).join('') +
-          '<td class="num"><b>' + mias.length + '</b></td><td class="num">' + eq + '</td><td class="num">' + diasCon + ' / ' + habiles + '</td></tr>';
+        return tipos.map((tp) => { const n = mias.filter((a) => a.tipo === tp.Title).length; return '<td class="num' + (n ? '' : ' cero') + '">' + (n || '·') + '</td>'; }).join('') +
+          '<td class="num"><b>' + mias.length + '</b></td><td class="num">' + eq + '</td><td class="num">' + diasCon + ' / ' + habiles + '</td>';
+      };
+      const fila = (t) => {
+        const resp = externas.filter((a) => a.tecnico_id === t.Title).length;
+        return '<tr><td><b>' + esc(t.nombre) + '</b><span class="sec">' + esc(t.vinculacion === 'TECNICO_CAMPO' ? 'Técnico de campo' : 'Ideas Control') +
+          (resp ? ' · responsable de ' + resp + ' con proveedor' : '') + '</span></td>' + celdas(propias.filter((a) => a.tecnico_id === t.Title)) + '</tr>';
+      };
+      const nombresProv = Array.from(new Set(externas.map((a) => prov(a).toLocaleUpperCase('es-CO')))).sort((a, b) => a.localeCompare(b, 'es'));
+      const filaProv = (nom) => {
+        const suyas = externas.filter((a) => prov(a).toLocaleUpperCase('es-CO') === nom);
+        const porTec = {}; suyas.forEach((a) => { const k = a.tecnico_id ? Ope.nombreTec(a.tecnico_id) : 'Sin técnico responsable'; porTec[k] = (porTec[k] || 0) + 1; });
+        const resp = Object.keys(porTec).sort((a, b) => porTec[b] - porTec[a]).map((k) => k + ' (' + porTec[k] + ')').join(', ');
+        return '<tr class="ope-fila-prov"><td><b>' + esc(nom) + '</b><span class="sec">Proveedor · responsable IC: ' + (porTec['Sin técnico responsable'] ? '<span class="ope-rojo">' + esc(resp) + '</span>' : esc(resp)) + '</span></td>' + celdas(suyas) + '</tr>';
       };
       c.querySelector('#tabla').innerHTML = !acts.length ? '<div class="ic-tabla-caja"><div class="ic-vacio">No hay actividades en ' + esc(nombreMes(k)) + '.</div></div>' :
         '<div class="ic-tabla-caja ope-scroll"><table class="ic-tabla ope-carga"><thead><tr><th>Técnico</th>' + tipos.map((t) => '<th class="num" title="' + esc(t.nombre) + '">' + App.chipTipo(t.Title) + '</th>').join('') +
-        '<th class="num">Total</th><th class="num">Equipos INS/MTO</th><th class="num">Días con asignación</th></tr></thead><tbody>' + tecs.map(fila).join('') + '</tbody></table></div>' +
-        '<p class="ope-nota">Columnas: ' + tipos.map((t) => esc(t.Title + ' = ' + t.nombre)).join(' · ') + '</p>';
+        '<th class="num">Total</th><th class="num">Equipos INS/MTO</th><th class="num">Días con asignación</th></tr></thead><tbody>' + tecs.map(fila).join('') +
+        (nombresProv.length ? '<tr class="ope-sep-prov"><td colspan="' + (tipos.length + 4) + '">Ejecutadas por proveedores (' + externas.length + ')</td></tr>' + nombresProv.map(filaProv).join('') : '') +
+        '</tbody></table></div>' +
+        '<p class="ope-nota">Columnas: ' + tipos.map((t) => esc(t.Title + ' = ' + t.nombre)).join(' · ') + '.' +
+        (externas.length ? ' Las actividades que ejecuta un proveedor se cuentan solo en la fila del proveedor; el técnico de IC aparece como responsable, no en sus columnas.' : '') + '</p>';
     }
     pintar();
   };

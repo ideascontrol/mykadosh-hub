@@ -289,3 +289,8 @@ INSTALACIÓN:
   margen (igual que la importación).
 - Borrar exige motivo y deja la fila INACTIVO con el motivo (visible en el Histórico); no toca el producto ni su precio de venta.
 - Instalador IC Apps: OPE_ProveedorPrecios.nota_cambio, registrado_por, motivo_baja y baja_por → «Crear estructura».
+
+11 de diciembre de 2026 · Programación (APP-106) v0.1.36 · Carga por técnico con proveedores
+- Las actividades con «Ejecuta un proveedor» salen en una fila propia por proveedor (bajo «Ejecutadas por proveedores»),
+  con el técnico responsable de IC y cuántas tuvo cada uno; en rojo si alguna no tiene técnico responsable.
+- Ya no suman en las columnas del técnico: su fila dice «responsable de N con proveedor».
