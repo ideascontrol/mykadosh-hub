@@ -7,6 +7,7 @@
      · Comercial (solo si o.comercial): cotizaciones (COT_Cotizaciones) e interacciones (COM_Interacciones)
    y el inventario instalado (ACT_Inventario, ver shared/js/inventario.js).
    Cada persona ve solo lo que su cuenta puede leer en SharePoint: si una lista no se puede leer, se omite y se avisa.
+   «Ver detalle» abre la ficha de solo lectura de lo finalizado (y de notas e interacciones); lo abierto se abre en su app con «Abrir».
    IC.historico.render(caja, empresa, { comercial: bool })
    ===================================================================== */
 window.IC = window.IC || {};
@@ -45,21 +46,66 @@ IC.historico = (function () {
     const tec = (t) => (tecs.find((x) => x.Title === t) || {}).nombre || t || '';
     const ev = [];
     acts.filter((a) => ['OFI', 'AUS'].indexOf(a.tipo) < 0).forEach((a) => ev.push({ cat: 'ope', fecha: dia(a.fecha), tipo: a.tipo, titulo: (TIPOS[a.tipo] || a.tipo || 'Actividad') + (a.equipos ? ' · ' + a.equipos + ' equipo(s)' : ''),
-      detalle: [tec(a.tecnico_id), a.sitio, a.sede, a.ciudad, a.ticket_os, a.observaciones].filter(Boolean).join(' · '), estado: ESTADO_OPE[a.estado] || a.estado, ref: a.Title,
+      detalle: [tec(a.tecnico_id), a.sitio, a.sede, a.ciudad, a.ticket_os, a.observaciones].filter(Boolean).join(' · '), estado: ESTADO_OPE[a.estado] || a.estado, ref: a.Title, raw: a, fin: a.estado === 'EJECUTADO', enlace: '/ideascontrol/Programacion/#actividades/' + encodeURIComponent(a.Title),
       tono: a.estado === 'EJECUTADO' ? 'ok' : a.estado === 'CANCELADO' || a.estado === 'REPROGRAMADO' ? 'gris' : 'prog' }));
-    segs.forEach((s) => ev.push({ cat: 'seg', fecha: dia(s.fecha_hora), titulo: (s.tipo_nota || 'Nota') + ' · caso ' + s.caso, detalle: [s.texto, s.autor].filter(Boolean).join(' · '), ref: s.Title }));
+    segs.forEach((s) => ev.push({ cat: 'seg', fecha: dia(s.fecha_hora), titulo: (s.tipo_nota || 'Nota') + ' · caso ' + s.caso, detalle: [s.texto, s.autor].filter(Boolean).join(' · '), ref: s.Title, raw: s, nota: true }));
     actas.forEach((a) => ev.push({ cat: 'act', fecha: dia(a.fecha), titulo: 'Acta ' + a.Title + ' · ' + (a.tipo_trabajo || ''), detalle: [a.tecnico_nombre, a.sede, a.aceptacion, a.firma_cli_nombre ? 'recibió ' + a.firma_cli_nombre : '', a.oc ? 'OC ' + a.oc : ''].filter(Boolean).join(' · '),
-      estado: a.estado === 'FIRMADA' ? 'Firmada' : a.estado === 'ANULADA' ? 'Anulada' : 'Borrador', tono: a.estado === 'FIRMADA' ? 'ok' : 'gris', ref: a.Title, enlace: '/ideascontrol/Actas/#acta/' + a.Title, pdf: a.pdf_url }));
+      estado: a.estado === 'FIRMADA' ? 'Firmada' : a.estado === 'ANULADA' ? 'Anulada' : 'Borrador', tono: a.estado === 'FIRMADA' ? 'ok' : 'gris', ref: a.Title, raw: a, fin: a.estado === 'FIRMADA' || a.estado === 'ANULADA', enlace: '/ideascontrol/Actas/#acta/' + a.Title, pdf: a.pdf_url }));
     tars.forEach((t) => ev.push({ cat: 'tar', fecha: dia(t.fecha_cierre || t.fecha_apertura || t.fecha_inicio), titulo: t.Title + ' · ' + (t.item || ''), detalle: [t.categoria, t.responsable, String(t.bitacora || '').split('\n')[0]].filter(Boolean).join(' · '),
-      estado: t.estado, tono: t.estado === 'Finalizada' ? 'ok' : t.estado === 'Cancelada' ? 'gris' : 'prog', ref: t.Title }));
+      estado: t.estado, tono: t.estado === 'Finalizada' ? 'ok' : t.estado === 'Cancelada' ? 'gris' : 'prog', ref: t.Title, raw: t, fin: t.estado === 'Finalizada', enlace: '/ideascontrol/Tareas/#tareas/' + encodeURIComponent(t.Title) }));
     prys.forEach((p) => ev.push({ cat: 'pry', fecha: dia(p.inicio || p._creado), titulo: p.Title + ' · ' + (p.nombre || ''), detalle: [p.lider, p.avance != null && p.avance !== '' ? 'avance ' + Math.round(Number(p.avance)) + ' %' : '', p.cierre_estimado ? 'cierre estimado ' + fechaCorta(p.cierre_estimado) : ''].filter(Boolean).join(' · '),
-      estado: bonito(p.estado), tono: /CERRAD|FINALIZ/i.test(p.estado || '') ? 'ok' : 'prog', ref: p.Title, enlace: '/ideascontrol/Proyectos/#p/' + p.Title }));
+      estado: bonito(p.estado), tono: /CERRAD|FINALIZ/i.test(p.estado || '') ? 'ok' : 'prog', ref: p.Title, raw: p, fin: /CERRAD|FINALIZ/i.test(p.estado || ''), enlace: '/ideascontrol/Proyectos/#p/' + p.Title }));
     cots.forEach((c) => ev.push({ cat: 'cot', fecha: dia(c.fecha), titulo: 'Cotización ' + (c.numero_visible || c.Title) + (c.titulo_seccion ? ' · ' + c.titulo_seccion : ''), detalle: [dinero(c.total), c.contacto_nombre].filter(Boolean).join(' · '),
       estado: bonito(c.estado), tono: /GANAD/i.test(c.estado || '') ? 'ok' : /PERDID|ANULAD/i.test(c.estado || '') ? 'gris' : 'prog', ref: c.Title, enlace: '/ideascontrol/Comercial/#cotizaciones/' + c.Title }));
-    ints.forEach((x) => ev.push({ cat: 'int', fecha: dia(x.fecha_hora), titulo: 'Interacción · ' + (x.canal || ''), detalle: [x.notas, x.proxima_accion ? 'próxima: ' + x.proxima_accion : ''].filter(Boolean).join(' · '), ref: x.Title }));
+    ints.forEach((x) => ev.push({ cat: 'int', fecha: dia(x.fecha_hora), titulo: 'Interacción · ' + (x.canal || ''), detalle: [x.notas, x.proxima_accion ? 'próxima: ' + x.proxima_accion : ''].filter(Boolean).join(' · '), ref: x.Title, raw: x, nota: true }));
     ev.forEach((e) => { if (!e.fecha) e.fecha = '0000-00-00'; });
     ev.sort((a, b) => b.fecha.localeCompare(a.fecha) || String(b.ref).localeCompare(String(a.ref)));
-    return { ev, acts, actas, tars, prys, cots, inv, faltan: [...new Set(faltan)] };
+    ev.forEach((e, i) => { e.i = i; });
+    return { ev, acts, actas, tars, prys, cots, inv, tec, faltan: [...new Set(faltan)] };
+  }
+
+  // Abrir el detalle: finalizada (o nota de seguimiento / interacción) → ficha de solo lectura aquí mismo;
+  // abierta → «Abrir» en su app para editar. Las cotizaciones siguen con su enlace a Comercial, como antes.
+  function acciones(e) {
+    const pdf = e.pdf ? '<a href="' + esc(e.pdf) + '" target="_blank" rel="noopener">PDF</a>' : '';
+    let a = '';
+    if (e.cat === 'cot') a = e.enlace ? '<a href="' + esc(e.enlace) + '" target="_blank" rel="noopener">Abrir</a>' : '';
+    else if (e.fin || e.nota) a = '<button type="button" class="hst-btn" data-ver="' + e.i + '">Ver detalle' + (e.fin ? ' (solo lectura)' : '') + '</button>';
+    else if (e.enlace) a = '<a href="' + esc(e.enlace) + '" target="_blank" rel="noopener">Abrir</a>';
+    return a || pdf ? '<div class="hst-l">' + a + pdf + '</div>' : '';
+  }
+  const CAMPOS = {
+    ope: [['Title', 'Actividad'], ['fecha', 'Fecha', 'f'], ['tipo', 'Tipo', 'tipo'], ['estado', 'Estado', 'ope'], ['tecnico_id', 'Técnico responsable', 'tec'], ['proveedor', 'Ejecutó (proveedor)'],
+      ['cliente', 'Cliente'], ['sitio', 'Sitio / cliente final'], ['sede', 'Sede'], ['direccion', 'Dirección'], ['ciudad', 'Ciudad'], ['hora_inicio', 'Hora inicio'], ['equipos', 'Equipos'],
+      ['ticket_os', 'Ticket / OS'], ['observaciones', 'Observaciones', 'm'], ['motivo_cambio', 'Motivo del cambio', 'm']],
+    seg: [['caso', 'Caso'], ['fecha_hora', 'Fecha', 'f'], ['tipo_nota', 'Tipo de nota'], ['autor', 'Autor'], ['texto', 'Nota', 'm']],
+    act: [['Title', 'Acta'], ['fecha', 'Fecha', 'f'], ['tipo_trabajo', 'Tipo de trabajo'], ['estado', 'Estado', 'b'], ['cliente', 'Cliente'], ['sede', 'Sede'], ['ciudad', 'Ciudad'], ['direccion', 'Dirección'],
+      ['tecnico_nombre', 'Técnico'], ['proveedor', 'Ejecutó (proveedor)'], ['oc', 'OC'], ['ticket_os', 'Ticket / OS'], ['motivo', 'Motivo', 'm'], ['resumen', 'Resumen', 'm'], ['actividades', 'Actividades', 'm'],
+      ['resultado', 'Resultado', 'm'], ['recomendaciones', 'Recomendaciones', 'm'], ['pendientes', 'Pendientes', 'm'], ['obs_cliente', 'Observaciones del cliente', 'm'], ['aceptacion', 'Aceptación'],
+      ['firma_cli_nombre', 'Recibió'], ['firma_cli_cargo', 'Cargo'], ['firmada_en', 'Firmada el', 'f'], ['anulada_motivo', 'Motivo de anulación', 'm']],
+    tar: [['Title', 'Tarea'], ['item', 'Ítem'], ['descripcion', 'Descripción', 'm'], ['plan', 'Plan'], ['categoria', 'Categoría'], ['responsable', 'Responsable'], ['prioridad', 'Prioridad'], ['estado', 'Estado'],
+      ['fecha_apertura', 'Apertura', 'f'], ['fecha_inicio', 'Inicio', 'f'], ['fecha_limite', 'Fecha límite', 'f'], ['fecha_cierre', 'Cierre', 'f'], ['progreso', 'Progreso'], ['bitacora', 'Bitácora', 'm']],
+    pry: [['Title', 'Proyecto'], ['nombre', 'Nombre'], ['descripcion', 'Descripción', 'm'], ['cliente', 'Cliente'], ['lider', 'Líder'], ['os_numero', 'OS'], ['inicio', 'Inicio', 'f'], ['cierre_estimado', 'Cierre estimado', 'f'],
+      ['estado', 'Estado', 'b'], ['avance', 'Avance (%)'], ['alcance', 'Alcance', 'm'], ['entregables', 'Entregables', 'm']],
+    int: [['fecha_hora', 'Fecha', 'f'], ['canal', 'Canal'], ['resultado', 'Resultado'], ['notas', 'Notas', 'm'], ['proxima_accion', 'Próxima acción'], ['fecha_proxima', 'Fecha próxima', 'f']]
+  };
+  function verDetalle(e, d) {
+    if (!e || !e.raw) return;
+    const r = e.raw, cat = CATS.find((c) => c[0] === e.cat);
+    const val = (c) => {
+      const v = r[c[0]]; if (v === null || v === undefined || v === '') return '';
+      if (c[2] === 'f') return fechaCorta(v);
+      if (c[2] === 'tipo') return TIPOS[v] || v;
+      if (c[2] === 'ope') return ESTADO_OPE[v] || v;
+      if (c[2] === 'tec') return d.tec(v);
+      if (c[2] === 'b') return bonito(v);
+      return String(v);
+    };
+    const filas = (CAMPOS[e.cat] || []).map((c) => [c, val(c)]).filter((x) => x[1] !== '');
+    const html = '<div class="ic-form">' + (e.fin ? '<p class="hst-ro">Solo lectura: ' + (e.cat === 'act' ? 'el acta está ' + esc(String(e.estado).toLowerCase()) : 'está finalizada') + '.</p>' : '') +
+      '<table class="ic-tabla hst-det"><tbody>' + filas.map(([c, v]) => '<tr><th>' + esc(c[1]) + '</th><td' + (c[2] === 'm' ? ' class="m"' : '') + '>' + esc(v) + '</td></tr>').join('') + '</tbody></table>' +
+      '<div class="ic-acciones">' + (e.pdf ? '<a class="ic-btn sec" href="' + esc(e.pdf) + '" target="_blank" rel="noopener">Ver PDF</a>' : '') + '<button type="button" class="ic-btn" id="hstCerrar">Cerrar</button></div></div>';
+    U.modal(cat[1] + ' · ' + (e.ref || ''), html, (m) => { m.querySelector('#hstCerrar').onclick = U.cerrarModal; });
   }
 
   function render(caja, emp, o) {
@@ -104,10 +150,11 @@ IC.historico = (function () {
         const c = color[e.cat];
         h += '<div class="hst-ev" style="--c:' + c[2] + '"><div class="hst-f">' + esc(e.fecha === '0000-00-00' ? '—' : fechaCorta(e.fecha)) + '</div><div class="hst-c"><div class="hst-t"><span class="hst-cat">' + esc(c[1]) + '</span>' + esc(e.titulo) +
           (e.estado ? ' <span class="hst-est ' + (e.tono || '') + '">' + esc(e.estado) + '</span>' : '') + '</div>' + (e.detalle ? '<div class="hst-d">' + esc(e.detalle) + '</div>' : '') +
-          ((e.enlace || e.pdf) ? '<div class="hst-l">' + (e.enlace ? '<a href="' + esc(e.enlace) + '" target="_blank" rel="noopener">Abrir</a>' : '') + (e.pdf ? '<a href="' + esc(e.pdf) + '" target="_blank" rel="noopener">PDF</a>' : '') + '</div>' : '') + '</div></div>';
+          acciones(e) + '</div></div>';
       });
       if (ev.length > 600) h += '<div class="ic-vacio">Se muestran los 600 registros más recientes. Usa los filtros o la búsqueda.</div>';
       lista.innerHTML = h;
+      lista.querySelectorAll('[data-ver]').forEach((b) => { b.onclick = () => verDetalle(d.ev[+b.dataset.ver], d); });
     };
     caja.querySelectorAll('[data-cat]').forEach((x) => { x.onchange = filtrar; }); q.oninput = filtrar; filtrar();
     // Inventario

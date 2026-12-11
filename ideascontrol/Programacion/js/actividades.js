@@ -367,6 +367,15 @@
     }
     c.querySelectorAll('.ic-filtros input, .ic-filtros select').forEach((el) => { el.addEventListener(el.id === 'fQ' ? 'input' : 'change', pintar); });
     pintar();
+    // #actividades/ACT-00012 abre esa actividad (enlace «Abrir» del Histórico del cliente), aunque esté fuera del rango
+    const idUrl = App.params()[0];
+    if (idUrl) {
+      history.replaceState(null, '', '#actividades');
+      IC.graph.items('OPE_Actividades', { filtro: "fields/Title eq '" + idUrl.replace(/'/g, "''") + "'" }).catch(() => []).then((r) => {
+        if (r[0]) Ope.recordar(r[0]);
+        App.abrirActividad(r[0] ? Ope.buscar(r[0].Title) || r[0] : null, pintar);
+      });
+    }
   };
 
   // =====================================================================

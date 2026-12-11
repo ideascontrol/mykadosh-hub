@@ -294,3 +294,11 @@ INSTALACIÓN:
 - Las actividades con «Ejecuta un proveedor» salen en una fila propia por proveedor (bajo «Ejecutadas por proveedores»),
   con el técnico responsable de IC y cuántas tuvo cada uno; en rojo si alguna no tiene técnico responsable.
 - Ya no suman en las columnas del técnico: su fila dice «responsable de N con proveedor».
+
+11 de diciembre de 2026 · Histórico del cliente (shared/js/historico.js v0.1.1) · Abrir el detalle desde la bitácora
+- Finalizado (actividad Ejecutada, tarea Finalizada, proyecto cerrado/finalizado, acta Firmada o Anulada): «Ver detalle
+  (solo lectura)» abre la ficha aquí mismo, sin opción de editar. Notas de seguimiento e interacciones: «Ver detalle».
+- Abierto: «Abrir» en su app para editar (actividad → Programación, tarea → Gestión de Clientes, proyecto → Proyectos,
+  acta en borrador → Actas). Cotizaciones sin cambios.
+- Programación v0.1.37: #actividades/ACT-xxxx abre esa actividad (aunque esté fuera del rango de fechas).
+- Aplica en Histórico de clientes (APP-122), pestaña Histórico de Clientes y Comercial.
