@@ -7,7 +7,7 @@
      · Comercial (solo si o.comercial): cotizaciones (COT_Cotizaciones) e interacciones (COM_Interacciones)
    y el inventario instalado (ACT_Inventario, ver shared/js/inventario.js).
    Cada persona ve solo lo que su cuenta puede leer en SharePoint: si una lista no se puede leer, se omite y se avisa.
-   «Ver detalle» abre la ficha de solo lectura de lo finalizado (y de notas e interacciones); lo abierto se abre en su app con «Abrir».
+   «Ver detalle» abre la ficha de solo lectura de lo finalizado, cancelado o reprogramado (y de notas e interacciones); lo abierto se abre en su app con «Abrir».
    IC.historico.render(caja, empresa, { comercial: bool })
    ===================================================================== */
 window.IC = window.IC || {};
@@ -46,13 +46,13 @@ IC.historico = (function () {
     const tec = (t) => (tecs.find((x) => x.Title === t) || {}).nombre || t || '';
     const ev = [];
     acts.filter((a) => ['OFI', 'AUS'].indexOf(a.tipo) < 0).forEach((a) => ev.push({ cat: 'ope', fecha: dia(a.fecha), tipo: a.tipo, titulo: (TIPOS[a.tipo] || a.tipo || 'Actividad') + (a.equipos ? ' · ' + a.equipos + ' equipo(s)' : ''),
-      detalle: [tec(a.tecnico_id), a.sitio, a.sede, a.ciudad, a.ticket_os, a.observaciones].filter(Boolean).join(' · '), estado: ESTADO_OPE[a.estado] || a.estado, ref: a.Title, raw: a, fin: a.estado === 'EJECUTADO', enlace: '/ideascontrol/Programacion/#actividades/' + encodeURIComponent(a.Title),
+      detalle: [tec(a.tecnico_id), a.sitio, a.sede, a.ciudad, a.ticket_os, a.observaciones].filter(Boolean).join(' · '), estado: ESTADO_OPE[a.estado] || a.estado, ref: a.Title, raw: a, fin: ['EJECUTADO', 'CANCELADO', 'REPROGRAMADO'].indexOf(a.estado) >= 0, enlace: '/ideascontrol/Programacion/#actividades/' + encodeURIComponent(a.Title),
       tono: a.estado === 'EJECUTADO' ? 'ok' : a.estado === 'CANCELADO' || a.estado === 'REPROGRAMADO' ? 'gris' : 'prog' }));
     segs.forEach((s) => ev.push({ cat: 'seg', fecha: dia(s.fecha_hora), titulo: (s.tipo_nota || 'Nota') + ' · caso ' + s.caso, detalle: [s.texto, s.autor].filter(Boolean).join(' · '), ref: s.Title, raw: s, nota: true }));
     actas.forEach((a) => ev.push({ cat: 'act', fecha: dia(a.fecha), titulo: 'Acta ' + a.Title + ' · ' + (a.tipo_trabajo || ''), detalle: [a.tecnico_nombre, a.sede, a.aceptacion, a.firma_cli_nombre ? 'recibió ' + a.firma_cli_nombre : '', a.oc ? 'OC ' + a.oc : ''].filter(Boolean).join(' · '),
       estado: a.estado === 'FIRMADA' ? 'Firmada' : a.estado === 'ANULADA' ? 'Anulada' : 'Borrador', tono: a.estado === 'FIRMADA' ? 'ok' : 'gris', ref: a.Title, raw: a, fin: a.estado === 'FIRMADA' || a.estado === 'ANULADA', enlace: '/ideascontrol/Actas/#acta/' + a.Title, pdf: a.pdf_url }));
     tars.forEach((t) => ev.push({ cat: 'tar', fecha: dia(t.fecha_cierre || t.fecha_apertura || t.fecha_inicio), titulo: t.Title + ' · ' + (t.item || ''), detalle: [t.categoria, t.responsable, String(t.bitacora || '').split('\n')[0]].filter(Boolean).join(' · '),
-      estado: t.estado, tono: t.estado === 'Finalizada' ? 'ok' : t.estado === 'Cancelada' ? 'gris' : 'prog', ref: t.Title, raw: t, fin: t.estado === 'Finalizada', enlace: '/ideascontrol/Tareas/#tareas/' + encodeURIComponent(t.Title) }));
+      estado: t.estado, tono: t.estado === 'Finalizada' ? 'ok' : t.estado === 'Cancelada' ? 'gris' : 'prog', ref: t.Title, raw: t, fin: t.estado === 'Finalizada' || t.estado === 'Cancelada', enlace: '/ideascontrol/Tareas/#tareas/' + encodeURIComponent(t.Title) }));
     prys.forEach((p) => ev.push({ cat: 'pry', fecha: dia(p.inicio || p._creado), titulo: p.Title + ' · ' + (p.nombre || ''), detalle: [p.lider, p.avance != null && p.avance !== '' ? 'avance ' + Math.round(Number(p.avance)) + ' %' : '', p.cierre_estimado ? 'cierre estimado ' + fechaCorta(p.cierre_estimado) : ''].filter(Boolean).join(' · '),
       estado: bonito(p.estado), tono: /CERRAD|FINALIZ/i.test(p.estado || '') ? 'ok' : 'prog', ref: p.Title, raw: p, fin: /CERRAD|FINALIZ/i.test(p.estado || ''), enlace: '/ideascontrol/Proyectos/#p/' + p.Title }));
     cots.forEach((c) => ev.push({ cat: 'cot', fecha: dia(c.fecha), titulo: 'Cotización ' + (c.numero_visible || c.Title) + (c.titulo_seccion ? ' · ' + c.titulo_seccion : ''), detalle: [dinero(c.total), c.contacto_nombre].filter(Boolean).join(' · '),
@@ -102,7 +102,7 @@ IC.historico = (function () {
       return String(v);
     };
     const filas = (CAMPOS[e.cat] || []).map((c) => [c, val(c)]).filter((x) => x[1] !== '');
-    const html = '<div class="ic-form">' + (e.fin ? '<p class="hst-ro">Solo lectura: ' + (e.cat === 'act' ? 'el acta está ' + esc(String(e.estado).toLowerCase()) : 'está finalizada') + '.</p>' : '') +
+    const html = '<div class="ic-form">' + (e.fin ? '<p class="hst-ro">Solo lectura: ' + (e.cat === 'act' ? 'el acta está ' + esc(String(e.estado).toLowerCase()) : 'está ' + esc(String(e.estado || 'finalizada').toLowerCase())) + '.</p>' : '') +
       '<table class="ic-tabla hst-det"><tbody>' + filas.map(([c, v]) => '<tr><th>' + esc(c[1]) + '</th><td' + (c[2] === 'm' ? ' class="m"' : '') + '>' + esc(v) + '</td></tr>').join('') + '</tbody></table>' +
       '<div class="ic-acciones">' + (e.pdf ? '<a class="ic-btn sec" href="' + esc(e.pdf) + '" target="_blank" rel="noopener">Ver PDF</a>' : '') + '<button type="button" class="ic-btn" id="hstCerrar">Cerrar</button></div></div>';
     U.modal(cat[1] + ' · ' + (e.ref || ''), html, (m) => { m.querySelector('#hstCerrar').onclick = U.cerrarModal; });

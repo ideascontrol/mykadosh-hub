@@ -302,3 +302,4 @@ INSTALACIÓN:
   acta en borrador → Actas). Cotizaciones sin cambios.
 - Programación v0.1.37: #actividades/ACT-xxxx abre esa actividad (aunque esté fuera del rango de fechas).
 - Aplica en Histórico de clientes (APP-122), pestaña Histórico de Clientes y Comercial.
+- (v0.1.2) También quedan de solo lectura las actividades Canceladas o Reprogramadas y las tareas Canceladas.
