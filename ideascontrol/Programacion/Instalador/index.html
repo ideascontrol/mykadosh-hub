@@ -162,7 +162,8 @@ const LISTAS = [
   // Costo de cada servicio por proveedor (lista de precios del vendor). El producto y su precio de VENTA viven en MAE_Productos / MAE_Precios (Comercial)
   { n: 'OPE_ProveedorPrecios', title: 'precio_proveedor_id', d: 'Lista de precios (costo) de cada proveedor, enlazada al producto de IC', cols: [
     ['proveedor_id', 't', null, 1], ['producto_id', 't', null, 1], ['codigo', 't', null, 1], ['servicio', 't'], ['categoria', 't'], ['unidad', 't'],
-    ['costo', 'n'], ['moneda', 'c', ['COP', 'USD']], ['margen_aplicado', 'n'], ['vigente_desde', 'd'], ['vigente_hasta', 'd'], ['observaciones', 'm'], ['estado', 'c', ESTADO, 1]] },
+    ['costo', 'n'], ['moneda', 'c', ['COP', 'USD']], ['margen_aplicado', 'n'], ['vigente_desde', 'd'], ['vigente_hasta', 'd'], ['observaciones', 'm'], ['estado', 'c', ESTADO, 1],
+    ['nota_cambio', 'm'], ['registrado_por', 't'], ['motivo_baja', 'm'], ['baja_por', 't']] },
   // APP-107 · Novedades del personal
   { n: 'NOV_Solicitudes', title: 'novedad_id', d: 'Permisos, vacaciones, licencias, incapacidades y cambios de horario del personal de Operaciones', cols: [
     ['tecnico_id', 't', null, 1], ['tipo', 'c', ['PERMISO', 'VACACIONES', 'LICENCIA', 'INCAPACIDAD', 'CAMBIO_HORARIO']], ['subtipo', 't'], ['modalidad', 'c', ['DIAS', 'HORAS']],

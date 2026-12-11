@@ -6,7 +6,9 @@
    Listas: OPE_Proveedores · OPE_ProveedorSedes · OPE_ProveedorContactos · OPE_ProveedorPrecios
    Lista de precios: el COSTO del proveedor vive en OPE_ProveedorPrecios; el producto y su precio de VENTA
    en MAE_Productos / MAE_Precios (los mismos de Comercial). Un producto por servicio y proveedor.
-   Ver: Director, Programador y Consulta · Editar: Director y Programador · Desactivar e importar precios: Director
+   Ver: Director, Programador y Consulta · Editar: Director y Programador · Desactivar y lista de precios (crear, importar, modificar, borrar): Director
+   Lista de precios con histórico: modificar cierra la versión anterior (INACTIVO + vigente_hasta) y crea la nueva con «nota_cambio»;
+   borrar la deja INACTIVO con «motivo_baja».
    ===================================================================== */
 (function () {
   const U = IC.ui, G = IC.graph, esc = U.esc;
@@ -417,26 +419,162 @@
   }
   const precioVenta = (prdId) => cat.precios.filter((x) => x.producto_id === prdId && x.activo).sort((a, b) => String(b.fecha_inicio).localeCompare(String(a.fecha_inicio)))[0] || null;
 
+  // Lista de precios en la ficha del proveedor. Crear, modificar y borrar: Director (igual que importar).
+  // Modificar nunca sobrescribe: la versión anterior queda INACTIVO con «vigente hasta» y la nueva lleva la nota del cambio.
+  // Borrar no elimina la fila: queda INACTIVO con el motivo (se ve en el Histórico).
   async function pintarPrecios(z, p) {
-    const cuerpo = z.querySelector('.cuerpo');
+    const cuerpo = z.querySelector('.cuerpo'), adm = App.esAdmin();
     try {
+      await cargarCatalogo().catch(() => { /* categorías y productos se vuelven a leer al guardar */ });
       // Solo el costo del proveedor: el precio de venta y el margen de IC viven en Comercial (Productos y precios)
-      const filas = (await G.items('OPE_ProveedorPrecios', { filtro: "fields/proveedor_id eq '" + p.Title + "'" })).filter((x) => x.estado !== 'INACTIVO')
+      const todas = await G.items('OPE_ProveedorPrecios', { filtro: "fields/proveedor_id eq '" + p.Title + "'" });
+      const filas = todas.filter((x) => x.estado !== 'INACTIVO')
         .sort((a, b) => String(a.categoria).localeCompare(String(b.categoria), 'es') || String(a.codigo).localeCompare(String(b.codigo)));
-      z.querySelector('.cab h2').textContent = 'Lista de precios (' + filas.length + ')';
-      if (!filas.length) { cuerpo.innerHTML = '<div class="ic-vacio" style="padding:18px">Sin lista de precios.' + (App.esAdmin() ? ' Cárguela con <b>⬆ Importar lista de precios</b> en la lista de proveedores.' : '') + '</div>'; return; }
+      const cab = z.querySelector('.cab');
+      cab.innerHTML = '<h2>Lista de precios (' + filas.length + ')</h2><div style="display:flex;gap:8px">' +
+        (todas.length ? '<button class="ic-btn chico sec" id="bHist">Histórico</button>' : '') + (adm ? '<button class="ic-btn chico" id="bNuevoPrecio">+ Servicio</button>' : '') + '</div>';
+      const repintar = () => pintarPrecios(z, p);
+      if (adm) U.$('#bNuevoPrecio', z).onclick = () => formPrecio(p, null, repintar);
+      if (todas.length) U.$('#bHist', z).onclick = () => historialPrecios(p, todas, null);
+      if (!filas.length) { cuerpo.innerHTML = '<div class="ic-vacio" style="padding:18px">Sin lista de precios.' + (adm ? ' Agrega servicios con <b>+ Servicio</b> o cárgala con <b>⬆ Importar lista de precios</b> en la lista de proveedores.' : '') + '</div>'; return; }
       const vig = filas.map((x) => String(x.vigente_desde || '').slice(0, 10)).filter(Boolean).sort().pop();
-      cuerpo.innerHTML = '<p class="ope-nota" style="margin:10px 0">Costo = lo que IC le paga al proveedor, sin margen.' + (vig ? ' Vigente desde ' + esc(U.fmt.fecha(vig + 'T12:00:00')) + '.' : '') + '</p>' +
-        '<div class="ic-tabla-caja ope-scroll"><table class="ic-tabla"><thead><tr><th>Código</th><th>Servicio</th><th class="ocultar-movil">Categoría</th><th>Unidad</th><th class="num">Costo</th></tr></thead><tbody>' +
+      const versiones = (x) => todas.filter((y) => y.producto_id === x.producto_id).length;
+      cuerpo.innerHTML = '<p class="ope-nota" style="margin:10px 0">Costo = lo que IC le paga al proveedor, sin margen.' + (vig ? ' Última vigencia desde ' + esc(U.fmt.fecha(vig + 'T12:00:00')) + '.' : '') + '</p>' +
+        '<div class="ic-tabla-caja ope-scroll"><table class="ic-tabla"><thead><tr><th>Código</th><th>Servicio</th><th class="ocultar-movil">Categoría</th><th>Unidad</th><th class="num">Costo</th><th class="ocultar-movil">Vigente desde</th><th></th></tr></thead><tbody>' +
         filas.map((x) => '<tr title="' + esc(x.observaciones || '') + '" style="cursor:default"><td style="white-space:nowrap"><b>' + esc(x.codigo) + '</b></td><td>' + esc(x.servicio) +
-          (x.observaciones ? '<span class="sec">' + esc(x.observaciones) + '</span>' : '') + '</td>' +
-          '<td class="ocultar-movil">' + esc(x.categoria) + '</td><td>' + esc(x.unidad) + '</td><td class="num"><b>' + U.fmt.cop(x.costo) + '</b></td></tr>').join('') +
+          (x.observaciones ? '<span class="sec">' + esc(x.observaciones) + '</span>' : '') + (x.nota_cambio ? '<span class="sec">Último cambio: ' + esc(x.nota_cambio) + '</span>' : '') + '</td>' +
+          '<td class="ocultar-movil">' + esc(x.categoria) + '</td><td>' + esc(x.unidad) + '</td><td class="num"><b>' + U.fmt.cop(x.costo) + '</b>' + (x.moneda === 'USD' ? ' USD' : '') + '</td>' +
+          '<td class="ocultar-movil" style="white-space:nowrap">' + (x.vigente_desde ? esc(U.fmt.fecha(String(x.vigente_desde).slice(0, 10) + 'T12:00:00')) : '') + '</td>' +
+          '<td style="white-space:nowrap;text-align:right">' + (versiones(x) > 1 ? '<button class="ic-btn chico sec" data-h="' + esc(x._id) + '" title="Ver versiones">' + versiones(x) + ' versiones</button> ' : '') +
+          (adm ? '<button class="ic-btn chico sec" data-m="' + esc(x._id) + '">Modificar</button> <button class="ic-btn chico sec" data-b="' + esc(x._id) + '" title="Borrar" style="color:#B42318">×</button>' : '') + '</td></tr>').join('') +
         '</tbody></table></div>';
+      cuerpo.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => formPrecio(p, filas.find((x) => x._id === b.dataset.m), repintar); });
+      cuerpo.querySelectorAll('[data-b]').forEach((b) => { b.onclick = () => borrarPrecio(p, filas.find((x) => x._id === b.dataset.b), repintar); });
+      cuerpo.querySelectorAll('[data-h]').forEach((b) => { b.onclick = () => historialPrecios(p, todas, filas.find((x) => x._id === b.dataset.h)); });
     } catch (e) {
       cuerpo.innerHTML = '<div class="ic-vacio" style="padding:18px">' + (/No existe la lista OPE_ProveedorPrecios/.test(e.message)
         ? 'Falta crear la lista OPE_ProveedorPrecios: abra el <a href="Instalador/">instalador</a> y haga clic en «Crear estructura».'
         : 'No se pudo leer la lista de precios: ' + esc(U.mensajeError(e))) + '</div>';
     }
+  }
+
+  // ---------- Crear / modificar un servicio de la lista ----------
+  function formPrecio(p, x, alGuardar) {
+    const nuevo = !x, unidades = Array.from(new Set(Object.values(UNIDADES))).map((u) => [u, u]);
+    const cats = Array.from(new Set(cat.costos.map((y) => y.categoria).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'es'));
+    const margen0 = x && Number(x.margen_aplicado) >= 0 && x.margen_aplicado !== null && x.margen_aplicado !== '' ? Math.round(Number(x.margen_aplicado) * 1000) / 10 : 35;
+    const html = '<form class="ic-form" id="fPre" novalidate><div class="ic-campos">' +
+      U.campo({ name: 'codigo', label: 'Código', valor: x ? x.codigo : '', req: true, c: 'c4', ayuda: nuevo ? 'Si el código ya existe en Comercial › Productos, se enlaza a ese producto.' : 'El código no se cambia: si es otro servicio, créalo con + Servicio.' }) +
+      U.campo({ name: 'servicio', label: 'Servicio', valor: x ? x.servicio : '', req: true, c: 'c8' }) +
+      U.campo({ name: 'categoria', label: 'Categoría', valor: x ? x.categoria : '', c: 'c4' }) +
+      U.campo({ name: 'unidad', label: 'Unidad', t: 'select', op: unidades, vacio: false, valor: x ? x.unidad : 'UND', c: 'c4' }) +
+      U.campo({ name: 'moneda', label: 'Moneda', t: 'select', op: [['COP', 'COP'], ['USD', 'USD']], vacio: false, valor: x ? x.moneda || 'COP' : 'COP', c: 'c4' }) +
+      U.campo({ name: 'costo', label: 'Costo del proveedor', valor: x ? x.costo : '', req: true, c: 'c4', modo: 'decimal', ayuda: x ? 'Actual: ' + U.fmt.cop(x.costo) : '' }) +
+      U.campo({ name: 'desde', label: 'Vigente desde', t: 'date', valor: hoyTxt(), req: true, c: 'c4' }) +
+      U.campo({ name: 'margen', label: 'Margen para el precio de venta (%)', valor: margen0, c: 'c4', modo: 'decimal', ayuda: 'Solo se usa si el costo cambia (o el servicio es nuevo): venta = costo + margen, redondeado a la centena.' }) +
+      U.campo({ name: 'observaciones', label: 'Observaciones del servicio', t: 'textarea', valor: x ? x.observaciones : '', c: 'c12', filas: 2 }) +
+      (nuevo ? '' : U.campo({ name: 'nota', label: 'Nota sobre el cambio', t: 'textarea', valor: '', req: true, c: 'c12', filas: 2, ayuda: 'Obligatoria: qué cambió y por qué (p. ej. «Ajuste de tarifa 2027 según correo del proveedor»). Queda en el histórico.' })) +
+      '</div><datalist id="dlCat">' + cats.map((y) => '<option value="' + esc(y) + '">').join('') + '</datalist>' +
+      '<div class="ic-acciones"><button type="button" class="ic-btn sec" id="pNo">Cancelar</button><button class="ic-btn" type="submit">' + (nuevo ? 'Agregar servicio' : 'Guardar cambio') + '</button></div></form>';
+    U.modal((nuevo ? 'Nuevo servicio · ' : 'Modificar · ') + p.razon_social, html, (m) => {
+      const f = U.$('#fPre', m);
+      U.$('#pNo', m).onclick = U.cerrarModal;
+      f.querySelector('[name=categoria]').setAttribute('list', 'dlCat');
+      if (!nuevo) f.querySelector('[name=codigo]').readOnly = true;
+      f.onsubmit = async (e) => {
+        e.preventDefault();
+        const v = U.leerForm(f), err = {};
+        const codigo = normCod(v.codigo), costo = Number(String(v.costo).replace(/[$\s.]/g, '').replace(',', '.')), margen = Number(String(v.margen).replace(',', '.'));
+        if (!codigo) err.codigo = 'Obligatorio';
+        if (!String(v.servicio || '').trim()) err.servicio = 'Obligatorio';
+        if (!(costo > 0)) err.costo = 'Escribe un costo mayor que 0';
+        if (!(margen >= 0 && margen < 500)) err.margen = 'Margen no válido';
+        if (!v.desde) err.desde = 'Obligatorio';
+        if (x && x.vigente_desde && v.desde < String(x.vigente_desde).slice(0, 10)) err.desde = 'No puede ser anterior a la vigencia actual (' + String(x.vigente_desde).slice(0, 10) + ')';
+        if (!nuevo && String(v.nota || '').trim().length < 5) err.nota = 'Escribe qué cambió y por qué';
+        await cargarCatalogo(true);
+        const prod = nuevo ? cat.productos.find((y) => normCod(y.codigo) === codigo) : cat.productos.find((y) => y.Title === x.producto_id);
+        if (nuevo && prod && cat.costos.some((y) => y.proveedor_id === p.Title && y.producto_id === prod.Title && y.estado !== 'INACTIVO')) err.codigo = 'Este servicio ya está en la lista del proveedor: usa Modificar';
+        const d = { codigo, servicio: String(v.servicio).replace(/\s+/g, ' ').trim(), categoria: String(v.categoria || '').trim(), unidad: v.unidad || 'UND', moneda: v.moneda || 'COP',
+          costo, desde: v.desde, margen: margen / 100, obs: String(v.observaciones || '').trim(), nota: String(v.nota || '').trim() };
+        if (!nuevo && !Object.keys(err).length) {
+          const igual = d.servicio === (x.servicio || '') && d.categoria === (x.categoria || '') && d.unidad === (x.unidad || '') && d.moneda === (x.moneda || 'COP') && d.costo === Number(x.costo) && d.obs === (x.observaciones || '');
+          if (igual) { U.aviso('No hay cambios para guardar.', 'warn'); return; }
+        }
+        if (!U.marcarErrores(f, err)) return;
+        try {
+          await U.conCarga(f.querySelector('button[type=submit]'), () => guardarPrecio(p, x, prod, d));
+          U.cerrarModal(); U.aviso(nuevo ? 'Servicio agregado a la lista.' : 'Cambio guardado. La versión anterior quedó en el histórico.', 'ok');
+          alGuardar();
+        } catch (e2) { console.error(e2); U.aviso(U.mensajeError(e2), 'err'); }
+      };
+    });
+  }
+
+  async function guardarPrecio(p, x, prod, d) {
+    const quien = App.usuario.email, cambiaCosto = !x || Number(x.costo) !== d.costo || (x.moneda || 'COP') !== d.moneda;
+    // 1. Producto de IC (Comercial)
+    const campos = { nombre: d.servicio, tipo: 'SERVICIO', categoria: d.categoria, descripcion_corta: d.servicio, unidad: d.unidad };
+    let prdId;
+    if (prod) { prdId = prod.Title; await G.actualizar('MAE_Productos', prod._id, campos); }
+    else {
+      prdId = 'PRD-' + pad(await G.siguiente('PRD'), 6);
+      await G.crear('MAE_Productos', Object.assign({ Title: prdId, codigo: d.codigo, maneja_inventario: false, aplica_iva: true, descripcion_editable: true, estado: 'ACTIVO' }, campos));
+    }
+    // 2. Precio de venta: solo si el producto es nuevo, no tiene precio o cambia el costo (igual que la importación)
+    const pv = prod ? precioVenta(prdId) : null;
+    if (!prod || !pv || cambiaCosto) {
+      for (const y of cat.precios.filter((k) => k.producto_id === prdId && k.activo)) { const ini = String(y.fecha_inicio || '').slice(0, 10); await G.actualizar('MAE_Precios', y._id, { activo: false, fecha_fin: d.desde > ini ? diaAnterior(d.desde) : ini }); }
+      await G.crear('MAE_Precios', { Title: 'PRE-' + pad(await G.siguiente('PRE'), 6), producto_id: prdId, valor: redondear(d.costo * (1 + d.margen)), moneda: d.moneda, fecha_inicio: d.desde, activo: true });
+    }
+    // 3. Costo del proveedor: la versión anterior se cierra (nunca se sobrescribe) y se crea la nueva
+    if (x) {
+      const ini = String(x.vigente_desde || '').slice(0, 10);
+      await G.actualizar('OPE_ProveedorPrecios', x._id, { estado: 'INACTIVO', vigente_hasta: d.desde > ini ? diaAnterior(d.desde) : ini });
+    }
+    await G.crear('OPE_ProveedorPrecios', { Title: 'PVP-' + pad(await G.siguiente('PVP'), 6), proveedor_id: p.Title, producto_id: prdId, codigo: d.codigo, servicio: d.servicio,
+      categoria: d.categoria, unidad: d.unidad, costo: d.costo, moneda: d.moneda, margen_aplicado: cambiaCosto || !x ? d.margen : x.margen_aplicado, vigente_desde: d.desde,
+      observaciones: d.obs, nota_cambio: x ? d.nota : 'Creado manualmente', registrado_por: quien, estado: 'ACTIVO' });
+    auditar(p.Title, x ? 'ACTUALIZAR' : 'CREAR', { lista_precios: d.codigo, costo_antes: x ? x.costo : null, costo: d.costo, nota: d.nota || 'Creado manualmente' });
+    cat.en = 0;
+  }
+
+  // ---------- Borrar (queda en el histórico) ----------
+  function borrarPrecio(p, x, alGuardar) {
+    const html = '<form class="ic-form" id="fBor" novalidate><p style="margin-top:0">Se quita <b>' + esc(x.codigo) + ' · ' + esc(x.servicio) + '</b> (' + U.fmt.cop(x.costo) + ') de la lista de ' + esc(p.razon_social) +
+      '. No se elimina del todo: queda en el <b>Histórico</b> con el motivo. El producto y su precio de venta en Comercial no se tocan.</p><div class="ic-campos">' +
+      U.campo({ name: 'motivo', label: 'Motivo', t: 'textarea', req: true, c: 'c12', filas: 2 }) +
+      '</div><div class="ic-acciones"><button type="button" class="ic-btn sec" id="bNo">Cancelar</button><button class="ic-btn peligro" type="submit">Borrar de la lista</button></div></form>';
+    U.modal('Borrar servicio de la lista', html, (m) => {
+      const f = U.$('#fBor', m); U.$('#bNo', m).onclick = U.cerrarModal;
+      f.onsubmit = async (e) => {
+        e.preventDefault();
+        const motivo = String(U.leerForm(f).motivo || '').trim();
+        if (!U.marcarErrores(f, motivo.length < 5 ? { motivo: 'Escribe por qué se quita' } : {})) return;
+        try {
+          await U.conCarga(f.querySelector('button[type=submit]'), async () => {
+            await G.actualizar('OPE_ProveedorPrecios', x._id, { estado: 'INACTIVO', vigente_hasta: hoyTxt(), motivo_baja: motivo, baja_por: App.usuario.email });
+            auditar(p.Title, 'ACTUALIZAR', { lista_precios: x.codigo, accion: 'borrado', motivo });
+          });
+          cat.en = 0; U.cerrarModal(); U.aviso('Servicio quitado de la lista (queda en el histórico).', 'ok'); alGuardar();
+        } catch (e2) { U.aviso(U.mensajeError(e2), 'err'); }
+      };
+    });
+  }
+
+  // ---------- Histórico: todas las versiones (de un servicio o de toda la lista) ----------
+  function historialPrecios(p, todas, x) {
+    const f10 = (v) => v ? U.fmt.fecha(String(v).slice(0, 10) + 'T12:00:00') : '';
+    const lista = todas.filter((y) => !x || y.producto_id === x.producto_id)
+      .sort((a, b) => String(a.codigo).localeCompare(String(b.codigo)) || String(b.vigente_desde || '').localeCompare(String(a.vigente_desde || '')) || String(b.Title).localeCompare(String(a.Title)));
+    const estado = (y) => y.estado !== 'INACTIVO' ? '<span class="ic-tag cliente">Vigente</span>' : y.motivo_baja ? '<span class="ic-tag inactivo">Borrado</span>' : '<span class="ic-tag inactivo">Reemplazado</span>';
+    const html = '<div class="ic-tabla-caja ope-scroll" style="max-height:60vh"><table class="ic-tabla"><thead><tr><th>Código</th><th>Servicio</th><th class="num">Costo</th><th>Vigencia</th><th>Estado</th><th>Nota / motivo</th><th>Quién</th></tr></thead><tbody>' +
+      lista.map((y) => '<tr style="cursor:default"><td style="white-space:nowrap"><b>' + esc(y.codigo) + '</b></td><td>' + esc(y.servicio) + '<span class="sec">' + esc([y.categoria, y.unidad].filter(Boolean).join(' · ')) + '</span></td>' +
+        '<td class="num"><b>' + U.fmt.cop(y.costo) + '</b>' + (y.moneda === 'USD' ? ' USD' : '') + '</td><td style="white-space:nowrap">' + esc(f10(y.vigente_desde)) + (y.vigente_hasta ? ' → ' + esc(f10(y.vigente_hasta)) : ' → hoy') + '</td>' +
+        '<td>' + estado(y) + '</td><td>' + esc(y.nota_cambio || (!y.registrado_por ? 'Importación de lista de precios' : '')) + (y.motivo_baja ? '<span class="sec">Borrado: ' + esc(y.motivo_baja) + '</span>' : '') + '</td>' +
+        '<td class="sec">' + esc(y.registrado_por || y._autor || '') + (y.baja_por ? '<br>Borró: ' + esc(y.baja_por) : '') + '</td></tr>').join('') +
+      '</tbody></table></div><div class="ic-acciones"><button type="button" class="ic-btn sec" id="hOk">Cerrar</button></div>';
+    U.modal('Histórico de precios · ' + (x ? x.codigo + ' · ' + x.servicio : p.razon_social), html, (m) => { m.closest('.ic-modal').style.maxWidth = '1100px'; U.$('#hOk', m).onclick = U.cerrarModal; });
   }
 
   // =====================================================================
@@ -605,7 +743,7 @@
       else {
         if (f.costoAct) await G.actualizar('OPE_ProveedorPrecios', f.costoAct._id, { estado: 'INACTIVO', vigente_hasta: diaAnterior(f.desde) });
         await G.crear('OPE_ProveedorPrecios', Object.assign({ Title: 'PVP-' + pad(nPvp++, 6), proveedor_id: prvId, producto_id: prdId, costo: f.costo, moneda: f.moneda,
-          margen_aplicado: pl.margen, vigente_desde: f.desde, estado: 'ACTIVO' }, fila));
+          margen_aplicado: pl.margen, vigente_desde: f.desde, estado: 'ACTIVO', nota_cambio: f.costoAct ? 'Importación de lista de precios (cambio de costo)' : 'Importación de lista de precios', registrado_por: App.usuario.email }, fila));
       }
     }
     auditar(prvId, 'ACTUALIZAR', { lista_precios: pl.filas.length + ' servicios', cambios: cambian.length, margen: pl.margen });
