@@ -14,6 +14,14 @@ const App = { usuario: null, temas: [], pubs: [], mets: [], semana: null, filtro
   const hoyISO = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1, 2) + '-' + pad(d.getDate(), 2); };
   const sumarDias = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + pad(d.getMonth() + 1, 2) + '-' + pad(d.getDate(), 2); };
   const lunesDe = (iso) => { const d = new Date(iso + 'T12:00:00'); const w = (d.getDay() + 6) % 7; return sumarDias(iso, -w); };
+  // Orden de semanas en toda la app: primero la semana actual, luego las que siguen (más cercana primero) y al final las anteriores (más reciente primero).
+  // Sin semana ('') va al final.
+  function cmpSem(a, b) {
+    const h = lunesDe(hoyISO()), ka = !a ? 2 : a >= h ? 0 : 1, kb = !b ? 2 : b >= h ? 0 : 1;
+    if (ka !== kb) return ka - kb;
+    return ka === 0 ? String(a).localeCompare(String(b)) : String(b).localeCompare(String(a));
+  }
+  const semTema = (t) => (dia(t.semana_inicio) ? lunesDe(dia(t.semana_inicio)) : '');
   const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
   const fCorta = (iso) => iso ? new Date(dia(iso) + 'T12:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }) : '';
   const fLarga = (iso) => iso ? new Date(dia(iso) + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '';
@@ -257,7 +265,7 @@ const App = { usuario: null, temas: [], pubs: [], mets: [], semana: null, filtro
     if (!F.mes) F.mes = '*';
     if (!F.sem) F.sem = lunesDe(hoyISO());
     const meses = Array.from(new Set(App.pubs.map((p) => dia(p.fecha).slice(0, 7)))).sort();
-    const semanas = Array.from(new Set(App.pubs.map(semanaDe).concat([lunesDe(hoyISO())]))).sort().reverse();
+    const semanas = Array.from(new Set(App.pubs.map(semanaDe).concat([lunesDe(hoyISO())]))).filter(Boolean).sort(cmpSem);
     raiz.innerHTML = '<div class="ic-barra"><div><h1 class="ic-titulo">Publicaciones</h1><p class="ic-subtitulo" style="margin:0">Todas las publicaciones por red y fecha.</p></div><span class="espacio"></span>' +
       '<button class="ic-btn peligro" id="bBorrarSel" hidden></button>' + (App.usuario.email === 'operaciones@ideascontrol.com' ? '<button class="ic-btn sec" id="bBorrarDesde">Borrar desde una fecha</button>' : '') + '<button class="ic-btn sec" id="bOrg">Organizar redes</button><button class="ic-btn sec" id="bExcel">Descargar Excel</button><button class="ic-btn" id="bNueva">+ Publicación</button></div>' +
       '<div class="ic-filtros"><div class="ic-buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="fq" placeholder="Buscar tema, copy, notas…" value="' + esc(F.q) + '" autocomplete="off"></div>' +
@@ -268,7 +276,7 @@ const App = { usuario: null, temas: [], pubs: [], mets: [], semana: null, filtro
       const t = U.norm(F.q).split(/\s+/).filter(Boolean);
       const lista = App.pubs.filter((p) => (F.sem === '*' || semanaDe(p) === F.sem) && (F.mes === '*' || dia(p.fecha).slice(0, 7) === F.mes) && (!F.canal || p.canal === F.canal) && (!F.estado || p.estado === F.estado) &&
         t.every((x) => U.norm([p.Title, p.titulo, p.copy, p.notas, (temaDe(p.tema_id) || {}).tema].join(' ')).indexOf(x) >= 0));
-      lista.sort((a, b) => semanaDe(b).localeCompare(semanaDe(a)) || ordenRed(a.canal) - ordenRed(b.canal) || dia(a.fecha).localeCompare(dia(b.fecha)) || String(a.Title).localeCompare(String(b.Title)));
+      lista.sort((a, b) => cmpSem(semanaDe(a), semanaDe(b)) || ordenRed(a.canal) - ordenRed(b.canal) || dia(a.fecha).localeCompare(dia(b.fecha)) || String(a.Title).localeCompare(String(b.Title)));
       raiz.querySelector('#tabla').innerHTML = '<p class="ic-conteo">' + lista.length + ' publicaciones</p><div class="ic-tabla-caja mkt-scroll"><table class="ic-tabla"><thead><tr><th class="mkt-chk"><input type="checkbox" id="selTodo" title="Seleccionar todas las de la lista"></th><th>Semana</th><th>Red</th><th>Fecha de publicación</th><th>Publicación</th><th>Formato</th><th>Estado</th><th>Link</th></tr></thead><tbody>' +
         (lista.map((p) => '<tr data-id="' + esc(p.Title) + '"><td class="mkt-chk"><input type="checkbox" data-sel="' + esc(p.Title) + '"' + (SEL.has(p.Title) ? ' checked' : '') + '></td><td class="nw">' + esc(fCorta(semanaDe(p))) + '</td><td>' + chipCanal(p.canal) + '</td><td class="nw">' + esc(fLarga(p.fecha)) + '</td><td><b>' + esc(p.titulo || (temaDe(p.tema_id) || {}).tema || '') + '</b><span class="sec">' + esc(p.Title) + '</span></td>' +
           '<td>' + esc(p.formato || '—') + '</td><td>' + chipEstado(p.estado) + (p.estado === 'En aprobación' ? '<span class="sec">' + aprobadores(p).length + '/' + CFG.minAprobaciones + '</span>' : '') + '</td><td>' + (p.link ? '<a href="' + esc(p.link) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">Ver</a>' : '') + '</td></tr>').join('') ||
@@ -311,7 +319,7 @@ const App = { usuario: null, temas: [], pubs: [], mets: [], semana: null, filtro
 
   // ---------- Nueva publicación ----------
   function nuevaPublicacion(o) {
-    const temasOp = App.temas.filter((t) => t.estado !== 'INACTIVO').slice().sort((a, b) => dia(b.semana_inicio).localeCompare(dia(a.semana_inicio)));
+    const temasOp = App.temas.filter((t) => t.estado !== 'INACTIVO').slice().sort((a, b) => cmpSem(semTema(a), semTema(b)));
     U.modal('Nueva publicación', '<form class="ic-form" id="fNueva"><div class="ic-campos">' +
       '<div class="ic-campo c12"><label for="n_tema">Tema <span class="req">*</span></label><select id="n_tema" name="tema_id">' + (o.tema_id ? '' : '<option value="">Seleccione…</option>') +
         temasOp.map((t) => '<option value="' + esc(t.Title) + '"' + (t.Title === o.tema_id ? ' selected' : '') + '>' + esc(t.tema) + ' · ' + esc(fCorta(t.semana_inicio)) + '</option>').join('') + '</select></div>' +
@@ -583,7 +591,8 @@ const App = { usuario: null, temas: [], pubs: [], mets: [], semana: null, filtro
       '<div class="ic-filtros"><div class="ic-buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="fq" placeholder="Buscar tema, hook, problema, SEO…" value="' + esc(F.q) + '" autocomplete="off"></div></div><div id="tabla"></div>';
     const pintar = () => {
       const t = U.norm(F.q).split(/\s+/).filter(Boolean);
-      const lista = App.temas.filter((x) => t.every((q) => U.norm([x.Title, x.tema, x.hook, x.problema, x.seo, x.categoria].join(' ')).indexOf(q) >= 0));
+      const lista = App.temas.filter((x) => t.every((q) => U.norm([x.Title, x.tema, x.hook, x.problema, x.seo, x.categoria].join(' ')).indexOf(q) >= 0))
+        .sort((a, b) => cmpSem(semTema(a), semTema(b)) || String(a.Title).localeCompare(String(b.Title)));
       raiz.querySelector('#tabla').innerHTML = '<p class="ic-conteo">' + lista.length + ' temas</p><div class="ic-tabla-caja mkt-scroll"><table class="ic-tabla"><thead><tr><th>Semana</th><th>Tema</th><th>Publicaciones</th></tr></thead><tbody>' +
         lista.map((x) => {
           const ps = App.pubs.filter((p) => p.tema_id === x.Title), pub = ps.filter((p) => p.estado === 'Publicada').length;
@@ -638,7 +647,8 @@ const App = { usuario: null, temas: [], pubs: [], mets: [], semana: null, filtro
   // POR APROBAR
   // =====================================================================
   function vistaAprobar(raiz) {
-    const mias = pendientesMias(), todas = App.pubs.filter((p) => p.estado === 'En aprobación');
+    const ordenAp = (a, b) => cmpSem(semanaDe(a), semanaDe(b)) || dia(a.fecha).localeCompare(dia(b.fecha)) || ordenRed(a.canal) - ordenRed(b.canal);
+    const mias = pendientesMias().slice().sort(ordenAp), todas = App.pubs.filter((p) => p.estado === 'En aprobación').sort(ordenAp);
     const fila = (p) => '<a class="ic-item" href="#pub/' + esc(p.Title) + '"><div><div class="titulo">' + esc(p.titulo || (temaDe(p.tema_id) || {}).tema || p.Title) + '</div><div class="sec">' + esc(fLarga(p.fecha)) + ' · ' + esc(p.canal) +
       ' · ' + aprobadores(p).length + ' de ' + CFG.minAprobaciones + (CFG.minAprobaciones === 1 ? ' aprobación' : ' aprobaciones') + '</div></div>' + chipCanal(p.canal) + '</a>';
     raiz.innerHTML = '<div class="ic-barra"><h1 class="ic-titulo" style="margin:0">Por aprobar</h1><span class="espacio"></span><a class="ic-btn" href="#revision">Revisar por semana</a></div><p class="ic-subtitulo">Cada publicación necesita ' + CFG.minAprobaciones + (CFG.minAprobaciones === 1 ? ' aprobación' : ' aprobaciones') + ' de Gerencia General, Dirección Comercial o Dirección de Operaciones.</p>' +
@@ -673,7 +683,7 @@ const App = { usuario: null, temas: [], pubs: [], mets: [], semana: null, filtro
       // Publicaciones que ya salieron (o están aprobadas/programadas) y aún no tienen métricas
       const conMet = new Set(App.mets.map((m) => m.publicacion_id).filter(Boolean));
       const sinMet = App.pubs.filter((p) => ['Aprobada', 'Programada', 'Publicada'].indexOf(p.estado) >= 0 && !conMet.has(p.Title) && dia(p.fecha) >= M.desde && dia(p.fecha) <= (M.hasta > hoyISO() ? M.hasta : hoyISO()) && (!M.red || redDeCanal(p.canal) === M.red))
-        .sort((a, b) => dia(a.fecha).localeCompare(dia(b.fecha)) || ordenRed(a.canal) - ordenRed(b.canal));
+        .sort((a, b) => cmpSem(semanaDe(a), semanaDe(b)) || dia(b.fecha).localeCompare(dia(a.fecha)) || ordenRed(a.canal) - ordenRed(b.canal));
       raiz.querySelector('#tabla').innerHTML = (sinMet.length ? '<details class="ic-bloque mkt-sinmet"' + (M.abrirSin ? ' open' : '') + '><summary><b>' + sinMet.length + ' publicación(es) del periodo sin métricas</b> <span class="sec">— clic para ver y registrar sus números</span></summary><div class="cuerpo"><table class="ic-tabla"><tbody>' +
           sinMet.map((p) => '<tr><td class="nw">' + esc(fCorta(p.fecha)) + '</td><td>' + esc(p.canal) + '</td><td class="mkt-nomcel"><b class="mkt-nom" title="' + esc(p.titulo || '') + '">' + esc(nombreCorto(p.titulo || p.Title)) + '</b><span class="sec">' + esc(p.Title) + '</span></td><td><span class="mkt-est">' + esc(p.estado) + '</span></td><td style="text-align:right"><button class="ic-btn chico" data-reg="' + esc(p.Title) + '">Registrar métricas</button></td></tr>').join('') +
           '</tbody></table><p class="sec" style="margin:8px 0 0">Si una publicación ya salió y sigue como Aprobada o Programada, márquela «Publicada» en su ficha.</p></div></details>' : '') +
@@ -714,7 +724,7 @@ const App = { usuario: null, temas: [], pubs: [], mets: [], semana: null, filtro
     const mesIni = pubIni ? dia(pubIni.fecha).slice(0, 7) : (mesesOp.indexOf(hoyISO().slice(0, 7)) >= 0 ? hoyISO().slice(0, 7) : '');
     const nombreMes = (ym) => { const t = new Date(ym + '-15T12:00:00').toLocaleDateString('es-CO', { month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); };
     const fLarga = (iso) => iso ? new Date(dia(iso) + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : 'Sin fecha';
-    const temasOp = App.temas.filter((t) => t.estado !== 'INACTIVO').slice().sort((a, b) => dia(b.semana_inicio).localeCompare(dia(a.semana_inicio)));
+    const temasOp = App.temas.filter((t) => t.estado !== 'INACTIVO').slice().sort((a, b) => cmpSem(semTema(a), semTema(b)));
     U.modal(nueva ? 'Registrar métricas' : 'Métricas ' + m.Title, '<form class="ic-form" id="fMet"><div class="ic-campos">' +
       '<div class="ic-campo c12"><label>Publicación</label><input type="hidden" id="m_pub" name="publicacion_id" value="' + esc(m.publicacion_id || '') + '">' +
         '<div class="mkt-pbus"><input type="search" id="m_buscar" placeholder="Buscar por título o código…" autocomplete="off">' +

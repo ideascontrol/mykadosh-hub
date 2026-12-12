@@ -329,3 +329,8 @@ INSTALACIÓN:
   Word y newsletter propios, y el prompt pide no repetir ángulos, ganchos, ejemplos ni diseños de la semana 1 (lista
   las piezas ya creadas). La semana 1 avisa que el tema sigue la semana siguiente.
 - Revisión y cambios de fecha actualizan el Word de la semana que corresponde a cada publicación.
+
+12 de diciembre de 2026 · Marketing (APP-112) v0.14.4 · Primero la semana actual
+- En toda la app las semanas se ordenan igual: la semana actual primero, luego las siguientes (la más cercana primero)
+  y al final las anteriores (la más reciente primero). Aplica en Publicaciones (lista y selector de semana), Banco de
+  temas, selector de tema, Por aprobar y «sin métricas». Calendario, Revisión y Generar ya abrían en la semana actual.
