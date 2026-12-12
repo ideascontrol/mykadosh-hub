@@ -322,3 +322,10 @@ INSTALACIÓN:
 - «Reemplazar plan desde una semana»: la columna «Canal» ya no es obligatoria. Si el Excel trae solo el tema de cada
   semana (p. ej. Campañas_2027_IC.xlsx), se cargan los temas con su semana y sin publicaciones; las de cada red se crean
   al generar el contenido de la semana en «Generar». Con «Canal», funciona como antes.
+
+12 de diciembre de 2026 · Marketing (APP-112) v0.14.2 · Temas de dos semanas (plan quincenal)
+- Un tema dura dos semanas cuando ningún otro tema empieza la semana siguiente (Campañas 2027: 1.er y 3.er lunes).
+- En «Generar», la semana intermedia toma el tema anterior como «Semana 2 de 2»: piezas con fechas de esa semana,
+  Word y newsletter propios, y el prompt pide no repetir ángulos, ganchos, ejemplos ni diseños de la semana 1 (lista
+  las piezas ya creadas). La semana 1 avisa que el tema sigue la semana siguiente.
+- Revisión y cambios de fecha actualizan el Word de la semana que corresponde a cada publicación.

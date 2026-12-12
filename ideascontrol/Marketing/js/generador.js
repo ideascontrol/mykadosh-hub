@@ -10,7 +10,7 @@ window.MKT_GEN = (function () {
   'use strict';
   const U = IC.ui, esc = U.esc, G = IC.graph, L = CFG.listas, GC = CFG.generador, PR = window.MKT_PROMPTS;
   const M = () => window.MKT;
-  const ST = { temaId: '', tipo: 'contenido', respuesta: '', datos: null, plantillas: {}, resultado: null };
+  const ST = { temaId: '', tipo: 'contenido', respuesta: '', datos: null, plantillas: {}, resultado: null, lunes: '' };
   const EDITABLES = ['Planeada', 'En producción', 'En aprobación'];
   const MARCA_NOTAS = '── Generado con Claude ──';
 
@@ -25,7 +25,20 @@ window.MKT_GEN = (function () {
   const sinNegritas = (t) => String(t || '').replace(/\*\*([^*]+)\*\*/g, '$1');
   const limpiarArchivo = (n) => String(n || '').replace(/[\\/:*?"<>|#%]+/g, '_').replace(/\s+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
   const conDocx = (n) => /\.docx$/i.test(n) ? n : n + '.docx';
-  const lunesTema = (t) => M().lunesDe(M().dia(t.semana_inicio) || M().hoyISO());
+  // Un tema dura 2 semanas cuando ningún otro tema empieza la semana siguiente (plan quincenal: 1.er y 3.er lunes del mes).
+  // ST.lunes = semana elegida en Generar; lunesTema(t) devuelve la semana en uso del tema (1.ª o 2.ª).
+  const tiene = (x) => !!M().dia(x.semana_inicio);
+  const lunesTema0 = (t) => M().lunesDe(M().dia(t.semana_inicio) || M().hoyISO());
+  const dosSemanas = (t) => tiene(t) && !App.temas.some((x) => x !== t && tiene(x) && lunesTema0(x) === M().sumarDias(lunesTema0(t), 7));
+  const lunesTema = (t) => (ST.lunes && dosSemanas(t) && ST.lunes === M().sumarDias(lunesTema0(t), 7)) ? ST.lunes : lunesTema0(t);
+  const semana2 = (t) => lunesTema(t) !== lunesTema0(t);
+  const enSemana = (t, p) => !dosSemanas(t) || M().lunesDe(M().dia(p.fecha)) === lunesTema(t);
+  function temasDeSemana(l) {
+    const a = App.temas.filter((x) => tiene(x) && lunesTema0(x) === l);
+    return a.length ? a : App.temas.filter((x) => dosSemanas(x) && M().sumarDias(lunesTema0(x), 7) === l);
+  }
+  // Ejecuta fn con la semana de una publicación (para Revisión y fichas, fuera de Generar)
+  async function conSemanaDe(lunes, fn) { const antes = ST.lunes; ST.lunes = lunes; try { return await fn(); } finally { ST.lunes = antes; } }
   const tema = () => M().temaDe(ST.temaId);
 
   function redDe(canal) {
@@ -58,7 +71,7 @@ window.MKT_GEN = (function () {
   // ---------- piezas de la semana (salen del plan) ----------
   function slots(t) {
     const lunes = lunesTema(t), dd = (n) => M().sumarDias(lunes, n);
-    const ps = App.pubs.filter((p) => p.tema_id === t.Title && p.estado !== 'Cancelada' && !/newsletter/i.test(p.canal || ''))
+    const ps = App.pubs.filter((p) => p.tema_id === t.Title && p.estado !== 'Cancelada' && !/newsletter/i.test(p.canal || '') && enSemana(t, p))
       .sort((a, b) => M().dia(a.fecha).localeCompare(M().dia(b.fecha)) || String(a.Title).localeCompare(String(b.Title)));
     // 1) Estructura estándar de la semana (CFG.generador.semana, igual al Word «Contenido Sem»)
     const out = GC.semana.map((x) => ({ grupo: x.grupo, canal: x.canal, red: redDe(x.canal), fecha: dd(x.dia), principal: !!x.principal,
@@ -100,6 +113,13 @@ window.MKT_GEN = (function () {
     const base = (ST.plantillas[tipo] || {}).texto || PR[tipo];
     const lunes = lunesTema(t), dest = destinoDe(t);
     let s = base + '\n\n═══════════════════════════════\nMATRIZ DEL TEMA DE LA SEMANA (semana del ' + fechaLarga(lunes) + ')\n' + matriz(t) + '\n';
+    if (dosSemanas(t)) {
+      if (semana2(t)) {
+        const l0 = lunesTema0(t), prev = App.pubs.filter((p) => p.tema_id === t.Title && p.estado !== 'Cancelada' && M().lunesDe(M().dia(p.fecha)) === l0);
+        s += '\nSEGUNDA SEMANA DEL TEMA: este tema dura dos semanas y esta es la segunda. Mantén el tema, el problema, la promesa y el CTA de la matriz, pero NO repitas los ángulos, ganchos, ejemplos, datos destacados ni diseños de la primera semana (semana del ' + fechaLarga(l0) + ').' +
+          (prev.length ? ' Piezas de la primera semana:\n' + prev.map((p) => '- ' + p.canal + ': ' + (p.titulo || '(sin título)')).join('\n') : '') + '\n';
+      } else s += '\nPRIMERA SEMANA DE DOS: este tema dura dos semanas. Desarrolla los ángulos de entrada (problema, pregunta, dato); la segunda semana profundizará con otros ángulos.\n';
+    }
     if (tipo === 'contenido') {
       const sl = slots(t).filter((x) => x.editable);
       s += '\nEl enlace {{ENLACE}} lleva a: ' + dest + ' y se mostrará como la palabra clave «' + etiquetaDe(t) + '» (no repitas esas palabras justo antes de {{ENLACE}}).\n\nPIEZAS A DESARROLLAR (' + sl.length + ')\n' + sl.map((x) => '- id: ' + x.id + ' | ' + x.grupo + ' | ' + diaTitulo(x.fecha) +
@@ -110,7 +130,7 @@ window.MKT_GEN = (function () {
     }
     return s;
   }
-  const pubNewsletter = (t) => App.pubs.filter((p) => p.tema_id === t.Title && /newsletter/i.test(p.canal || '') && p.estado !== 'Cancelada').sort((a, b) => M().dia(a.fecha).localeCompare(M().dia(b.fecha)))[0] || null;
+  const pubNewsletter = (t) => App.pubs.filter((p) => p.tema_id === t.Title && /newsletter/i.test(p.canal || '') && p.estado !== 'Cancelada' && enSemana(t, p)).sort((a, b) => M().dia(a.fecha).localeCompare(M().dia(b.fecha)))[0] || null;
 
   // ---------- plantillas en SharePoint ----------
   async function leerPlantilla(tipo) {
@@ -385,22 +405,23 @@ window.MKT_GEN = (function () {
     const partes = location.hash.slice(1).split('/');
     if (partes[1]) ST.temaId = decodeURIComponent(partes[1]);
     if (partes[2] === 'newsletter' || partes[2] === 'contenido') ST.tipo = partes[2];
+    ST.lunes = /^\d{4}-\d{2}-\d{2}$/.test(partes[3] || '') ? partes[3] : (tema() ? lunesTema0(tema()) : '');
     if (!ST.temaId || !tema()) {
-      const l = M().lunesDe(M().hoyISO()), t0 = App.temas.find((x) => M().dia(x.semana_inicio) && lunesTema(x) === l);
-      ST.temaId = t0 ? t0.Title : '';
+      const l = M().lunesDe(M().hoyISO()), t0 = temasDeSemana(l)[0];
+      ST.temaId = t0 ? t0.Title : ''; ST.lunes = l;
     }
     ST.lectura = null; ST.resultado = null; ST.respuesta = '';
     pintar(raiz);
   }
   function pintar(raiz) {
-    const t = tema(), lunes = t ? lunesTema(t) : M().lunesDe(M().hoyISO());
-    const temasSem = App.temas.filter((x) => M().dia(x.semana_inicio) && lunesTema(x) === lunes);
+    const t = tema(), lunes = t ? lunesTema(t) : (ST.lunes || M().lunesDe(M().hoyISO()));
+    const temasSem = temasDeSemana(lunes);
     raiz.innerHTML = '<div class="ic-barra"><div><h1 class="ic-titulo">Generar contenido con Claude</h1><p class="ic-subtitulo" style="margin:0">Del tema de la semana a las publicaciones y el Word, sin copiar a mano entre Excel y Word.</p></div></div>' +
       '<div class="gen-pasos">' +
       '<section class="ic-bloque gen-paso"><div class="cab"><h2><span class="gen-n">1</span> Semana y tema</h2></div><div class="cuerpo"><div class="ic-form"><div class="ic-campos">' +
         '<div class="ic-campo c4"><label for="gSem">Semana</label><input type="date" id="gSem" value="' + esc(lunes) + '"><span class="ayuda">Cualquier día: se toma el lunes.</span></div>' +
         '<div class="ic-campo c8"><label for="gTema">Tema</label><select id="gTema">' + (temasSem.length ? temasSem.map((x) => '<option value="' + esc(x.Title) + '"' + (t && x.Title === t.Title ? ' selected' : '') + '>' + esc(x.tema) + ' · ' + esc(x.Title) + '</option>').join('') : '<option value="">No hay tema para esa semana</option>') + '</select>' +
-          '<span class="ayuda">' + (temasSem.length ? '<a href="#tema/' + esc(t ? t.Title : '') + '">Ver o editar la matriz del tema</a>' : 'Cree el tema en <a href="#temas">Temas</a> (o cárguelo del plan de Excel).') + '</span></div>' +
+          '<span class="ayuda">' + (t && dosSemanas(t) ? '<b>Semana ' + (semana2(t) ? '2' : '1') + ' de 2 del tema.</b> ' : '') + (temasSem.length ? '<a href="#tema/' + esc(t ? t.Title : '') + '">Ver o editar la matriz del tema</a>' : 'Cree el tema en <a href="#temas">Temas</a> (o cárguelo del plan de Excel).') + '</span></div>' +
       '</div></div>' + (t ? resumenTema(t) : '') + '</div></section>' +
       (t ? '<section class="ic-bloque gen-paso"><div class="cab"><h2><span class="gen-n">2</span> ¿Qué vamos a generar?</h2></div><div class="cuerpo"><div class="gen-tipos">' +
         '<button class="gen-tipo' + (ST.tipo === 'contenido' ? ' on' : '') + '" data-tipo="contenido"><b>Contenido de la semana</b><span>Copies por red y día sin repetir, formato recomendado, diseño de cada pieza, guiones para CapCut o HeyGen y estrategia.</span></button>' +
@@ -417,15 +438,15 @@ window.MKT_GEN = (function () {
 
     const sem = raiz.querySelector('#gSem');
     sem.onchange = () => {
-      const l = M().lunesDe(sem.value || M().hoyISO()), t1 = App.temas.find((x) => M().dia(x.semana_inicio) && lunesTema(x) === l);
-      ST.temaId = t1 ? t1.Title : ''; ST.lectura = null; ST.respuesta = '';
+      const l = M().lunesDe(sem.value || M().hoyISO()), t1 = temasDeSemana(l)[0];
+      ST.temaId = t1 ? t1.Title : ''; ST.lunes = l; ST.lectura = null; ST.respuesta = '';
       if (!t1) { ST.temaId = ''; pintarSinTema(raiz, l); return; }
-      history.replaceState(null, '', '#generar/' + ST.temaId + '/' + ST.tipo); pintar(raiz);
+      history.replaceState(null, '', '#generar/' + ST.temaId + '/' + ST.tipo + '/' + ST.lunes); pintar(raiz);
     };
     const sel = raiz.querySelector('#gTema');
-    sel.onchange = () => { ST.temaId = sel.value; ST.lectura = null; history.replaceState(null, '', '#generar/' + ST.temaId + '/' + ST.tipo); pintar(raiz); };
+    sel.onchange = () => { ST.temaId = sel.value; ST.lectura = null; history.replaceState(null, '', '#generar/' + ST.temaId + '/' + ST.tipo + '/' + ST.lunes); pintar(raiz); };
     if (!t) return;
-    raiz.querySelectorAll('[data-tipo]').forEach((b) => { b.onclick = () => { ST.tipo = b.dataset.tipo; ST.lectura = null; ST.respuesta = ''; history.replaceState(null, '', '#generar/' + t.Title + '/' + ST.tipo); pintar(raiz); }; });
+    raiz.querySelectorAll('[data-tipo]').forEach((b) => { b.onclick = () => { ST.tipo = b.dataset.tipo; ST.lectura = null; ST.respuesta = ''; history.replaceState(null, '', '#generar/' + t.Title + '/' + ST.tipo + '/' + ST.lunes); pintar(raiz); }; });
     const pintarPlant = () => {
       const p = ST.plantillas[ST.tipo], el = raiz.querySelector('#gPlant');
       if (!el || !p) return;
@@ -617,6 +638,11 @@ window.MKT_GEN = (function () {
   // ---------- Fechas del Word de la semana: pone en cada pieza (por su PUB-…) la fecha de publicación actual ----------
   const RE_DIA = /(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo) \d{1,2} de [a-záéíóúñ]+/;
   async function fechasEnWord(t) {
+    if (!ST._fw && dosSemanas(t)) {   // tema de dos semanas: los Word de cada semana
+      ST._fw = true;
+      try { const a = await conSemanaDe(lunesTema0(t), () => fechasEnWord(t)), b = await conSemanaDe(M().sumarDias(lunesTema0(t), 7), () => fechasEnWord(t)); return a.concat(b); }
+      finally { ST._fw = false; }
+    }
     const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main', docs = (await hijos(GC.carpetaSemanas + '/' + lunesTema(t))).filter((x) => /\.docx$/i.test(x.name));
     const Z = window.JSZip || (await IC_DOCX.cargarZip()), out = [];
     for (const w of docs) {
@@ -646,6 +672,7 @@ window.MKT_GEN = (function () {
   async function sincronizarWord(p) {
     const t = M().temaDe(p.tema_id);
     if (!t || /newsletter/i.test(p.canal || '')) return { ok: false };
+    if (!ST._sinc && dosSemanas(t)) { ST._sinc = true; try { return await conSemanaDe(M().lunesDe(M().dia(p.fecha)), () => sincronizarWord(p)); } finally { ST._sinc = false; } }
     try {
       const carpeta = GC.carpetaSemanas + '/' + lunesTema(t), h = await hijos(carpeta);
       const js = h.filter((x) => /\.json$/i.test(x.name) && !/^Tema_generado_/i.test(x.name)).sort((a, b) => String(b.lastModifiedDateTime).localeCompare(String(a.lastModifiedDateTime)));
