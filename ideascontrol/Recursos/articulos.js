@@ -1,6 +1,20 @@
 /* Centro de conocimiento de Ideas Control: lista de artículos (newsletters), del más reciente al más antiguo. Generado por Marketing (APP-112). */
 window.IC_ARTICULOS = [
  {
+  "slug": "registro-de-horas-extras-colombia",
+  "titulo": "Las horas extras no se pueden seguir controlando a ojo",
+  "titulo1": "Las horas extras no se pueden seguir controlando",
+  "titulo2": "a ojo",
+  "resumen": "Por qué un registro disperso de horas extras se convierte en un problema justo en el cierre de nómina",
+  "tema": "Normativa y cumplimiento",
+  "fecha": "2026-12-14",
+  "fecha_txt": "14 de diciembre de 2026",
+  "minutos": 3,
+  "herramienta": "Diagnóstico de Madurez en Tiempo y Asistencia",
+  "herramienta_url": "https://www.mykadosh.com/ideascontrol/DiagnosticoMadurezTyA/",
+  "url": "https://www.mykadosh.com/ideascontrol/Recursos/registro-de-horas-extras-colombia/"
+ },
+ {
   "slug": "tardanzas-y-llegadas-tarde",
   "titulo": "Tardanzas y llegadas tarde: ¿cuánto le cuestan a tu operación?",
   "titulo1": "Tardanzas y llegadas tarde:",
