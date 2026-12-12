@@ -203,6 +203,53 @@ const App = { usuario: null, temas: [], pubs: [], mets: [], semana: null, filtro
   }
 
   // =====================================================================
+  // BORRAR DESDE UNA FECHA (solo Dirección de Operaciones)
+  // Borra las publicaciones con fecha de publicación desde el día elegido en adelante. Nunca borra lo Publicado,
+  // lo anterior a esa fecha ni lo que tiene métricas; lo Programado solo si se marca. Van a la papelera de SharePoint.
+  // =====================================================================
+  function borrarDesde(alTerminar) {
+    const html = '<div class="ic-form"><div class="ic-campos">' +
+      U.campo({ name: 'desde', label: 'Borrar desde (fecha de publicación)', t: 'date', valor: sumarDias(hoyISO(), 1), c: 'c6', req: true }) +
+      '<div class="ic-campo c6" style="display:flex;align-items:flex-end"><label class="sec" style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="bdProg" style="width:auto"> Incluir también lo <b>Programado</b></label></div></div>' +
+      '<p class="sec" style="margin:4px 0 10px">No se borra: lo <b>Publicado</b>, lo que tiene fecha anterior, ni lo que tiene métricas. Los temas del Banco de temas y los archivos de las piezas se conservan.</p>' +
+      '<div id="bdRes"></div><div class="ic-acciones"><button type="button" class="ic-btn sec" id="bdNo">Cancelar</button><button type="button" class="ic-btn peligro" id="bdOk" disabled>Borrar</button></div></div>';
+    U.modal('Borrar publicaciones desde una fecha', html, (m) => {
+      const inp = m.querySelector('[name=desde]'), prog = m.querySelector('#bdProg'), res = m.querySelector('#bdRes'), ok = m.querySelector('#bdOk');
+      let borrar = [];
+      const calcular = () => {
+        const d = inp.value;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { res.innerHTML = ''; ok.disabled = true; return; }
+        const desde = App.pubs.filter((p) => dia(p.fecha) >= d);
+        const conMet = (p) => App.mets.some((x) => x.publicacion_id === p.Title);
+        const quedan = { pub: desde.filter((p) => p.estado === 'Publicada'), prog: prog.checked ? [] : desde.filter((p) => p.estado === 'Programada'), met: desde.filter((p) => p.estado !== 'Publicada' && conMet(p)) };
+        borrar = desde.filter((p) => p.estado !== 'Publicada' && (prog.checked || p.estado !== 'Programada') && !conMet(p))
+          .sort((a, b) => dia(a.fecha).localeCompare(dia(b.fecha)) || ordenRed(a.canal) - ordenRed(b.canal));
+        const porRed = {}; borrar.forEach((p) => { porRed[p.canal] = (porRed[p.canal] || 0) + 1; });
+        res.innerHTML = '<p style="margin:0 0 6px"><b>' + borrar.length + '</b> publicación(es) desde el ' + esc(fLarga(d)) + (borrar.length ? ': ' + Object.keys(porRed).map((k) => esc(k) + ' ' + porRed[k]).join(' · ') : '') + '.</p>' +
+          ((quedan.pub.length + quedan.prog.length + quedan.met.length) ? '<p class="sec" style="margin:0 0 6px">Se quedan: ' + [quedan.pub.length && quedan.pub.length + ' publicada(s)', quedan.prog.length && quedan.prog.length + ' programada(s)', quedan.met.length && quedan.met.length + ' con métricas'].filter(Boolean).join(' · ') + '.</p>' : '') +
+          (borrar.length ? '<div class="ic-tabla-caja mkt-scroll" style="max-height:38vh"><table class="ic-tabla"><thead><tr><th>Fecha</th><th>Red</th><th>Publicación</th><th>Estado</th></tr></thead><tbody>' +
+            borrar.map((p) => '<tr style="cursor:default"><td class="nw">' + esc(fCorta(p.fecha)) + '</td><td>' + chipCanal(p.canal) + '</td><td>' + esc(p.titulo || (temaDe(p.tema_id) || {}).tema || p.Title) + ' <span class="sec">' + esc(p.Title) + '</span></td><td>' + chipEstado(p.estado) + '</td></tr>').join('') + '</tbody></table></div>' : '');
+        ok.disabled = !borrar.length; ok.textContent = borrar.length ? 'Borrar ' + borrar.length + ' publicación(es)' : 'Borrar';
+      };
+      inp.onchange = calcular; inp.oninput = calcular; prog.onchange = calcular; calcular();
+      m.querySelector('#bdNo').onclick = U.cerrarModal;
+      ok.onclick = async () => {
+        if (!borrar.length || !(await U.confirmar('Borrar ' + borrar.length + ' publicación(es)', 'Desde el ' + fLarga(inp.value) + '. Van a la papelera de SharePoint (se pueden recuperar).', 'Borrar', true))) return;
+        let n = 0; const err = [];
+        await U.conCarga(ok, async () => {
+          for (const p of borrar) {
+            try { await G.eliminar(L.pubs, p._id); App.pubs = App.pubs.filter((x) => x !== p); if (App.selPubs) App.selPubs.delete(p.Title); n++; ok.textContent = 'Borrando… ' + n + '/' + borrar.length; }
+            catch (e) { err.push(p.Title + ': ' + U.mensajeError(e)); }
+          }
+        });
+        U.cerrarModal();
+        U.aviso(n + ' publicación(es) borrada(s)' + (err.length ? ' · no se pudieron: ' + err.join(' · ') : ''), err.length ? 'warn' : 'ok', 8000);
+        alTerminar();
+      };
+    });
+  }
+
+  // =====================================================================
   // LISTA DE PUBLICACIONES
   // =====================================================================
   function vistaLista(raiz) {
@@ -212,7 +259,7 @@ const App = { usuario: null, temas: [], pubs: [], mets: [], semana: null, filtro
     const meses = Array.from(new Set(App.pubs.map((p) => dia(p.fecha).slice(0, 7)))).sort();
     const semanas = Array.from(new Set(App.pubs.map(semanaDe).concat([lunesDe(hoyISO())]))).sort().reverse();
     raiz.innerHTML = '<div class="ic-barra"><div><h1 class="ic-titulo">Publicaciones</h1><p class="ic-subtitulo" style="margin:0">Todas las publicaciones por red y fecha.</p></div><span class="espacio"></span>' +
-      '<button class="ic-btn peligro" id="bBorrarSel" hidden></button><button class="ic-btn sec" id="bOrg">Organizar redes</button><button class="ic-btn sec" id="bExcel">Descargar Excel</button><button class="ic-btn" id="bNueva">+ Publicación</button></div>' +
+      '<button class="ic-btn peligro" id="bBorrarSel" hidden></button>' + (App.usuario.email === 'operaciones@ideascontrol.com' ? '<button class="ic-btn sec" id="bBorrarDesde">Borrar desde una fecha</button>' : '') + '<button class="ic-btn sec" id="bOrg">Organizar redes</button><button class="ic-btn sec" id="bExcel">Descargar Excel</button><button class="ic-btn" id="bNueva">+ Publicación</button></div>' +
       '<div class="ic-filtros"><div class="ic-buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="fq" placeholder="Buscar tema, copy, notas…" value="' + esc(F.q) + '" autocomplete="off"></div>' +
       '<select id="fSem" title="Semana de la campaña"><option value="*">Todas las semanas</option>' + semanas.map((s) => '<option value="' + s + '"' + (s === F.sem ? ' selected' : '') + '>Semana del ' + esc(fCorta(s)) + (s === lunesDe(hoyISO()) ? ' (esta)' : '') + '</option>').join('') + '</select>' +
       '<select id="fMes" title="Mes de publicación"><option value="*">Todos los meses</option>' + meses.map((m) => '<option value="' + m + '"' + (m === F.mes ? ' selected' : '') + '>' + esc(new Date(m + '-15T12:00:00').toLocaleDateString('es-CO', { month: 'long', year: 'numeric' })) + '</option>').join('') + '</select>' +
@@ -257,6 +304,7 @@ const App = { usuario: null, temas: [], pubs: [], mets: [], semana: null, filtro
     raiz.querySelector('#fEstado').onchange = (e) => { F.estado = e.target.value; pintar(); };
     raiz.querySelector('#bNueva').onclick = () => nuevaPublicacion({});
     raiz.querySelector('#bOrg').onclick = () => organizar(() => vistaLista(raiz));
+    const bD = raiz.querySelector('#bBorrarDesde'); if (bD) bD.onclick = () => borrarDesde(() => { pintarEncabezado(); vistaLista(raiz); });
     raiz.querySelector('#bExcel').onclick = () => exportar().catch((e) => U.aviso(U.mensajeError(e), 'err'));
     pintar();
   }

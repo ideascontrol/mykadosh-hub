@@ -303,3 +303,8 @@ INSTALACIÓN:
 - Programación v0.1.37: #actividades/ACT-xxxx abre esa actividad (aunque esté fuera del rango de fechas).
 - Aplica en Histórico de clientes (APP-122), pestaña Histórico de Clientes y Comercial.
 - (v0.1.2) También quedan de solo lectura las actividades Canceladas o Reprogramadas y las tareas Canceladas.
+
+12 de diciembre de 2026 · Marketing (APP-112) v0.13.4 · Borrar publicaciones desde una fecha
+- Publicaciones › «Borrar desde una fecha» (solo Dirección de Operaciones): borra las publicaciones con fecha de
+  publicación desde el día elegido en adelante. Nunca borra lo Publicado, lo anterior a esa fecha ni lo que tiene
+  métricas; lo Programado solo si se marca. Muestra la lista antes de confirmar. Van a la papelera de SharePoint.
