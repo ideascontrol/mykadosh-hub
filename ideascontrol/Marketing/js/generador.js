@@ -62,11 +62,11 @@ window.MKT_GEN = (function () {
       .sort((a, b) => M().dia(a.fecha).localeCompare(M().dia(b.fecha)) || String(a.Title).localeCompare(String(b.Title)));
     // 1) Estructura estándar de la semana (CFG.generador.semana, igual al Word «Contenido Sem»)
     const out = GC.semana.map((x) => ({ grupo: x.grupo, canal: x.canal, red: redDe(x.canal), fecha: dd(x.dia), principal: !!x.principal,
-      seccion: x.seccion || diaTitulo(dd(x.dia)), hashtags: GC.hashtags[x.hashtags] || '', nota: x.nota || '', formato_planeado: x.formato || '', pub: null }));
+      seccion: x.seccion || diaTitulo(dd(x.dia)), hashtags: GC.hashtags[x.hashtags] || '', nota: x.nota || '', formato_planeado: x.formato || '', fijo: !!x.fijo, pub: null }));
     // 2) Las publicaciones del plan ocupan su lugar: misma red y fecha; si no, la pieza principal de esa red; si no, se agregan.
     const redesPub = (c) => { const n = U.norm(c), r = []; if (n.indexOf('facebook') >= 0) r.push('Facebook'); if (n.indexOf('instagram') >= 0) r.push('Instagram');
       if (n.indexOf('linkedin') >= 0) r.push('LinkedIn'); if (n.indexOf('tiktok') >= 0 || n.indexOf('youtube') >= 0) r.push('TikTok'); return r.length ? r : [redDe(c)]; };
-    const ocupar = (s, p) => { s.pub = p; s.canal = p.canal || s.canal; s.fecha = M().dia(p.fecha) || s.fecha; if (p.formato) s.formato_planeado = p.formato; if (!s.principal) s.seccion = diaTitulo(s.fecha); };
+    const ocupar = (s, p) => { s.pub = p; s.canal = p.canal || s.canal; s.fecha = M().dia(p.fecha) || s.fecha; if (p.formato && !s.fijo) s.formato_planeado = p.formato; if (!s.principal) s.seccion = diaTitulo(s.fecha); };
     ps.forEach((p) => {
       const rs = redesPub(p.canal), f = M().dia(p.fecha), libres = out.filter((s) => !s.pub && rs.indexOf(s.red) >= 0);
       const mismo = libres.filter((x) => x.canal === p.canal), pref = mismo.length ? mismo : libres;   // LinkedIn Copy ≠ LinkedIn Pg IC
@@ -215,7 +215,7 @@ window.MKT_GEN = (function () {
     }
     if (v) {
       L2.push('', 'VIDEO (' + (v.herramienta || '') + (v.duracion ? ', ' + v.duracion : '') + ')' + (v.escena ? ': ' + v.escena : ''));
-      (v.tramos || []).forEach((x) => L2.push('• ' + [x.tramo, x.tiempo].filter(Boolean).join(' ') + ': ' + [x.en_pantalla ? 'pantalla «' + x.en_pantalla + '»' : '', x.voz ? 'voz «' + x.voz + '»' : ''].filter(Boolean).join(' · ')));
+      (v.tramos || []).forEach((x) => L2.push('• ' + [x.tramo, x.tiempo].filter(Boolean).join(' ') + ': ' + [x.en_pantalla ? 'pantalla «' + x.en_pantalla + '»' : '', x.voz ? 'voz «' + x.voz + '»' : '', x.imagen ? 'imagen «' + x.imagen + '»' : ''].filter(Boolean).join(' · ')));
       (v.clips || []).forEach((x) => L2.push('  Canva ' + (x.segmento || '') + ': ' + (x.buscar_canva || '') + (x.duracion ? ' (' + x.duracion + ')' : '')));
       if (v.heygen && v.heygen.guion) L2.push('HeyGen: ' + [v.heygen.avatar, v.heygen.escenario, v.heygen.tono].filter(Boolean).join(' · '), v.heygen.guion);
     }

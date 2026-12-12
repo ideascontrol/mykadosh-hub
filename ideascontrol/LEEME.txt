@@ -308,3 +308,12 @@ INSTALACIÓN:
 - Publicaciones › «Borrar desde una fecha» (solo Dirección de Operaciones): borra las publicaciones con fecha de
   publicación desde el día elegido en adelante. Nunca borra lo Publicado, lo anterior a esa fecha ni lo que tiene
   métricas; lo Programado solo si se marca. Muestra la lista antes de confirmar. Van a la papelera de SharePoint.
+
+12 de diciembre de 2026 · Marketing (APP-112) v0.14.0 · Estructura de la semana por red
+- LinkedIn: Newsletter (Generar › Newsletter) + copy personal (miércoles) + copy de la página de IC (jueves). Sin cambios.
+- Facebook: 3 piezas (lunes post/imagen, miércoles carrusel de 4 láminas, jueves video). Instagram: 3 piezas (martes post,
+  jueves carrusel de 4 láminas, viernes Reel), sin repetir lo de Facebook. Antes eran 4 por red. El formato de estas
+  piezas manda sobre el del plan de Excel (fijo).
+- TikTok: video para HeyGen con avatar, máximo 30 s, con copy y escenas (voz del avatar, texto en pantalla e imagen
+  sugerida por escena). El Word muestra la tabla de escenas con «Imagen sugerida».
+- Prompt por defecto y formato de respuesta actualizados (campo «imagen» en cada tramo/escena).

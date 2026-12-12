@@ -187,7 +187,8 @@ window.IC_DOCX = (function () {
       out.push(h(4, '🎬 Video – ' + (v.herramienta || 'CapCut') + (v.duracion ? ' (' + v.duracion + ')' : '')));
       if (v.escena) out.push(P('**ESCENA:** ' + v.escena, { size: 20 }));
       const tr = (v.tramos || []).filter((t) => t && (t.en_pantalla || t.voz));
-      if (tr.length) { out.push(tablaDatos(['Tramo', 'Tiempo', 'En pantalla', 'Voz'], tr.map((t) => [t.tramo || '', t.tiempo || '', t.en_pantalla || '', t.voz || '']), [1500, 1100, 3740, 3740])); out.push(esp()); }
+      if (tr.length && tr.some((t) => t.imagen)) { out.push(tablaDatos(['Escena', 'Tiempo', 'Voz', 'En pantalla', 'Imagen sugerida'], tr.map((t) => [t.tramo || '', t.tiempo || '', t.voz || '', t.en_pantalla || '', t.imagen || '']), [1300, 900, 3000, 2280, 2600])); out.push(esp()); }
+      else if (tr.length) { out.push(tablaDatos(['Tramo', 'Tiempo', 'En pantalla', 'Voz'], tr.map((t) => [t.tramo || '', t.tiempo || '', t.en_pantalla || '', t.voz || '']), [1500, 1100, 3740, 3740])); out.push(esp()); }
       const cl = (v.clips || []).filter((c) => c && (c.muestra || c.buscar_canva));
       if (cl.length) {
         out.push(P('Clips para CapCut (descargar de Canva)', { bold: true, color: C.navy, size: 20, keepNext: true }));

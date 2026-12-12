@@ -4,7 +4,7 @@
    Datos: MKT_Temas, MKT_Publicaciones, MKT_Metricas (IC Apps). Piezas: Documentos/Marketing/Piezas/<PUB>/
    ===================================================================== */
 window.CFG = {
-  app: { id: 'APP-112', nombre: 'Marketing', version: '0.13.4' },
+  app: { id: 'APP-112', nombre: 'Marketing', version: '0.14.0' },
   auth: {
     clientId: 'bfe1678b-5690-4aa5-8ce8-6c2522b2a7d0',
     tenantId: 'f947955a-8748-4cc4-a54b-61ad1d4b0ba7',
@@ -68,24 +68,29 @@ window.CFG = {
     },
     // Estructura estándar de la semana (como el Word «Contenido Sem ddmmaaaa IC»). dia: 0 = lunes … 4 = viernes.
     // principal: pieza principal de la red (ahí cae la publicación del plan de Excel de esa red).
-    // Orden: LinkedIn (miércoles y jueves), Facebook lunes a jueves, Instagram martes a viernes, TikTok martes.
+    // Orden: LinkedIn (miércoles y jueves), Facebook lunes, miércoles y jueves, Instagram martes, jueves y viernes, TikTok martes.
     // El LinkedIn Newsletter (miércoles) se genera aparte, en «Generar › Newsletter».
     semana: [
       { grupo: 'LinkedIn Copy', canal: 'LinkedIn Copy', dia: 2, principal: true, seccion: 'Copy para el Newsletter', hashtags: 'linkedinPersonal',
         nota: 'Post personal de opinión dirigido a gerentes que acompaña el newsletter (se publica el mismo miércoles). En "variantes" incluye «Variante estilo Isra Bravo» (frases muy cortas, storytelling) y «Formato Frogmatter» (el mismo mensaje con diseño para LinkedIn: separadores y un emoji por línea).' },
       { grupo: 'LinkedIn Pg IC', canal: 'LinkedIn Pg IC', dia: 3, seccion: 'Share with comments', hashtags: 'linkedinIC', nota: 'Desde la página de Ideas Control (jueves): compartir el newsletter o el post con un comentario de la empresa.' },
-      // Facebook: lunes a jueves · Instagram: martes a viernes (una pieza distinta por red cada día)
-      { grupo: 'Facebook', canal: 'Facebook', dia: 0, principal: true, seccion: 'FB Copy', hashtags: 'facebook', nota: 'Post principal de Facebook de la semana (también sirve como anuncio de pauta).' },
-      { grupo: 'Facebook', canal: 'Facebook', dia: 1, hashtags: 'facebook' },
-      { grupo: 'Facebook', canal: 'Facebook', dia: 2, hashtags: 'facebook' },
-      { grupo: 'Facebook', canal: 'Facebook', dia: 3, hashtags: 'facebook' },
-      { grupo: 'Instagram', canal: 'Instagram', dia: 1, principal: true, seccion: 'Ins Copy', hashtags: 'instagram', nota: 'Post principal de Instagram de la semana. Pieza distinta a la de Facebook.' },
-      { grupo: 'Instagram', canal: 'Instagram', dia: 2, hashtags: 'instagram', nota: 'Pieza distinta a la de Facebook del mismo día.' },
-      { grupo: 'Instagram', canal: 'Instagram', dia: 3, hashtags: 'instagram', nota: 'Pieza distinta a la de Facebook del mismo día.' },
-      { grupo: 'Instagram', canal: 'Instagram', dia: 4, hashtags: 'instagram' },
-      // TikTok: martes · video corto, imagen única o carrusel de fotos (1080×1920)
-      { grupo: 'TikTok', canal: 'TikTok', dia: 1, principal: true, seccion: 'TT Copy y pieza', hashtags: 'tiktok',
-        nota: 'Elige el mejor formato para TikTok: video corto (30 s), imagen única o carrusel de fotos, todo vertical 1080×1920. Si es carrusel de fotos, pon "formato": "Carrusel" y describe cada imagen en "laminas" (una entrada por imagen, con su texto exacto).' }
+      // Facebook e Instagram: 3 publicaciones por semana cada una, variaciones del tema principal: post (imagen), carrusel de 4 láminas y video.
+      // Instagram no repite el contenido de Facebook. fijo: el formato de la pieza manda sobre el del plan de Excel.
+      { grupo: 'Facebook', canal: 'Facebook', dia: 0, principal: true, seccion: 'FB Copy', hashtags: 'facebook', formato: 'Imagen', fijo: true,
+        nota: 'Post principal de Facebook de la semana (imagen única; también sirve como anuncio de pauta).' },
+      { grupo: 'Facebook', canal: 'Facebook', dia: 2, hashtags: 'facebook', formato: 'Carrusel', fijo: true,
+        nota: 'Carrusel de exactamente 4 láminas ("laminas" con 4 entradas). Variación del tema principal con un ángulo distinto al post principal de Facebook.' },
+      { grupo: 'Facebook', canal: 'Facebook', dia: 3, hashtags: 'facebook', formato: 'Reel / video corto', fijo: true,
+        nota: 'Video corto vertical. Variación del tema principal con un ángulo distinto al post y al carrusel de Facebook.' },
+      { grupo: 'Instagram', canal: 'Instagram', dia: 1, principal: true, seccion: 'Ins Copy', hashtags: 'instagram', formato: 'Imagen', fijo: true,
+        nota: 'Post principal de Instagram de la semana (imagen única). No repite el contenido, el ángulo, los textos ni las imágenes de ninguna pieza de Facebook.' },
+      { grupo: 'Instagram', canal: 'Instagram', dia: 3, hashtags: 'instagram', formato: 'Carrusel', fijo: true,
+        nota: 'Carrusel de exactamente 4 láminas ("laminas" con 4 entradas). Distinto al carrusel de Facebook y a las demás piezas de Instagram.' },
+      { grupo: 'Instagram', canal: 'Instagram', dia: 4, hashtags: 'instagram', formato: 'Reel / video corto', fijo: true,
+        nota: 'Video corto vertical (Reel). Distinto al video de Facebook y a las demás piezas de Instagram.' },
+      // TikTok: martes · video con avatar en HeyGen, máximo 30 s, por escenas (1080×1920)
+      { grupo: 'TikTok', canal: 'TikTok', dia: 1, principal: true, seccion: 'TT Copy y video', hashtags: 'tiktok', formato: 'Reel / video corto', fijo: true,
+        nota: 'Video para HeyGen con avatar, de máximo 30 segundos en total, vertical 1080×1920. Entrega el copy y, en "video": "herramienta": "HeyGen", "duracion" (máx. 30 s), "heygen" (avatar, escenario, tono y guion completo) y "tramos" = las escenas en orden: una entrada por escena con "tramo" (Escena 1, Escena 2…), "tiempo" (los tiempos suman máximo 30 s), "voz" (lo que dice el avatar), "en_pantalla" (texto corto en pantalla) e "imagen" (recomendación de imagen, fondo o recurso visual para esa escena). "clips" vacío.' }
     ],
     // Bloque de contacto (Facebook y TikTok, como en el formato semanal)
     contacto: '📍 Conócenos aquí:\n📲 +57 321 318 4853\n📧 info@ideascontrol.com\n🌐 www.ideascontrol.com',
