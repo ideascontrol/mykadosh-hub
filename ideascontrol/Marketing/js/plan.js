@@ -1,6 +1,8 @@
 /* =====================================================================
    APP-112 · Marketing — Reemplazar el plan desde una semana (Banco de temas › «Reemplazar plan desde una semana»)
-   Lee la hoja «Temas» del Excel Plan_Marketing_IdeasControl (fila de títulos con «ID» y «Fecha»):
+   Lee la hoja «Temas» del Excel Plan_Marketing_IdeasControl (fila de títulos con «ID» y «Fecha»).
+   «Canal» es opcional: si no está (p. ej. Campañas_2027_IC: un tema por semana), solo se cargan los temas y las publicaciones
+   de cada red se crean al generar el contenido de la semana:
    - Borra de esa semana en adelante los temas y publicaciones del plan anterior. Nunca borra lo Publicado (lo Programado solo si se marca)
      ni lo que tiene métricas (el historial se conserva); un tema con algo así se queda.
    - Carga desde el Excel: un tema por «Tema / título de trabajo» y una publicación por fila con fecha.
@@ -45,7 +47,8 @@ window.MKT_PLAN = (function () {
     const h = filas.findIndex((r) => r && r.some((c) => U.norm(txt(c)) === 'id') && r.some((c) => U.norm(txt(c)) === 'fecha'));
     if (h < 0) throw new Error('En la hoja «Temas» no se encontró la fila de títulos (ID, Fecha, Canal, …).');
     const idx = {}; filas[h].forEach((c, i) => { const n = U.norm(txt(c)); const k = COLS.find((x) => x[1].test(n) && idx[x[0]] == null); if (k) idx[k[0]] = i; });
-    ['id', 'fecha', 'canal', 'tema'].forEach((k) => { if (idx[k] == null) throw new Error('Falta la columna «' + k + '» en la hoja «Temas».'); });
+    // «Canal» es opcional: sin canal, la fila es el tema de la semana y las publicaciones de cada red se crean en Generar
+    ['id', 'fecha', 'tema'].forEach((k) => { if (idx[k] == null) throw new Error('Falta la columna «' + k + '» en la hoja «Temas».'); });
     return filas.slice(h + 1).filter((r) => r && txt(r[idx.id]) && txt(r[idx.tema])).map((r) => {
       const o = {}; Object.keys(idx).forEach((k) => { o[k] = k === 'fecha' ? fechaDe(r[idx.fecha]) : txt(r[idx[k]]); }); return o;
     });
@@ -76,7 +79,7 @@ window.MKT_PLAN = (function () {
       const fechas = rs.map((r) => r.fecha).filter(Boolean).sort();
       const t = { semana_inicio: fechas.length ? M().lunesDe(fechas[0]) : '', pubs: [] };
       CAMPOS_T.forEach((k) => { t[k] = base[k] || ''; });
-      rs.filter((r) => r.fecha).forEach((r) => pubsDeFila(r, op).forEach((p) => t.pubs.push(p)));
+      rs.filter((r) => r.fecha && r.canal).forEach((r) => pubsDeFila(r, op).forEach((p) => t.pubs.push(p)));
       temas.push(t);
     });
     temas.sort((a, b) => (a.semana_inicio || '9999').localeCompare(b.semana_inicio || '9999'));
@@ -130,7 +133,9 @@ window.MKT_PLAN = (function () {
         res.innerHTML = '<h3 class="img-dia">Se borra (desde el ' + esc(M().fLarga(desde)) + ')</h3><p>' + borrar.temas.length + ' tema(s) y ' + borrar.pubs.length + ' publicación(es) del plan actual, con lo que se les haya trabajado (copys, imágenes, aprobaciones).</p>' +
           (borrar.quedan.length ? '<p class="sec">No se tocan ' + borrar.quedan.length + ' publicación(es) ' + (op().programadas ? 'publicadas' : 'programadas, publicadas') + ' o con métricas' + (borrar.temasQuedan.length ? ' ni sus ' + borrar.temasQuedan.length + ' tema(s)' : '') + ': ' + borrar.quedan.slice(0, 8).map((p) => esc(p.Title + ' (' + p.estado + ')')).join(', ') + (borrar.quedan.length > 8 ? '…' : '') + '</p>' : '') +
           '<h3 class="img-dia">Se carga del Excel</h3><p>' + plan.temas.length + ' tema(s): ' + (plan.temas.length - banco) + ' con semana (hasta la del ' + esc(M().fLarga(ultima || desde)) + ') y ' + banco + ' sin fecha, al banco.<br>' +
-          nPubs + ' publicación(es), todas Planeadas: ' + Object.keys(porCanal).sort((a, b) => M().ordenRed(a) - M().ordenRed(b)).map((k) => esc(k) + ' ' + porCanal[k]).join(' · ') + '.</p>' +
+          (nPubs ? nPubs + ' publicación(es), todas Planeadas: ' + Object.keys(porCanal).sort((a, b) => M().ordenRed(a) - M().ordenRed(b)).map((k) => esc(k) + ' ' + porCanal[k]).join(' · ') + '.</p>'
+            : 'Sin publicaciones: el archivo trae solo el tema de cada semana. Las publicaciones de cada red (LinkedIn, Facebook, Instagram y TikTok) se crean al generar el contenido de la semana en «Generar».</p>') +
+          '<p class="sec">Semanas: ' + plan.temas.filter((t) => t.semana_inicio).map((t) => esc(M().fCorta(t.semana_inicio)) + ' ' + esc(t.tema.length > 40 ? t.tema.slice(0, 40) + '…' : t.tema)).join(' · ') + '</p>' +
           (plan.ignoradas ? '<p class="sec">' + plan.ignoradas + ' fila(s) del Excel con fecha anterior al ' + esc(M().fCorta(desde)) + ' no se cargan.</p>' : '') +
           '<div class="ic-alerta chica">Esto no se puede deshacer. Si quiere respaldo, descargue antes el Excel del plan actual: botón «Excel» en Publicaciones.</div>';
         ok.disabled = !plan.temas.length;

@@ -317,3 +317,8 @@ INSTALACIÓN:
 - TikTok: video para HeyGen con avatar, máximo 30 s, con copy y escenas (voz del avatar, texto en pantalla e imagen
   sugerida por escena). El Word muestra la tabla de escenas con «Imagen sugerida».
 - Prompt por defecto y formato de respuesta actualizados (campo «imagen» en cada tramo/escena).
+
+12 de diciembre de 2026 · Marketing (APP-112) v0.14.1 · Cargar solo los temas de cada semana
+- «Reemplazar plan desde una semana»: la columna «Canal» ya no es obligatoria. Si el Excel trae solo el tema de cada
+  semana (p. ej. Campañas_2027_IC.xlsx), se cargan los temas con su semana y sin publicaciones; las de cada red se crean
+  al generar el contenido de la semana en «Generar». Con «Canal», funciona como antes.
