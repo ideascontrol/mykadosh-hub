@@ -49,9 +49,13 @@ window.MKT_PLAN = (function () {
     const idx = {}; filas[h].forEach((c, i) => { const n = U.norm(txt(c)); const k = COLS.find((x) => x[1].test(n) && idx[x[0]] == null); if (k) idx[k[0]] = i; });
     // «Canal» es opcional: sin canal, la fila es el tema de la semana y las publicaciones de cada red se crean en Generar
     ['id', 'fecha', 'tema'].forEach((k) => { if (idx[k] == null) throw new Error('Falta la columna «' + k + '» en la hoja «Temas».'); });
-    return filas.slice(h + 1).filter((r) => r && txt(r[idx.id]) && txt(r[idx.tema])).map((r) => {
+    const datos = filas.slice(h + 1).filter((r) => r && r.some((c) => txt(c)));
+    const out = datos.filter((r) => txt(r[idx.id]) && txt(r[idx.tema])).map((r) => {
       const o = {}; Object.keys(idx).forEach((k) => { o[k] = k === 'fecha' ? fechaDe(r[idx.fecha]) : txt(r[idx[k]]); }); return o;
     });
+    if (!out.length) throw new Error('La hoja «Temas» no tiene filas para cargar: debajo de la fila de títulos (fila ' + (h + 1) + ') hay ' + datos.length + ' fila(s) con datos, pero ninguna tiene llenas las columnas «' +
+      txt(filas[h][idx.id]) + '» y «' + txt(filas[h][idx.tema]) + '». Si esas celdas son fórmulas, abre el archivo en Excel, guárdalo y vuelve a subirlo.');
+    return out;
   }
 
   // Publicaciones que salen de una fila, según el canal
