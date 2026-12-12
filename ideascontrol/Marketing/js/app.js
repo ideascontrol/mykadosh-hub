@@ -351,6 +351,17 @@ const App = { usuario: null, temas: [], pubs: [], mets: [], semana: null, filtro
   // =====================================================================
   // FICHA DE PUBLICACIÓN
   // =====================================================================
+  // Dónde se publica cada red (para «Copiar copy y abrir …»)
+  function destinoRed(canal) {
+    const c = String(canal || '');
+    if (/newsletter/i.test(c)) return { nombre: 'LinkedIn (newsletter)', url: 'https://www.linkedin.com/article/new/' };
+    if (/linkedin/i.test(c)) return { nombre: /Pg IC/i.test(c) ? 'LinkedIn (página de IC)' : 'LinkedIn', url: 'https://www.linkedin.com/feed/?shareActive=true' };
+    if (/facebook|instagram/i.test(c)) return { nombre: c + ' (Meta Business Suite)', url: 'https://business.facebook.com/latest/composer' };
+    if (/tiktok/i.test(c)) return { nombre: 'TikTok', url: 'https://www.tiktok.com/tiktokstudio/upload' };
+    if (/youtube/i.test(c)) return { nombre: 'YouTube', url: 'https://studio.youtube.com/' };
+    return { nombre: c || 'la red', url: 'about:blank' };
+  }
+  const esVideo = (p) => /video|reel/i.test(p.formato || '') || /tiktok|youtube/i.test(p.canal || '') || /\nVIDEO \(/.test(p.notas || '');
   function vistaPub(raiz) {
     const id = decodeURIComponent(location.hash.split('/')[1] || ''), p = pubDe(id);
     if (!p) { raiz.innerHTML = '<div class="ic-tabla-caja"><p class="ic-vacio">No se encontró ' + esc(id) + '. <a href="#lista">Volver</a></p></div>'; return; }
@@ -366,7 +377,7 @@ const App = { usuario: null, temas: [], pubs: [], mets: [], semana: null, filtro
     raiz.innerHTML = '<a class="ic-volver" href="#lista">← Publicaciones</a>' +
       '<div class="ic-ficha-cab"><div class="principal"><span class="ic-tag" style="background:#E6F0FA;color:#0A5A90">' + esc(p.Title) + '</span>' +
         '<h1>' + esc(p.titulo || t.tema || '') + '</h1><div class="meta">' + chipCanal(p.canal) + '<span>' + esc(fLarga(p.fecha)) + '</span>' + chipEstado(p.estado) + (p.formato ? '<span>' + esc(p.formato) + '</span>' : '') + '</div></div>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ic-btn sec" id="bBrief">Copiar prompt de la imagen</button><button class="ic-btn peligro" id="bDel">Eliminar</button></div></div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">' + (esVideo(p) ? '<button class="ic-btn sec" id="bGuion">🎬 Guion del video</button>' : '') + '<button class="ic-btn sec" id="bBrief">Copiar prompt de la imagen</button><button class="ic-btn peligro" id="bDel">Eliminar</button></div></div>' +
       '<div class="mkt-ficha"><div class="mkt-col">' +
         '<section class="ic-bloque"><div class="cab"><h2>Contenido</h2></div><div class="cuerpo"><form class="ic-form" id="fPub"><div class="ic-campos">' +
           '<div class="ic-campo c12 mkt-fechas"><span><b>Semana de la campaña:</b> ' + esc(fLarga(semanaDe(p))) + ' al ' + esc(fCorta(sumarDias(semanaDe(p), 6))) + '</span>' +
@@ -376,7 +387,9 @@ const App = { usuario: null, temas: [], pubs: [], mets: [], semana: null, filtro
           '<div class="ic-campo c4"><label for="p_canal">Red</label><select id="p_canal" name="canal">' + opciones(CFG.canales, p.canal) + '</select></div>' +
           '<div class="ic-campo c4"><label for="p_formato">Formato</label><select id="p_formato" name="formato">' + opciones(CFG.formatos, p.formato || '', 'Sin definir') + '</select></div>' +
           U.campo({ name: 'titulo', label: 'Título de trabajo', valor: p.titulo || t.tema || '', c: 'c12', max: 250 }) +
-          '<div class="ic-campo c12"><label for="p_copy">Copy final</label><textarea id="p_copy" name="copy" rows="10" placeholder="Aún no tiene copy. Se llena solo al guardar el contenido en Generar, o escríbelo en Revisión con «✎ Editar».">' + esc(p.copy || '') + '</textarea><span class="ayuda" id="cuenta"></span></div>' +
+          '<div class="ic-campo c12"><label for="p_copy">Copy final</label><textarea id="p_copy" name="copy" rows="10" placeholder="Aún no tiene copy. Se llena solo al guardar el contenido en Generar, o escríbelo en Revisión con «✎ Editar».">' + esc(p.copy || '') + '</textarea><span class="ayuda" id="cuenta"></span>' +
+            '<div class="gen-acc" style="margin-top:6px"><button type="button" class="ic-btn chico" id="bCopiarRed">📋 Copiar copy y abrir ' + esc(destinoRed(p.canal).nombre) + ' ↗</button><button type="button" class="ic-btn sec chico" id="bCopiarCopy">Solo copiar</button>' +
+            (p.utm_url ? '<button type="button" class="ic-btn sec chico" id="bCopiarUtm">Copiar enlace UTM</button>' : '') + '</div></div>' +
           '<div class="ic-campo c6"><label for="p_estado">Estado</label><select id="p_estado" name="estado">' + opciones(estadosPermitidos, p.estado || 'Planeada') + '</select><span class="ayuda">Aprobada solo llega con ' + CFG.minAprobaciones + (CFG.minAprobaciones === 1 ? ' aprobación' : ' aprobaciones') + '. Programada y Publicada, después de aprobar.</span></div>' +
           U.campo({ name: 'link', label: 'Link publicado', valor: p.link || '', c: 'c6', ph: 'https://…' }) +
           U.campo({ name: 'notas', label: 'Notas', t: 'textarea', valor: p.notas || '', c: 'c12', filas: 2 }) +
@@ -404,6 +417,14 @@ const App = { usuario: null, temas: [], pubs: [], mets: [], semana: null, filtro
       '</div></div>';
 
     const f = raiz.querySelector('#fPub'), copy = raiz.querySelector('#p_copy'), cuenta = raiz.querySelector('#cuenta');
+    const copiarTxt = async (txt, msg) => { if (!String(txt || '').trim()) { U.aviso('No hay nada para copiar.', 'warn'); return false; } try { await navigator.clipboard.writeText(txt); U.aviso(msg, 'ok'); return true; } catch (e) { U.aviso('No se pudo copiar: ' + U.mensajeError(e), 'error'); return false; } };
+    raiz.querySelector('#bCopiarCopy').onclick = () => copiarTxt(copy.value, 'Copy copiado.');
+    raiz.querySelector('#bCopiarRed').onclick = async () => {
+      const d = destinoRed(raiz.querySelector('#p_canal').value || p.canal), w = window.open('about:blank', '_blank');   // se abre en el clic (los navegadores bloquean ventanas abiertas después)
+      if (await copiarTxt(copy.value, 'Copy copiado: pégalo en ' + d.nombre + ' (Ctrl+V).')) { if (w) w.location.href = d.url; else window.open(d.url, '_blank'); } else if (w) w.close();
+    };
+    const bU = raiz.querySelector('#bCopiarUtm'); if (bU) bU.onclick = () => copiarTxt(raiz.querySelector('#u_url').value || p.utm_url, 'Enlace UTM copiado (para el primer comentario o la bio).');
+    const bG = raiz.querySelector('#bGuion'); if (bG) bG.onclick = () => MKT_GEN.guionVideo(p);
     const contar = () => { cuenta.textContent = copy.value.length.toLocaleString('es-CO') + ' caracteres'; };
     copy.addEventListener('input', contar); contar();
     f.onsubmit = async (ev) => {
@@ -1022,7 +1043,7 @@ const App = { usuario: null, temas: [], pubs: [], mets: [], semana: null, filtro
     }
   }
   // Funciones que usa el generador (js/generador.js)
-  window.MKT = { dia, hoyISO, sumarDias, lunesDe, fLarga, fCorta, pad, temaDe, utm, redDeCanal, copiar, rutaUrl, chipCanal, chipEstado, opciones, nombreCorto, parecido, metVacia,
+  window.MKT = { destinoRed, esVideo, dia, hoyISO, sumarDias, lunesDe, fLarga, fCorta, pad, temaDe, utm, redDeCanal, copiar, rutaUrl, chipCanal, chipEstado, opciones, nombreCorto, parecido, metVacia,
     eventos, ronda, aprobadores, miDecision, guardarPub, soyAprobador, pintarEncabezado, semanaDe, conSemana, opcionesCopy, elegirOpcion, partirCopy, archivosDe, bajarArchivos, ordenRed };
   window.addEventListener('DOMContentLoaded', arrancar);
 })();

@@ -151,6 +151,15 @@ window.MKT_REV = (function () {
     });
     // Editar título y copy en línea. Guardar sigue la regla de la ficha: si estaba «En aprobación» o «Aprobada» y cambia
     // el copy, vuelve a «En producción» (nueva ronda). «Guardar y aprobar» además la envía a aprobación y registra mi aprobación.
+    raiz.querySelectorAll('[data-copiared]').forEach((b) => {
+      b.onclick = async () => {
+        const p = App.pubs.find((x) => x.Title === b.dataset.copiared); if (!p || !p.copy) return;
+        const d = M().destinoRed(p.canal), w = window.open('about:blank', '_blank');
+        try { await navigator.clipboard.writeText(p.copy); U.aviso('Copy copiado: pégalo en ' + d.nombre + ' (Ctrl+V).', 'ok'); if (w) w.location.href = d.url; }
+        catch (e) { if (w) w.close(); U.aviso('No se pudo copiar: ' + U.mensajeError(e), 'error'); }
+      };
+    });
+    raiz.querySelectorAll('[data-guion]').forEach((b) => { b.onclick = () => MKT_GEN.guionVideo(App.pubs.find((x) => x.Title === b.dataset.guion)); });
     raiz.querySelectorAll('[data-editar]').forEach((b) => {
       b.onclick = () => {
         const p = App.pubs.find((x) => x.Title === b.dataset.editar), card = b.closest('.rev-card'), ed = card.querySelector('[data-edit-de]');
@@ -239,7 +248,9 @@ window.MKT_REV = (function () {
     return '<article class="rev-card e-' + esc(U.norm(p.estado || '').replace(/\s+/g, '-')) + '">' +
       '<header>' + M().chipCanal(p.canal) + '<span class="rev-fecha">' + esc(M().fLarga(p.fecha)) + '</span>' + (p.formato ? '<span class="sec">' + esc(p.formato) + '</span>' : '') + '<span class="espacio"></span>' + M().chipEstado(p.estado) + '</header>' +
       '<h3>' + esc(p.titulo || p.Title) + ' <a class="sec" href="#pub/' + esc(p.Title) + '">' + esc(p.Title) + ' ›</a>' +
-        (EDITABLE.indexOf(p.estado) >= 0 ? ' <button type="button" class="ic-btn sec chico rev-editar" data-editar="' + esc(p.Title) + '">✎ Editar</button>' : '') + '</h3>' +
+        (EDITABLE.indexOf(p.estado) >= 0 ? ' <button type="button" class="ic-btn sec chico rev-editar" data-editar="' + esc(p.Title) + '">✎ Editar</button>' : '') +
+        (p.copy ? ' <button type="button" class="ic-btn sec chico" data-copiared="' + esc(p.Title) + '" title="Copia el copy y abre la red">📋 Copiar y abrir ' + esc(M().destinoRed(p.canal).nombre.split(' (')[0]) + '</button>' : '') +
+        (M().esVideo(p) ? ' <button type="button" class="ic-btn sec chico" data-guion="' + esc(p.Title) + '">🎬 Guion</button>' : '') + '</h3>' +
       '<div class="rev-edit" data-edit-de="' + esc(p.Title) + '" hidden></div>' +
       (cambios && p.estado === 'En producción' ? '<div class="rev-cambios"><b>Cambios pedidos por ' + esc(cambios.nombre) + ':</b> ' + esc(cambios.comentario) + '</div>' : '') +
       (op.lista.length ? '<div class="rev-ops" role="tablist">' + op.lista.map((x) => '<button type="button" class="rev-op' + (x.n === op.elegida ? ' on' : '') + '" data-op="' + x.n + '" data-id="' + esc(p.Title) + '">' + esc(x.nombre) + (x.n === op.elegida ? ' ✔' : '') + '</button>').join('') + '</div>' : '') +

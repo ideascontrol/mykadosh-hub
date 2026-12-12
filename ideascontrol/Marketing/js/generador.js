@@ -734,5 +734,66 @@ window.MKT_GEN = (function () {
     });
   }
 
-  return { vista, avisoCambios, cambiosTema, fechasEnWord, sincronizarWord, _slots: slots, _leer: leer, _armarPrompt: armarPrompt };
+  // ---------- Guion del video de una publicación (ficha): escenas, guion y prompt para HeyGen, y Word ----------
+  // Toma la pieza del respaldo .json de la respuesta de Claude guardado en la carpeta de la semana.
+  async function piezaDe(p) {
+    const t = M().temaDe(p.tema_id); if (!t) return null;
+    const lunes = dosSemanas(t) ? M().lunesDe(M().dia(p.fecha)) : lunesTema0(t), carpeta = GC.carpetaSemanas + '/' + lunes;
+    const js = (await hijos(carpeta)).filter((x) => /\.json$/i.test(x.name) && !/^Tema_generado_/i.test(x.name)).sort((a, b) => String(b.lastModifiedDateTime).localeCompare(String(a.lastModifiedDateTime)));
+    for (const j of js) {
+      const r = await fetch(j['@microsoft.graph.downloadUrl']); if (!r.ok) continue;
+      let d; try { d = extraerJSON(await r.text()); } catch (e) { continue; }
+      const pz = (d.piezas || []).find((x) => String(x.pub_id || x.id || '').trim() === p.Title);
+      if (pz) return { t, d, pz, lunes };
+    }
+    return null;
+  }
+  function textoGuion(v) {
+    const tr = v.tramos || [];
+    if (!tr.length) return (v.heygen && v.heygen.guion) || '';
+    return tr.map((x) => [x.tramo, x.tiempo ? '(' + x.tiempo + ')' : ''].filter(Boolean).join(' ') + '\n' + (x.voz || '')).join('\n\n');
+  }
+  function promptHeyGen(v, p) {
+    const h = v.heygen || {}, tr = v.tramos || [];
+    return ['Crea un video vertical 9:16 (1080×1920)' + (v.duracion ? ' de ' + v.duracion : '') + ' para ' + p.canal + ' con mi avatar.',
+      h.avatar ? 'Avatar: ' + h.avatar + '.' : '', h.escenario ? 'Escenario: ' + h.escenario + '.' : '', h.tono ? 'Tono: ' + h.tono + '.' : '',
+      'Habla en español de Colombia, con voz natural. Sigue las escenas en orden, con el texto exacto de la voz:', '',
+      tr.map((x, i) => (i + 1) + '. ' + (x.tramo || 'Escena ' + (i + 1)) + (x.tiempo ? ' (' + x.tiempo + ')' : '') + '\n   Voz: ' + (x.voz || '') +
+        (x.en_pantalla ? '\n   Texto en pantalla: ' + x.en_pantalla : '') + (x.imagen ? '\n   Imagen / fondo: ' + x.imagen : '')).join('\n'),
+      '', 'Subtítulos visibles. Sin música que tape la voz.'].filter((x, i, A) => x !== '' || A[i - 1] !== '').join('\n');
+  }
+  async function guionVideo(p) {
+    U.modal('Guion del video · ' + p.Title, '<div class="ic-form" id="gvC"><div class="ic-spinner"></div></div>', async (m) => {
+      const c = m.querySelector('#gvC');
+      let r = null; try { r = await piezaDe(p); } catch (e) { console.warn(e); }
+      const v = r && r.pz.video;
+      if (!v) {
+        const i = String(p.notas || '').indexOf('VIDEO (');
+        c.innerHTML = (i >= 0 ? '<p class="sec">No encontré el respaldo de la respuesta de Claude; esto es lo que quedó en las Notas:</p><pre class="gen-pre" style="white-space:pre-wrap">' + esc(String(p.notas).slice(i).split('\n\nVERSIÓN B')[0]) + '</pre>'
+          : '<p>Esta publicación no tiene guion de video. Se crea al guardar el contenido de la semana en <b>Generar</b> cuando la pieza es un video.</p>') + '<div class="ic-acciones"><button class="ic-btn" id="gvOk">Cerrar</button></div>';
+        c.querySelector('#gvOk').onclick = U.cerrarModal; return;
+      }
+      const h = v.heygen || {}, tr = v.tramos || [];
+      c.innerHTML = '<p style="margin-top:0"><b>' + esc(v.herramienta || 'Video') + '</b>' + (v.duracion ? ' · ' + esc(v.duracion) : '') + (h.avatar ? ' · Avatar: ' + esc(h.avatar) : '') + (h.escenario ? ' · Escenario: ' + esc(h.escenario) : '') + (h.tono ? ' · Tono: ' + esc(h.tono) : '') + '</p>' +
+        (tr.length ? '<div class="ic-tabla-caja" style="max-height:45vh;overflow:auto"><table class="ic-tabla"><thead><tr><th>Escena</th><th>Tiempo</th><th>Voz (lo que dice el avatar)</th><th>En pantalla</th><th>Imagen sugerida</th></tr></thead><tbody>' +
+          tr.map((x) => '<tr style="cursor:default"><td class="nw"><b>' + esc(x.tramo || '') + '</b></td><td class="nw">' + esc(x.tiempo || '') + '</td><td>' + esc(x.voz || '') + '</td><td>' + esc(x.en_pantalla || '') + '</td><td>' + esc(x.imagen || '') + '</td></tr>').join('') + '</tbody></table></div>'
+          : '<pre class="gen-pre" style="white-space:pre-wrap">' + esc(h.guion || '') + '</pre>') +
+        '<div class="ic-acciones" style="justify-content:flex-start;flex-wrap:wrap"><button class="ic-btn" id="gvGuion">Copiar guion (voz por escena)</button><button class="ic-btn sec" id="gvPrompt">Copiar prompt para HeyGen</button>' +
+        '<button class="ic-btn sec" id="gvWord">⬇ Descargar Word</button><a class="ic-btn sec" href="https://app.heygen.com/" target="_blank" rel="noopener">Abrir HeyGen ↗</a><span class="espacio"></span><button class="ic-btn sec" id="gvOk">Cerrar</button></div>' +
+        '<p class="sec">En HeyGen: crea el video con tu avatar y pega el guion por escenas (o el prompt completo en el creador con IA). Las imágenes sugeridas van de fondo o como B-roll en cada escena.</p>';
+      const copiar = async (txt, msg) => { try { await navigator.clipboard.writeText(txt); U.aviso(msg, 'ok'); } catch (e) { U.aviso('No se pudo copiar: ' + U.mensajeError(e), 'error'); } };
+      c.querySelector('#gvGuion').onclick = () => copiar(textoGuion(v), 'Guion copiado.');
+      c.querySelector('#gvPrompt').onclick = () => copiar(promptHeyGen(v, p), 'Prompt para HeyGen copiado.');
+      c.querySelector('#gvOk').onclick = U.cerrarModal;
+      c.querySelector('#gvWord').onclick = (ev) => U.conCarga(ev.target, async () => {
+        try {
+          const lectura = await conSemanaDe(r.lunes, async () => { const L2 = leer('contenido', JSON.stringify({ estrategia: r.d.estrategia, piezas: [r.pz] }), r.t); L2.slots.forEach((s) => { if (s.pieza && s.pub) s.pubId = s.pub.Title; }); return L2; });
+          const blob = await conSemanaDe(r.lunes, () => wordContenido(r.t, lectura, 'Guion de video · ' + p.canal + ' · ' + p.Title));
+          descargar(blob, 'Guion_' + String(p.canal).replace(/\s+/g, '_') + '_' + p.Title + '.docx');
+        } catch (e) { U.aviso(U.mensajeError(e), 'error'); }
+      });
+    });
+  }
+
+  return { vista, avisoCambios, cambiosTema, fechasEnWord, sincronizarWord, guionVideo, _slots: slots, _leer: leer, _armarPrompt: armarPrompt };
 })();

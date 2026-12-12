@@ -334,3 +334,10 @@ INSTALACIÓN:
 - En toda la app las semanas se ordenan igual: la semana actual primero, luego las siguientes (la más cercana primero)
   y al final las anteriores (la más reciente primero). Aplica en Publicaciones (lista y selector de semana), Banco de
   temas, selector de tema, Por aprobar y «sin métricas». Calendario, Revisión y Generar ya abrían en la semana actual.
+
+12 de diciembre de 2026 · Marketing (APP-112) v0.15.0 · Guion del video y copiar a la red
+- Ficha de la publicación y Revisión: «🎬 Guion del video» (en videos, TikTok y YouTube) muestra las escenas (voz, texto
+  en pantalla, imagen sugerida) y permite copiar el guion, copiar un prompt para HeyGen, descargar el Word y abrir HeyGen.
+  Lo toma del respaldo de la respuesta de Claude guardado en la carpeta de la semana.
+- «📋 Copiar copy y abrir …»: copia el copy y abre la red (LinkedIn, Meta Business Suite para Facebook e Instagram,
+  TikTok Studio, YouTube Studio). También «Solo copiar» y «Copiar enlace UTM».
