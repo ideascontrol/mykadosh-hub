@@ -355,3 +355,7 @@ INSTALACIÓN:
   la misma lista de Programación). Lo usará la Mesa de Ayuda para asignar los tickets nuevos del cliente; cualquier técnico
   puede cambiarlo en el ticket y atenderlo. Si la lista de técnicos no se puede leer, el campo se muestra sin cambiarlo.
 - Nueva columna MAE_Empresas.tecnico_default: la crea «Crear estructura» en el Instalador IC Apps (y el Instalador de Comercial).
+
+13 de diciembre de 2026 · Mesa de Ayuda (2312-MAN-OPE) · Paso 1: base de datos en Supabase
+- Nueva carpeta MesaAyuda/ con los scripts de la base de datos (supabase/migrations/0001–0003) y su LEEME.
+- Aplicados en el proyecto mesa-ayuda-ic (plan gratuito, solo datos de prueba). Sin pantallas todavía.

@@ -1,0 +1,13 @@
+MESA DE AYUDA IC (2312-MAN-OPE) · en construcción
+Base de datos: Supabase (PostgreSQL), proyecto mesa-ayuda-ic, organización Ideas Control.
+Este repositorio es público: aquí solo hay código y estructura. Nunca llaves, contraseñas, datos de clientes ni respaldos.
+
+supabase/migrations/   scripts SQL numerados, en el orden en que se aplicaron. No se edita un script ya aplicado:
+                       cada cambio es un script nuevo.
+  0001_esquema.sql                         tablas, reglas de integridad, funciones de rol, RLS, permisos y depósito de adjuntos
+  0002_datos_iniciales.sql                 catálogo 2313-CAT-OPE, listas 2300-MAN-OPE, SLA 2302-ACU-OPE, parámetros y encuesta CSAT v1 (2308-FOR-OPE)
+  0003_ajustes_seguridad_rendimiento.sql   recomendaciones del asesor de Supabase (políticas por acción, índices)
+
+13 dic 2026 · Paso 1 (base de datos) aplicado y probado: un cliente solo ve y crea en su empresa, no ve notas internas
+ni configuración; el agente ve todo pero no cambia la configuración; el historial no se puede modificar; los usuarios
+sin sesión no tienen acceso.
