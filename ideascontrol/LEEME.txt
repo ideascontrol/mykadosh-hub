@@ -341,3 +341,10 @@ INSTALACIÓN:
   Lo toma del respaldo de la respuesta de Claude guardado en la carpeta de la semana.
 - «📋 Copiar copy y abrir …»: copia el copy y abre la red (LinkedIn, Meta Business Suite para Facebook e Instagram,
   TikTok Studio, YouTube Studio). También «Solo copiar» y «Copiar enlace UTM».
+
+13 de diciembre de 2026 · Gestión documental (APP-105) · Editar datos de un documento publicado
+- En la vista del documento, los editores tienen «✎ Editar datos»: código, título, tipo, área, proceso, versión, emisión,
+  última revisión, responsable, resumen, carpeta y estado (Vigente / Obsoleto). Actualiza las columnas del PDF y de la
+  plantilla; si cambia el código o el título renombra los archivos, y si cambia la carpeta los mueve.
+- Ubicación en el portal: las columnas Área y Grupo mandan cuando nombran un área/proceso del portal; si no, se ubica por
+  el código (como antes). La publicación individual usa el mismo proceso por defecto que el portal.

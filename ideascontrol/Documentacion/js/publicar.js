@@ -250,7 +250,7 @@ window.GD_PUB = (function () {
     if (!tit) { alert('Escriba el título.'); return; }
     if (v('pCarp') === '__nueva' && !carp) { alert('Escriba el nombre de la carpeta nueva.'); return; }
     const area = GD_APP.areas.find((a) => a.id === v('pArea')) || {};
-    const grupo = (area.grupos || []).find((g) => g.serie && g.serie.slice(0, 2) === cod.slice(0, 2)) || (area.grupos || [])[0] || {};
+    const grupo = (area.grupos || []).find((g) => g.serie && g.serie.slice(0, 2) === cod.slice(0, 2)) || (area.grupos || []).find((g) => g.porDefecto) || (area.grupos || [])[(area.grupos || []).length - 1] || {};
     const base = cod + ' - ' + tit.replace(/[\\/:*?"<>|#%]/g, '').trim();
     const ok = $('#pOk', fondo), est = $('#pEstado', fondo), paso = (t) => { est.textContent = t; };
     ok.disabled = true; $('#pNo', fondo).disabled = true;
@@ -284,5 +284,75 @@ window.GD_PUB = (function () {
       if (temp) { try { await IC.graph.llamar('DELETE', '/drives/' + GD_APP.driveId + '/items/' + temp.id); } catch (e) { /* queda en la papelera */ } }
     }
   }
-  return { puede, boton };
+  // ---------- Editar los datos de un documento ya publicado (solo editores) ----------
+  // Cambia las columnas del PDF y de la plantilla; si cambian el código o el título, renombra los archivos; si cambia la carpeta, los mueve.
+  async function idCarpeta(carp) {
+    const r = await IC.graph.llamar('GET', '/drives/' + GD_APP.driveId + (carp ? '/root:/' + carp.split('/').map(encodeURIComponent).join('/') : '/root') + '?$select=id');
+    return r.id;
+  }
+  function editar(d) {
+    const fondo = document.createElement('div');
+    fondo.className = 'pub-fondo';
+    const carpetas = Object.keys(GD_APP.ctx.carpetas || {}).filter(Boolean).sort();
+    const carpActual = (d.pdf || d.plantilla).carpeta || '';
+    const campo = (id, label, valor, extra) => '<label class="pub-campo' + (extra && extra.ancho ? ' ancho' : '') + '"><span>' + label + '</span>' +
+      (extra && extra.area ? '<textarea id="' + id + '" rows="3">' + esc(valor) + '</textarea>' : '<input id="' + id + '" value="' + esc(valor) + '">') + '</label>';
+    const opsGrupo = (areaId, sel) => ((GD_APP.areas.find((a) => a.id === areaId) || {}).grupos || []).map((g) => '<option value="' + esc(g.id) + '"' + (g.id === sel ? ' selected' : '') + '>' + esc((g.serie ? g.serie + ' · ' : '') + g.nombre) + '</option>').join('');
+    fondo.innerHTML = '<div class="pub-caja" role="dialog" aria-modal="true"><div class="pub-cab"><b>Editar datos del documento</b><button type="button" class="pub-x" aria-label="Cerrar">×</button></div>' +
+      '<div class="pub-cuerpo"><p class="pub-nota">Cambia los datos de <b>' + esc(d.codigo) + '</b> sin volver a subir el archivo. Si cambias el código o el título, también se renombra el archivo en SharePoint.</p>' +
+      '<div class="pub-grid">' + campo('eCod', 'Código', d.codigo) + campo('eVer', 'Versión', d.version || '') +
+      campo('eTit', 'Título', d.titulo || '', { ancho: 1 }) +
+      '<label class="pub-campo"><span>Tipo</span><select id="eTipo">' + Object.keys(GD_APP.TIPOS).map((t) => '<option value="' + t + '"' + (d.tipo === t ? ' selected' : '') + '>' + t + ' · ' + esc(GD_APP.TIPOS[t]) + '</option>').join('') + '</select></label>' +
+      '<label class="pub-campo"><span>Área</span><select id="eArea">' + GD_APP.areas.map((a) => '<option value="' + a.id + '"' + (d.area && d.area.id === a.id ? ' selected' : '') + '>' + esc(a.nombre) + '</option>').join('') + '</select></label>' +
+      '<label class="pub-campo ancho"><span>Proceso (dónde aparece dentro del área)</span><select id="eGrupo">' + opsGrupo(d.area && d.area.id, d.grupo && d.grupo.id) + '</select></label>' +
+      campo('eEmi', 'Emisión', d.emision || '') + campo('eRev', 'Última revisión', d.revision || '') +
+      campo('eResp', 'Responsable', d.responsable || '', { ancho: 1 }) +
+      campo('eRes', 'Resumen (para el buscador y la tarjeta)', d.resumen || '', { ancho: 1, area: 1 }) +
+      '<label class="pub-campo ancho"><span>Carpeta de la biblioteca</span><select id="eCarp"><option value="">(raíz de 00_Documentacion_Maestra)</option>' +
+        carpetas.map((c) => '<option value="' + esc(c) + '"' + (c === carpActual ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></label>' +
+      '<label class="pub-campo ancho"><span>Estado</span><select id="eEst"><option value="Vigente">Vigente (se muestra en el portal)</option><option value="Obsoleto">Obsoleto (se retira del portal; el archivo queda en SharePoint)</option></select></label>' +
+      '</div><div class="pub-acc"><span id="eEstado" class="pub-estado"></span><button type="button" class="btn sec" id="eNo">Cancelar</button><button type="button" class="btn pri" id="eOk">Guardar cambios</button></div></div></div>';
+    document.body.appendChild(fondo);
+    const cerrar = () => fondo.remove(), v = (id) => $('#' + id, fondo).value.trim();
+    $('.pub-x', fondo).onclick = cerrar; $('#eNo', fondo).onclick = cerrar;
+    fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrar(); });
+    $('#eArea', fondo).onchange = () => { $('#eGrupo', fondo).innerHTML = opsGrupo(v('eArea'), ''); };
+    $('#eOk', fondo).onclick = async () => {
+      const cod = v('eCod').toUpperCase(), tit = v('eTit'), carp = v('eCarp');
+      if (!RE_COD.test(cod)) { alert('El código debe tener la forma 0000-XXX-XXX.'); return; }
+      if (!tit) { alert('Escribe el título.'); return; }
+      if (cod !== d.codigo && GD_APP.docs.some((x) => x.codigo === cod)) { alert('Ya existe un documento vigente con el código ' + cod + '.'); return; }
+      const obsoleto = v('eEst') === 'Obsoleto';
+      if (obsoleto && !confirm('El documento ' + d.codigo + ' dejará de mostrarse en el portal (el archivo queda en SharePoint). ¿Continuar?')) return;
+      const area = GD_APP.areas.find((a) => a.id === v('eArea')) || {}, grupo = (area.grupos || []).find((g) => g.id === v('eGrupo')) || {};
+      const ok = $('#eOk', fondo), est = $('#eEstado', fondo);
+      ok.disabled = true; $('#eNo', fondo).disabled = true;
+      const fallas = [];
+      try {
+        const base = cod + ' - ' + tit.replace(/[\\/:*?"<>|#%]/g, '').trim();
+        const destino = carp !== carpActual ? await idCarpeta(carp) : null;
+        for (const it of [d.pdf, d.plantilla].filter(Boolean)) {
+          est.textContent = 'Guardando ' + it.nombre + '…';
+          const esPlant = it === d.plantilla;
+          fallas.push.apply(fallas, await ponerCampos(it.id, { Title: tit, Codigo: cod, Tipo_documento: v('eTipo'), Area: area.nombre, Grupo: grupo.nombre, Version_doc: v('eVer'), Emision: v('eEmi'),
+            Ultima_revision: v('eRev'), Responsable: v('eResp'), Resumen: v('eRes'), Estado_documento: obsoleto ? 'Obsoleto' : 'Vigente' }));
+          const ext = (it.nombre.match(/\.\w+$/) || [''])[0], nombre = base + ext, cambio = {};
+          if (nombre !== it.nombre) cambio.name = nombre;
+          if (destino) cambio.parentReference = { id: destino };
+          if (Object.keys(cambio).length) {
+            try { await IC.graph.llamar('PATCH', '/drives/' + GD_APP.driveId + '/items/' + it.id, cambio); }
+            catch (e) { fallas.push((esPlant ? 'plantilla' : 'PDF') + ': no se pudo ' + (cambio.name ? 'renombrar' : 'mover') + ' (' + (e.message || e) + ')'); }
+          }
+        }
+        est.textContent = 'Listo.';
+        await GD_APP.recargar();
+        cerrar();
+        location.hash = obsoleto ? '#/area/' + (area.id || '') : '#/doc/' + encodeURIComponent(cod);
+        if (fallas.length) setTimeout(() => alert('Cambios guardados, con estos avisos: ' + fallas.join(' · ')), 300);
+      } catch (e) {
+        console.error(e); est.textContent = ''; alert(e.message || String(e)); ok.disabled = false; $('#eNo', fondo).disabled = false;
+      }
+    };
+  }
+  return { puede, boton, editar };
 })();

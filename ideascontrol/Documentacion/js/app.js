@@ -1,6 +1,6 @@
 /* =====================================================================
    APP-105 · Gestión documental — portal de consulta sobre SharePoint
-   Vistas: #/ (inicio) · #/area/<id> · #/doc/<código>
+   Vistas: #/ (inicio) · #/area/<id> · #/doc/<código> (editores: «✎ Editar datos»)
    Datos: biblioteca 00_Documentacion_Maestra (sitio Ideas Control), con
    sus columnas Codigo, Tipo_documento, Grupo, Version_doc, Resumen, Formato…
    Cada persona ve lo que SharePoint le permite ver con su cuenta.
@@ -85,8 +85,11 @@
   }
   // Área por el primer dígito del código (o por la columna Área); proceso por la serie (2 primeros dígitos) o por la columna Grupo
   function ubicar(d) {
-    const area = areas.find((a) => a.bloque === d.codigo[0]) || areas.find((a) => clave(a.nombre) === clave(d.areaNombre)) || areas[0];
-    const grupo = area.grupos.find((g) => g.serie && g.serie.slice(0, 2) === d.codigo.slice(0, 2)) || area.grupos.find((g) => clave(g.nombre) === clave(d.grupoNombre)) || area.grupos.find((g) => g.porDefecto) || area.grupos[area.grupos.length - 1];
+    // Las columnas Área y Grupo mandan cuando nombran un área/proceso del portal (así se reclasifica con «Editar datos»);
+    // si no, se ubica por el código: primer dígito = área, serie (2 dígitos) = proceso
+    const area = areas.find((a) => d.areaNombre && clave(a.nombre) === clave(d.areaNombre)) || areas.find((a) => a.bloque === d.codigo[0]) || areas[0];
+    const grupo = area.grupos.find((g) => d.grupoNombre && clave(g.nombre) === clave(d.grupoNombre)) || area.grupos.find((g) => g.serie && g.serie.slice(0, 2) === d.codigo.slice(0, 2)) ||
+      area.grupos.find((g) => g.porDefecto) || area.grupos[area.grupos.length - 1];
     return { area, grupo };
   }
   const docsDe = (area, grupo) => DOCS.filter((d) => d.area === area && (!grupo || d.grupo === grupo));
@@ -260,13 +263,14 @@
       <section class="dv-cab">
         <div><div class="meta"><span class="cod">${esc(d.codigo)}</span><span class="tipo ${esc(d.tipo)}">${esc(TIPOS[d.tipo] || d.tipo)}</span>${d.version ? `<span>v${esc(d.version)}</span>` : ''}${chipVig}</div>
           <h1>${esc(d.titulo)}</h1>${d.resumen ? `<p>${esc(d.resumen)}</p>` : ''}</div>
-        <div class="dv-acc">${btnPlantilla(d, 'pri')}${d.pdf ? `<button type="button" class="btn sec" id="bCompleta" title="Ver el documento en pantalla completa">${ico('leer', 16)}Pantalla completa</button>` : ''}</div>
+        <div class="dv-acc">${window.GD_PUB && GD_PUB.puede(usuario) ? '<button type="button" class="btn sec" id="bEditarDoc" title="Cambiar título, clasificación, versión, carpeta…">✎ Editar datos</button>' : ''}${btnPlantilla(d, 'pri')}${d.pdf ? `<button type="button" class="btn sec" id="bCompleta" title="Ver el documento en pantalla completa">${ico('leer', 16)}Pantalla completa</button>` : ''}</div>
       </section>
       <dl class="dv-ficha">${ficha.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
       <div class="dv-visor" id="visor">${d.pdf ? '<div class="dv-cargando"><span></span>Cargando el documento…</div>' : '<div class="vacio">Este formato se consulta con su plantilla en ' + tipoPlt(d) + ': use «Descargar plantilla».</div>'}</div>
       <nav class="dv-nav">${ant ? `<a href="${urlDoc(ant)}"><small>← Anterior</small>${esc(ant.codigo)} · ${esc(ant.titulo)}</a>` : '<span></span>'}
         ${sig ? `<a class="sig" href="${urlDoc(sig)}"><small>Siguiente →</small>${esc(sig.codigo)} · ${esc(sig.titulo)}</a>` : `<a class="sig" href="#/area/${d.area.id}"><small>Proceso</small>Volver a ${esc(d.grupo.nombre)}</a>`}</nav>
     </div>`;
+    const be = $('#bEditarDoc'); if (be) be.onclick = () => GD_PUB.editar(d);
     if (!d.pdf) return;
     $('#bCompleta').onclick = pantallaCompleta;
     mostrarPdf(d);
