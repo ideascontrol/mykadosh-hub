@@ -7,7 +7,13 @@ supabase/migrations/   scripts SQL numerados, en el orden en que se aplicaron. N
   0001_esquema.sql                         tablas, reglas de integridad, funciones de rol, RLS, permisos y depósito de adjuntos
   0002_datos_iniciales.sql                 catálogo 2313-CAT-OPE, listas 2300-MAN-OPE, SLA 2302-ACU-OPE, parámetros y encuesta CSAT v1 (2308-FOR-OPE)
   0003_ajustes_seguridad_rendimiento.sql   recomendaciones del asesor de Supabase (políticas por acción, índices)
+  0004_reglas.sql                          horas hábiles (Colombia, festivos), prioridad, SLA, estados, asignación, historial,
+                                           acciones del cliente (confirmar / observar), ausencias y festivos 2026–2027
 
 13 dic 2026 · Paso 1 (base de datos) aplicado y probado: un cliente solo ve y crea en su empresa, no ve notas internas
 ni configuración; el agente ve todo pero no cambia la configuración; el historial no se puede modificar; los usuarios
 sin sesión no tienen acceso.
+
+13 dic 2026 · Paso 2 (reglas) aplicado y probado: SLA en horas hábiles con festivos, prioridad por impacto × urgencia,
+transiciones de estado válidas, Esperando Cliente pausa el SLA, asignación al técnico por defecto (o por asignar si está
+ausente), responsable de asignar = técnico de oficina o Director, historial automático, cerrado y cancelado en solo lectura.

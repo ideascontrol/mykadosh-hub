@@ -359,3 +359,6 @@ INSTALACIÓN:
 13 de diciembre de 2026 · Mesa de Ayuda (2312-MAN-OPE) · Paso 1: base de datos en Supabase
 - Nueva carpeta MesaAyuda/ con los scripts de la base de datos (supabase/migrations/0001–0003) y su LEEME.
 - Aplicados en el proyecto mesa-ayuda-ic (plan gratuito, solo datos de prueba). Sin pantallas todavía.
+
+13 de diciembre de 2026 · Mesa de Ayuda (2312-MAN-OPE) · Paso 2: reglas de negocio en la base de datos
+- MesaAyuda/supabase/migrations/0004_reglas.sql aplicado y probado en mesa-ayuda-ic (solo datos de prueba).
