@@ -17,3 +17,13 @@ sin sesión no tienen acceso.
 13 dic 2026 · Paso 2 (reglas) aplicado y probado: SLA en horas hábiles con festivos, prioridad por impacto × urgencia,
 transiciones de estado válidas, Esperando Cliente pausa el SLA, asignación al técnico por defecto (o por asignar si está
 ausente), responsable de asignar = técnico de oficina o Director, historial automático, cerrado y cancelado en solo lectura.
+
+PENDIENTE AL 13 DIC 2026 (se retoma el 14)
+- Paso 3 · Ingreso: registro de la app «Mesa de Ayuda IC» en Entra ID y activación de Azure en Supabase (Martín, en curso);
+  remitente de los códigos de ingreso (buzón M365 de IC o servicio transaccional); correo del administrador/Director;
+  cargar agentes desde OPE_Tecnicos (correo y código TEC).
+- Paso 4 · Pantallas: formulario público sin código (buscador de empresa: mínimo 3 letras, máximo 5 resultados, solo
+  nombre; si no existe no continúa; campos nombre, correo y teléfono de quien reporta → agregar al ticket),
+  ingreso con código, Mis tickets, bandeja y detalle; aviso en Administración de empresas con menos de 2 contactos.
+- Paso 5 · Automatismos: avisos, cierre a 3 días hábiles, aviso de 2 h sin asignar, alerta al 75 % del SLA, encuesta CSAT.
+- Paso 6 · Integraciones: clientes, técnico por defecto, rotación de oficina, ausencias y festivos desde el Portal; reporte Bonos.
