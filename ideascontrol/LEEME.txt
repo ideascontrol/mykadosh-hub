@@ -348,3 +348,4 @@ INSTALACIÓN:
   plantilla; si cambia el código o el título renombra los archivos, y si cambia la carpeta los mueve.
 - Ubicación en el portal: las columnas Área y Grupo mandan cuando nombran un área/proceso del portal; si no, se ubica por
   el código (como antes). La publicación individual usa el mismo proceso por defecto que el portal.
+- (v1.4.1) «✎ Editar» queda al lado de «Vigente» en cada tarjeta del área y en la vista del documento; al guardar desde la lista, se queda en la lista.

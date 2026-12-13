@@ -239,7 +239,8 @@
   }
   function tarjetaDoc(d, q) {
     const meta = [`<span class="cod">${resaltar(d.codigo, q)}</span>`, d.tipo && `<span class="tipo ${esc(d.tipo)}">${esc(TIPOS[d.tipo] || d.tipo)}</span>`,
-      d.version && `<span>v${esc(d.version)}</span>`, chipVig, d.plantilla && '<span class="chip plt" title="Tiene plantilla en ' + tipoPlt(d) + ' para diligenciar">Plantilla ' + tipoPlt(d) + '</span>'].filter(Boolean).join('');
+      d.version && `<span>v${esc(d.version)}</span>`, chipVig, d.plantilla && '<span class="chip plt" title="Tiene plantilla en ' + tipoPlt(d) + ' para diligenciar">Plantilla ' + tipoPlt(d) + '</span>',
+      esEditor() && `<button type="button" class="chip editar" data-editar="${esc(d.codigo)}" title="Cambiar título, clasificación, versión, carpeta…">✎ Editar</button>`].filter(Boolean).join('');
     const acc = (d.pdf ? `<a class="btn pri" href="${urlDoc(d)}">${ico('leer', 16)}${d.tipo === 'FOR' ? 'Ver' : 'Leer'}</a>` : '') + btnPlantilla(d);
     return `<article class="doc"><div><div class="meta">${meta}</div><h3>${resaltar(d.titulo, q)}</h3>${d.resumen ? `<p>${esc(d.resumen)}</p>` : ''}</div><div class="acc">${acc}</div></article>`;
   }
@@ -261,16 +262,15 @@
     main.innerHTML = `<div class="wrap">
       <nav class="migas"><a href="#/">Inicio</a><span>›</span><a href="#/area/${d.area.id}">${esc(d.area.nombre)}</a><span>›</span>${esc(d.grupo.nombre)}</nav>
       <section class="dv-cab">
-        <div><div class="meta"><span class="cod">${esc(d.codigo)}</span><span class="tipo ${esc(d.tipo)}">${esc(TIPOS[d.tipo] || d.tipo)}</span>${d.version ? `<span>v${esc(d.version)}</span>` : ''}${chipVig}</div>
+        <div><div class="meta"><span class="cod">${esc(d.codigo)}</span><span class="tipo ${esc(d.tipo)}">${esc(TIPOS[d.tipo] || d.tipo)}</span>${d.version ? `<span>v${esc(d.version)}</span>` : ''}${chipVig}${esEditor() ? `<button type="button" class="chip editar" data-editar="${esc(d.codigo)}" title="Cambiar título, clasificación, versión, carpeta…">✎ Editar</button>` : ''}</div>
           <h1>${esc(d.titulo)}</h1>${d.resumen ? `<p>${esc(d.resumen)}</p>` : ''}</div>
-        <div class="dv-acc">${window.GD_PUB && GD_PUB.puede(usuario) ? '<button type="button" class="btn sec" id="bEditarDoc" title="Cambiar título, clasificación, versión, carpeta…">✎ Editar datos</button>' : ''}${btnPlantilla(d, 'pri')}${d.pdf ? `<button type="button" class="btn sec" id="bCompleta" title="Ver el documento en pantalla completa">${ico('leer', 16)}Pantalla completa</button>` : ''}</div>
+        <div class="dv-acc">${btnPlantilla(d, 'pri')}${d.pdf ? `<button type="button" class="btn sec" id="bCompleta" title="Ver el documento en pantalla completa">${ico('leer', 16)}Pantalla completa</button>` : ''}</div>
       </section>
       <dl class="dv-ficha">${ficha.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
       <div class="dv-visor" id="visor">${d.pdf ? '<div class="dv-cargando"><span></span>Cargando el documento…</div>' : '<div class="vacio">Este formato se consulta con su plantilla en ' + tipoPlt(d) + ': use «Descargar plantilla».</div>'}</div>
       <nav class="dv-nav">${ant ? `<a href="${urlDoc(ant)}"><small>← Anterior</small>${esc(ant.codigo)} · ${esc(ant.titulo)}</a>` : '<span></span>'}
         ${sig ? `<a class="sig" href="${urlDoc(sig)}"><small>Siguiente →</small>${esc(sig.codigo)} · ${esc(sig.titulo)}</a>` : `<a class="sig" href="#/area/${d.area.id}"><small>Proceso</small>Volver a ${esc(d.grupo.nombre)}</a>`}</nav>
     </div>`;
-    const be = $('#bEditarDoc'); if (be) be.onclick = () => GD_PUB.editar(d);
     if (!d.pdf) return;
     $('#bCompleta').onclick = pantallaCompleta;
     mostrarPdf(d);
@@ -292,6 +292,12 @@
     (f.requestFullscreen || f.webkitRequestFullscreen || (() => {})).call(f);
   }
 
+  // «✎ Editar» (solo editores) en las tarjetas y en la vista del documento
+  const esEditor = () => !!(window.GD_PUB && GD_PUB.puede(usuario));
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-editar]'); if (!b || !esEditor()) return;
+    e.preventDefault(); const d = DOCS.find((x) => x.codigo === b.dataset.editar); if (d) GD_PUB.editar(d);
+  });
   // Descarga de plantillas (Word) con su nombre
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-bajar]'); if (!b) return;

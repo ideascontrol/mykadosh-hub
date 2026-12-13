@@ -347,7 +347,7 @@ window.GD_PUB = (function () {
         est.textContent = 'Listo.';
         await GD_APP.recargar();
         cerrar();
-        location.hash = obsoleto ? '#/area/' + (area.id || '') : '#/doc/' + encodeURIComponent(cod);
+        if (/^#\/doc\//.test(location.hash)) location.hash = obsoleto ? '#/area/' + (area.id || '') : '#/doc/' + encodeURIComponent(cod);   // en la lista del área se queda donde estaba
         if (fallas.length) setTimeout(() => alert('Cambios guardados, con estos avisos: ' + fallas.join(' · ')), 300);
       } catch (e) {
         console.error(e); est.textContent = ''; alert(e.message || String(e)); ok.disabled = false; $('#eNo', fondo).disabled = false;
