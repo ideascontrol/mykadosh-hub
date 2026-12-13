@@ -5,7 +5,7 @@
    ===================================================================== */
 (function () {
   const U = IC.ui, G = IC.graph, esc = U.esc;
-  const datos = { empresas: [], sucursales: [], contactos: [], cargado: 0 };
+  const datos = { empresas: [], sucursales: [], contactos: [], tecnicos: null, cargado: 0 };   // tecnicos: OPE_Tecnicos (null = no se pudo leer)
   const filtro = { texto: '', tipo: 'TODOS', estado: 'ACTIVO', comercial: '' };
 
   const TIPOS_ID = [['NIT', 'NIT (Colombia)'], ['RUC', 'RUC'], ['RFC', 'RFC'], ['TAX ID', 'Tax ID'], ['OTRO', 'Otro']];
@@ -37,7 +37,10 @@
     const [e, s, c] = await Promise.all([G.items('MAE_Empresas', { top: 5000 }), G.items('MAE_Sucursales', { top: 5000 }), G.items('MAE_Contactos', { top: 5000 })]);
     datos.empresas = e.sort((a, b) => String(a.razon_social || '').localeCompare(String(b.razon_social || ''), 'es'));
     datos.sucursales = s; datos.contactos = c; datos.cargado = Date.now();
+    // Técnico por defecto (soporte): personal de OPE_Tecnicos (Programación). Si no se puede leer, el campo queda de solo lectura.
+    try { datos.tecnicos = await G.items('OPE_Tecnicos', { top: 500 }); } catch (er) { console.warn('OPE_Tecnicos', er); datos.tecnicos = null; }
   }
+  const nombreTecnico = (id) => { if (!id) return ''; const t = (datos.tecnicos || []).find((x) => x.Title === id); return t ? t.nombre + (t.estado === 'INACTIVO' ? ' (inactivo)' : '') : id; };
   const empresaPorId = (id) => datos.empresas.find((e) => e.Title === id);
 
   // ---------- Enrutador interno ----------
@@ -143,6 +146,12 @@
           U.campo({ name: 'tipo_cliente', label: 'Relación', t: 'select', vacio: false, op: [['NUEVO', 'Nuevo'], ['RECURRENTE', 'Recurrente']], valor: e.tipo_cliente, c: 'c4', ayuda: 'Define el saludo del PDF' }) +
           U.campo({ name: 'comercial_asignado', label: 'Comercial asignado', t: 'select', op: opcionesComerciales(), valor: e.comercial_asignado, c: 'c4' }) +
         '</div></fieldset>' +
+        '<fieldset><legend>Soporte técnico</legend><div class="ic-campos">' +
+          (datos.tecnicos
+            ? U.campo({ name: 'tecnico_default', label: 'Técnico por defecto', t: 'select', vacio: 'Sin técnico por defecto', op: U.opcionesPersonal(datos.tecnicos, e.tecnico_default), valor: e.tecnico_default, c: 'c6',
+                ayuda: 'Se asigna a los tickets nuevos de la Mesa de Ayuda. Cualquier técnico puede cambiarlo en el ticket y atenderlo.' })
+            : U.campo({ name: 'tecnico_default_txt', label: 'Técnico por defecto', valor: nombreTecnico(e.tecnico_default) || 'Sin técnico por defecto', readonly: true, c: 'c6', ayuda: 'No se pudo leer la lista de técnicos (OPE_Tecnicos); no se modifica.' })) +
+        '</div></fieldset>' +
         '<div class="ic-acciones"><a class="ic-btn sec" href="#empresas' + (nueva ? '' : '/' + esc(e.Title)) + '">Cancelar</a><button class="ic-btn" type="submit" id="btnGuardar">' + (nueva ? 'Crear empresa' : 'Guardar cambios') + '</button></div>' +
       '</form>';
 
@@ -178,6 +187,7 @@
             telefono: v.telefono, celular: v.celular, web: v.web, estado_comercial: v.estado_comercial, tipo_cliente: v.tipo_cliente,
             comercial_asignado: v.comercial_asignado
           };
+          if (datos.tecnicos) campos.tecnico_default = v.tecnico_default || '';   // solo si la lista de técnicos cargó (si no, se conserva el valor actual)
           if (v.estado_comercial === 'CLIENTE' && !e.codigo_cliente) campos.codigo_cliente = pad(await G.siguiente('CLI'), 4);
           let id = e.Title;
           if (nueva) {
@@ -217,6 +227,7 @@
           fila('Teléfono', esc(e.telefono)) + fila('Celular', esc(e.celular)) + fila('Dirección', esc(e.direccion)) +
           fila('Sitio web', e.web ? '<a href="' + (/^https?:/i.test(e.web) ? '' : 'https://') + esc(e.web) + '" target="_blank" rel="noopener">' + esc(e.web) + '</a>' : '') +
           fila('Relación', e.tipo_cliente === 'RECURRENTE' ? 'Recurrente' : 'Nueva') + fila('Comercial', esc(nombreUsuario(e.comercial_asignado))) +
+          fila('Técnico por defecto', esc(nombreTecnico(e.tecnico_default))) +
           fila('Código cliente', esc(e.codigo_cliente)) + fila('Código anterior', esc(e.codigo_cliente_anterior)) +
         '</dl><div class="ic-auditoria">Creada por ' + esc(e._autor || '—') + ' el ' + U.fmt.fechaHora(e._creado) + ' · Última modificación: ' + esc(e._editor || '—') + ', ' + U.fmt.fechaHora(e._modificado) + '</div></div></div>' +
         '<div style="display:flex;flex-direction:column;gap:16px">' +

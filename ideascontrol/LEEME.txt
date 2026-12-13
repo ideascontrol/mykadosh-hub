@@ -349,3 +349,9 @@ INSTALACIÓN:
 - Ubicación en el portal: las columnas Área y Grupo mandan cuando nombran un área/proceso del portal; si no, se ubica por
   el código (como antes). La publicación individual usa el mismo proceso por defecto que el portal.
 - (v1.4.1) «✎ Editar» queda al lado de «Vigente» en cada tarjeta del área y en la vista del documento; al guardar desde la lista, se queda en la lista.
+
+13 de diciembre de 2026 · Clientes (APP-115) / Comercial (APP-101) · Técnico por defecto
+- Ficha y formulario de la empresa: nuevo bloque «Soporte técnico» con «Técnico por defecto» (personal de OPE_Tecnicos,
+  la misma lista de Programación). Lo usará la Mesa de Ayuda para asignar los tickets nuevos del cliente; cualquier técnico
+  puede cambiarlo en el ticket y atenderlo. Si la lista de técnicos no se puede leer, el campo se muestra sin cambiarlo.
+- Nueva columna MAE_Empresas.tecnico_default: la crea «Crear estructura» en el Instalador IC Apps (y el Instalador de Comercial).

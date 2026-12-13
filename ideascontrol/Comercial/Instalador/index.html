@@ -110,7 +110,8 @@ const LISTAS = [
     ['tipo_id_fiscal', 'c', ['NIT', 'RUC', 'RFC', 'TAX ID', 'OTRO']], ['nit', 't', null, 1], ['dv', 't'],
     ['estado_comercial', 'c', ['PROSPECTO', 'CLIENTE'], 1], ['codigo_cliente', 't', null, 1], ['codigo_cliente_anterior', 't'],
     ['razon_social', 't', null, 1], ['pais', 't'], ['ciudad', 't'], ['direccion', 't'], ['web', 't'], ['telefono', 't'], ['celular', 't'],
-    ['tipo_cliente', 'c', ['NUEVO', 'RECURRENTE']], ['comercial_asignado', 't', null, 1], ['carpeta_url', 't'], ['estado', 'c', ESTADO, 1]] },
+    ['tipo_cliente', 'c', ['NUEVO', 'RECURRENTE']], ['comercial_asignado', 't', null, 1], ['carpeta_url', 't'], ['estado', 'c', ESTADO, 1],
+    ['tecnico_default', 't']] },   // técnico por defecto para los tickets de la Mesa de Ayuda (tecnico_id de OPE_Tecnicos)
   { n: 'MAE_Sucursales', title: 'sucursal_id', d: 'Sedes de cada empresa', cols: [
     ['empresa_id', 't', null, 1], ['codigo_sucursal', 't', null, 1], ['nombre', 't'], ['ciudad', 't'], ['direccion', 't'], ['telefonos', 't'], ['estado', 'c', ESTADO]] },
   { n: 'MAE_Contactos', title: 'contacto_id', d: 'Contactos de empresas y sedes', cols: [
