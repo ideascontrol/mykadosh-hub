@@ -366,3 +366,6 @@ INSTALACIÓN:
 14 de diciembre de 2026 · Actas de entrega (APP-121) v0.4.1 · Menú principal
 - El menú queda en este orden: «+ Nueva acta» (primera opción), «Actas firmadas» (antes «Actas») y «Tipos de trabajo».
 - Se quita el botón «+ Nueva acta» de la pantalla de la lista; se crea desde el menú.
+
+14 de diciembre de 2026 · Actas de entrega (APP-121) v0.4.2
+- Al abrir la app empieza en «+ Nueva acta» (para quien tiene permiso de crear). Quien no lo tiene entra a «Actas firmadas».

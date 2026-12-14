@@ -735,6 +735,7 @@ window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista:
       try { await cargarActas(); }
       catch (e) { if (/ACT_Actas|No existe la lista/i.test(e.message || '')) { U.pantalla(raiz, { logo: CFG.logo, titulo: 'Falta instalar la app', texto: 'La lista ACT_Actas aún no existe en IC Apps. Un administrador debe abrir el Instalador IC Apps (Administrativos › Instaladores) y hacer clic en «Crear estructura».', boton: 'Reintentar', alClic: () => location.reload() }); return; } throw e; }
       encabezado();
+      if ((location.hash === '' || location.hash === '#') && puede('crear')) history.replaceState(null, '', '#nueva');   // al abrir, empieza en «+ Nueva acta»
       U.enrutar({ '': () => vistaLista(raiz), nueva: () => vistaNueva(raiz), acta: () => vistaActa(raiz), tipos: () => vistaTipos(raiz) }, marcar);
     } catch (e) {
       console.error(e);
