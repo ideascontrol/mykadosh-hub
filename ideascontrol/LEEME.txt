@@ -362,3 +362,7 @@ INSTALACIÓN:
 
 13 de diciembre de 2026 · Mesa de Ayuda (2312-MAN-OPE) · Paso 2: reglas de negocio en la base de datos
 - MesaAyuda/supabase/migrations/0004_reglas.sql aplicado y probado en mesa-ayuda-ic (solo datos de prueba).
+
+14 de diciembre de 2026 · Actas de entrega (APP-121) v0.4.1 · Menú principal
+- El menú queda en este orden: «+ Nueva acta» (primera opción), «Actas firmadas» (antes «Actas») y «Tipos de trabajo».
+- Se quita el botón «+ Nueva acta» de la pantalla de la lista; se crea desde el menú.

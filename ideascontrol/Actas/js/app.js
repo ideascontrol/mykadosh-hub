@@ -81,7 +81,7 @@ window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista:
     document.getElementById('encabezado').innerHTML =
       '<a href="#"><img class="logo" src="' + CFG.logo + '" alt="Ideas Control"></a>' +
       '<div class="app-nombre"><b>' + esc(CFG.app.nombre) + '</b><span>' + CFG.app.id + ' · v' + CFG.app.version + '</span></div><div class="espacio"></div>' +
-      '<nav class="act-nav"><a href="#" data-r="">Actas</a>' + (puede('crear') ? '<a href="#nueva" data-r="nueva">+ Nueva acta</a>' : '') + (puede('admin') ? '<a href="#tipos" data-r="tipos">Tipos de trabajo</a>' : '') + '</nav>' +
+      '<nav class="act-nav">' + (puede('crear') ? '<a href="#nueva" data-r="nueva">+ Nueva acta</a>' : '') + '<a href="#" data-r="">Actas firmadas</a>' + (puede('admin') ? '<a href="#tipos" data-r="tipos">Tipos de trabajo</a>' : '') + '</nav>' +
       '<div class="ic-user">' + IC.portal.boton() + '<div class="datos"><b>' + esc(u.nombre) + '</b><span>' + esc(u.email) + '</span></div>' +
       '<div class="ic-avatar" title="' + esc(u.email) + '">' + esc(u.iniciales) + '</div><button class="ic-btn sec chico" id="btnSalir">Salir</button></div>';
     document.getElementById('encabezado').hidden = false;
@@ -96,8 +96,7 @@ window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista:
   function vistaLista(c) {
     const L0 = App.actas.filter(visible);
     c.innerHTML = '<div class="ic-barra"><div><h1 class="ic-titulo">Actas de entrega</h1><p class="ic-subtitulo">Constancia de entrega y recibido a satisfacción de cada instalación, mantenimiento, reparación o servicio. ' +
-      (puede('todas') ? 'Se muestran todas las actas.' : 'Se muestran las actas que usted creó o donde es el técnico.') + '</p></div>' +
-      (puede('crear') ? '<a class="ic-btn" href="#nueva">+ Nueva acta</a>' : '') + '</div>' +
+      (puede('todas') ? 'Se muestran todas las actas.' : 'Se muestran las actas que usted creó o donde es el técnico.') + '</p></div></div>' +
       '<div class="ic-filtros act-filtros"><input type="search" id="fq" placeholder="Buscar cliente, número, técnico, OC, ticket…" value="' + esc(filtro.q) + '">' +
       '<select id="fe"><option value="">Todos los estados</option>' + Object.keys(ESTADO).map((k) => '<option value="' + k + '"' + (filtro.estado === k ? ' selected' : '') + '>' + ESTADO[k][0] + '</option>').join('') + '</select>' +
       '<select id="ft"><option value="">Todos los tipos</option>' + App.tipos.map((t) => '<option' + (filtro.tipo === t.nombre ? ' selected' : '') + '>' + esc(t.nombre) + '</option>').join('') + '</select>' +
