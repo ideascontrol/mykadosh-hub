@@ -369,3 +369,18 @@ INSTALACIÓN:
 
 14 de diciembre de 2026 · Actas de entrega (APP-121) v0.4.2
 - Al abrir la app empieza en «+ Nueva acta» (para quien tiene permiso de crear). Quien no lo tiene entra a «Actas firmadas».
+
+16 de diciembre de 2026 · Orden de compra (OC) del cliente y permisos de las actas
+- Comercial v0.4.1 (Cotizaciones): al marcar una cotización «Ganada» se pide la OC del cliente (opcional: si aún no llega,
+  se deja en blanco). En las ganadas aparece «Registrar OC» / «Cambiar OC». La OC se ve en Seguimiento y se puede buscar en la lista.
+  Columna nueva COT_Cotizaciones.oc (Instalador de Comercial › «Crear estructura»; también la agrega el Instalador IC Apps).
+- Seguimiento por cliente v0.3.1 (Gestión de Clientes): campo «OC del cliente» en la tarea (opcional). Al agendar la tarea
+  en la Programación, la actividad lleva la misma OC. Columna nueva TAR_Tareas.oc.
+- Programación v0.1.38: campo «OC del cliente» en la actividad (opcional). Columna nueva OPE_Actividades.oc. El enlace del
+  acta del proveedor lleva la OC.
+- Actas v0.4.3: la nueva acta toma la OC de la actividad de la agenda (y el acta del proveedor, si la trae).
+  Si falta permiso para guardar el PDF en la carpeta del cliente (sitio Ideas Control › 01_CLIENTES), el mensaje ahora lo
+  dice así y explica que alguien con permiso puede abrir el acta y dar «Reintentar». «Aplicar permisos» del Instalador no
+  cubre esa biblioteca: el permiso se da en el sitio Ideas Control.
+- Sin la columna «oc» las apps siguen guardando: la OC solo se envía cuando se escribe.
+- Pendiente: correr «Crear estructura» en el Instalador IC Apps (Programacion/Instalador/) y en el de Comercial.

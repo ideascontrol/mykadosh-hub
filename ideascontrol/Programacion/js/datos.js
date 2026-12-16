@@ -200,7 +200,7 @@ window.Ope = (function () {
         entidad, registro_id: registro, accion, antes: antes ? JSON.stringify(antes) : '', despues: despues ? JSON.stringify(despues) : '' });
     } catch (e) { console.warn('Auditoría no registrada', e); }
   }
-  const CAMPOS_ACT = ['fecha', 'tecnico_id', 'tipo', 'cliente', 'empresa_id', 'ciudad', 'equipos', 'hora_inicio', 'ticket_os', 'estado', 'observaciones', 'reprograma_de', 'autorizado', 'motivo_cambio', 'origen', 'sitio', 'sede', 'direccion', 'pry_id', 'pry_tarea', 'tar_id', 'proveedor'];
+  const CAMPOS_ACT = ['fecha', 'tecnico_id', 'tipo', 'cliente', 'empresa_id', 'ciudad', 'equipos', 'hora_inicio', 'ticket_os', 'estado', 'observaciones', 'reprograma_de', 'autorizado', 'motivo_cambio', 'origen', 'sitio', 'sede', 'direccion', 'pry_id', 'pry_tarea', 'tar_id', 'proveedor', 'oc'];
   function soloCampos(o) { const r = {}; CAMPOS_ACT.forEach((k) => { if (o[k] !== undefined) r[k] = o[k]; }); return r; }
 
   // Cliente principal = quien contrata y paga (p. ej. Casa Limpia) · sitio = cliente final donde se instala
@@ -226,6 +226,8 @@ window.Ope = (function () {
       return new Error('Falta actualizar las listas de SharePoint (columna «sitio»). Abra el Instalador (Programacion/Instalador/) y haga clic en «Crear estructura».');
     if (/proveedor/i.test(String(e && e.message)) && /recogni|reconoc|not found|no existe|does not exist/i.test(String(e.message)))
       return new Error('Falta actualizar las listas de SharePoint (columna «proveedor» de la agenda). Abra el Instalador (Programacion/Instalador/) y haga clic en «Crear estructura».');
+    if (/\boc\b/i.test(String(e && e.message)) && /recogni|reconoc|not found|no existe|does not exist/i.test(String(e.message)))
+      return new Error('Falta actualizar las listas de SharePoint (columna «oc» de la agenda). Abra el Instalador (Programacion/Instalador/) y haga clic en «Crear estructura».');
     if (/tar_id/i.test(String(e && e.message)))
       return new Error('Falta actualizar las listas de SharePoint (enlace con Gestión de Clientes). Abra el Instalador (Programacion/Instalador/) y haga clic en «Crear estructura».');
     if (/pry_(id|tarea)/i.test(String(e && e.message)))
@@ -352,7 +354,7 @@ window.Ope = (function () {
     const U = IC.ui, esc = U.esc, tc = D.personal.find((x) => x.Title === a.tecnico_id);
     const prov = (await proveedores()).find((x) => U.norm(x.razon_social) === U.norm(a.proveedor || '')) || null;
     const wTec = celularWA(tc && tc.celular), wProv = celularWA(prov && (prov.celular || prov.telefono));
-    const q = { a: a.Title, f: dia(a.fecha), t: nombreTipo(a.tipo), c: a.cliente || '', s: a.sitio || a.sede || '', ci: a.ciudad || '', d: a.direccion || '', o: a.ticket_os || '',
+    const q = { a: a.Title, f: dia(a.fecha), t: nombreTipo(a.tipo), c: a.cliente || '', s: a.sitio || a.sede || '', ci: a.ciudad || '', d: a.direccion || '', o: a.ticket_os || '', oc: a.oc || '',
       p: a.proveedor || '', r: tc ? tc.nombre : '', w: wTec };
     const url = location.origin + '/ideascontrol/ActaExterna/?' + Object.keys(q).filter((k) => q[k]).map((k) => k + '=' + encodeURIComponent(q[k])).join('&');
     const msg = 'Hola' + (prov ? ' ' + prov.razon_social : '') + '. Esta es el acta de entrega de Ideas Control para ' + (q.t || 'el servicio') + ' en ' + [q.s || q.c, q.ci].filter(Boolean).join(', ') +

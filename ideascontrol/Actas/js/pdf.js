@@ -157,6 +157,16 @@ window.ACT = window.ACT || {};
   // Sube un archivo a la carpeta del cliente y devuelve { webUrl, ruta }. emp = registro de MAE_Empresas (o { razon_social, nit })
   // o = { carpeta: '03_Instalaciones', sub: 'Actas de entrega' (o '' para dejarlo en la carpeta del tipo), nombre, tipo }
   async function subirArchivo(a, emp, o, blob) {
+    try { return await subirArchivo0(a, emp, o, blob); }
+    catch (e) {
+      if (e && (e.status === 401 || e.status === 403)) {   // el permiso que falta es del sitio Ideas Control, no de las listas de IC Apps
+        const x = new Error('No tiene permiso para guardar en la carpeta del cliente (sitio Ideas Control › biblioteca ' + CFG.docs.biblioteca + '). Pida a la Dirección de Operaciones permiso de edición en esa biblioteca, o que alguien con ese permiso abra esta acta y dé «Reintentar».');
+        x.status = e.status; x.propio = true; throw x;
+      }
+      throw e;
+    }
+  }
+  async function subirArchivo0(a, emp, o, blob) {
     await biblioteca();
     emp = emp || { razon_social: a.cliente, nit: a.nit };
     const ex = buscarCliente(await carpetas([]), emp);

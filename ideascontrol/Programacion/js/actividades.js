@@ -98,6 +98,7 @@
       '<div class="ic-campo c3" id="cEquipos"><label for="f_equipos">Equipos</label><input id="f_equipos" name="equipos" type="number" min="0" step="1" value="' + esc(a.equipos === undefined ? '' : a.equipos) + '"><span class="ayuda" id="ayCarga"></span></div>' +
       U.campo({ name: 'hora_inicio', label: 'Hora inicio', t: 'time', valor: a.hora_inicio, c: 'c3' }) +
       U.campo({ name: 'ticket_os', label: 'Ticket / OS', valor: a.ticket_os, c: 'c3' }) +
+      U.campo({ name: 'oc', label: 'OC del cliente', valor: a.oc, c: 'c3', ph: 'Si aplica' }) +
       '<div class="ic-campo c6"><label for="f_proveedor">Ejecuta un proveedor (opcional)</label><input id="f_proveedor" name="proveedor" list="dlProv" value="' + esc(a.proveedor || '') + '" placeholder="Vacío si lo hace el técnico de Ideas Control"><datalist id="dlProv"></datalist>' +
         '<span class="ayuda">El responsable sigue siendo el técnico de IC: recibe el acta del proveedor por WhatsApp y la registra en Actas.</span></div>' +
       U.campo({ name: 'estado', label: 'Estado', t: 'select', op: Ope.ESTADOS.filter((e) => nueva ? e[0] === 'PROGRAMADO' || e[0] === 'CONFIRMADO' : true).concat(a.estado && !Ope.ESTADOS.some((e) => e[0] === a.estado) ? [[a.estado, Ope.nombreEstado(a.estado) + ' (anterior)']] : []), valor: a.estado, c: 'c3', vacio: false }) +
@@ -133,6 +134,7 @@
         if (!p.estado) p.estado = a.estado || 'PROGRAMADO';
         if (!v.sede && !a.sede) delete p.sede;      // sin sede: no se envía (la columna puede no existir aún)
         if (!String(v.proveedor || '').trim() && !a.proveedor) delete p.proveedor; else p.proveedor = String(v.proveedor || '').trim();
+        if (!String(v.oc || '').trim() && !a.oc) delete p.oc; else p.oc = String(v.oc || '').trim();   // sin OC: no se envía (la columna puede no existir aún)
         return p;
       };
       // Dirección y ciudad: se proponen desde la sede elegida o desde la empresa (Comercial). Se pueden cambiar aquí
@@ -356,7 +358,7 @@
       const lista = Ope.delRango(filtros.desde, filtros.hasta).filter((a) =>
         (!filtros.tec || a.tecnico_id === filtros.tec) && (!filtros.tipo || a.tipo === filtros.tipo) &&
         (filtros.estado === '' || (filtros.estado === 'ACTIVAS' ? Ope.activa(a) : a.estado === filtros.estado)) &&
-        (!q || U.norm([a.cliente, a.sitio, a.ciudad, a.ticket_os, a.observaciones, a.Title].join(' ')).indexOf(q) >= 0) &&
+        (!q || U.norm([a.cliente, a.sitio, a.ciudad, a.ticket_os, a.oc, a.observaciones, a.Title].join(' ')).indexOf(q) >= 0) &&
         (!filtros.cli || U.norm(a.cliente) === filtros.cli) &&
         (!filtros.alertas || Ope.validar(a).errores.length));
       const nErr = lista.filter((a) => Ope.validar(a).errores.length).length;

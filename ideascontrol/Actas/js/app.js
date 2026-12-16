@@ -213,7 +213,7 @@ window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista:
   async function registrar(d, act, emp, tec, file) {
     const F = { Title: '', estado: 'BORRADOR', fecha: d.fecha, tipo_trabajo: d.tipo_trabajo, empresa_id: emp ? emp.Title : (act && act.empresa_id) || '', cliente: emp ? emp.razon_social : d.cliente, nit: emp ? emp.nit || '' : '',
       sede: d.sede || '', ciudad: d.ciudad || '', direccion: d.direccion || '', contacto_id: '', contacto_nombre: d.contacto_nombre || '', contacto_cargo: d.contacto_cargo || '', contacto_email: d.contacto_email || '', contacto_celular: d.contacto_celular || '',
-      oc: d.oc || '', ticket_os: d.ticket_os || (act && act.ticket_os) || '', actividad_id: act ? act.Title : '', tar_id: (act && act.tar_id) || '', tecnico_id: tec ? tec.Title : '',
+      oc: d.oc || (act && act.oc) || '', ticket_os: d.ticket_os || (act && act.ticket_os) || '', actividad_id: act ? act.Title : '', tar_id: (act && act.tar_id) || '', tecnico_id: tec ? tec.Title : '',
       motivo: d.motivo || '', resumen: d.resumen || '', actividades: d.actividades || [], equipos: (d.equipos || []).map((e) => { const p = productoPorNombre(e.equipo); return Object.assign({}, e, p ? { producto_id: p.Title, codigo: p.codigo || '' } : {}); }),
       resultado: d.resultado || '', recomendaciones: d.recomendaciones || '', pendientes: d.pendientes || [], obs_cliente: d.obs_cliente || '', aceptacion: d.aceptacion || '', fotos: [],
       firma_ic: d.firma_ic, firma_ic_nombre: d.firma_ic_nombre, firma_ic_cargo: d.firma_ic_cargo || ('Técnico de ' + (d.proveedor || 'proveedor')), firma_ic_fecha: d.firma_ic_fecha,
@@ -262,7 +262,7 @@ window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista:
       firma_ic: '', firma_ic_nombre: yo ? yo.nombre : App.usuario.nombre, firma_ic_cargo: '', firma_cli: '', firma_cli_nombre: '', firma_cli_cargo: '', firma_cli_documento: '' };
     if (a) {
       const emp = empresa(a.empresa_id) || empresaPorNombre(a.cliente);
-      Object.assign(F, { fecha: a.fecha > hoy() ? hoy() : a.fecha, actividad_id: a.Title, tar_id: a.tar_id || '', ticket_os: a.ticket_os || '', tecnico_id: a.tecnico_id || F.tecnico_id, sede: a.sede || a.sitio || '',
+      Object.assign(F, { fecha: a.fecha > hoy() ? hoy() : a.fecha, actividad_id: a.Title, tar_id: a.tar_id || '', ticket_os: a.ticket_os || '', oc: a.oc || '', tecnico_id: a.tecnico_id || F.tecnico_id, sede: a.sede || a.sitio || '',
         ciudad: a.ciudad || '', direccion: a.direccion || '', tipo_trabajo: tipoDesdeAgenda(a.tipo), empresa_id: emp ? emp.Title : (a.empresa_id || ''), cliente: emp ? emp.razon_social : (a.cliente || ''), nit: emp ? emp.nit || '' : '',
         motivo: a.observaciones || '' });
       const t = persona(F.tecnico_id); if (t) F.firma_ic_nombre = t.nombre;

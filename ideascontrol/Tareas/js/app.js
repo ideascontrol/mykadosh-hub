@@ -211,7 +211,7 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
       (f.estado === 'TODAS' || !f.estado ? true : f.estado === 'ACTIVAS' ? !cerrada(t) : f.estado === 'CERRADAS' ? cerrada(t) : t.estado === f.estado) &&
       (!f.prioridad || (f.prioridad === '__SIN__' ? !t.prioridad : t.prioridad === f.prioridad)) && (!f.categoria || (f.categoria === '__SIN__' ? !t.categoria : t.categoria === f.categoria)) && (!f.semaforo || semaforo(t) === f.semaforo) &&
       (!f.responsable || (f.responsable === '__SIN__' ? !nombreResp(t) : nombreResp(t) === f.responsable)) &&
-      (!q || U.norm([t.Title, t.item, t.responsable, t.bitacora, t.cliente_nombre, t.plan].join(' ')).indexOf(q) >= 0));
+      (!q || U.norm([t.Title, t.item, t.responsable, t.bitacora, t.cliente_nombre, t.plan, t.oc].join(' ')).indexOf(q) >= 0));
   }
   // En PC (≥ 1024 px) el título, los filtros y los encabezados de tabla quedan fijos; solo se desplaza la lista.
   // Mide el encabezado de la app y el bloque fijo para ubicar debajo los títulos de columna.
@@ -397,6 +397,7 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
       U.campo({ name: 'fecha_inicio', label: 'Inicio', t: 'date', valor: v0.fecha_inicio, c: 'c3' }) +
       U.campo({ name: 'fecha_limite', label: 'Fecha límite', t: 'date', valor: v0.fecha_limite, c: 'c3', ayuda: 'Para el semáforo y el correo diario' }) +
       U.campo({ name: 'fecha_cierre', label: 'Cierre', t: 'date', valor: v0.fecha_cierre, c: 'c3' }) +
+      U.campo({ name: 'oc', label: 'OC del cliente', valor: v0.oc, c: 'c3', ph: 'Si aplica' }) +
       U.campo({ name: 'nota', label: 'Nueva anotación en la bitácora', t: 'textarea', filas: 2, c: 'c12', ph: 'Se agrega arriba con la fecha de hoy' }) +
       U.campo({ name: 'bitacora', label: 'Bitácora', t: 'textarea', valor: v0.bitacora, filas: 5, c: 'c12' }) +
       '</div>' + seccionAgenda(t) + '<div class="ic-acciones">' + (nueva || !esAdmin() ? '' : '<button type="button" class="ic-btn peligro" id="tDel" style="margin-right:auto">Eliminar</button>') +
@@ -435,7 +436,8 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
         const resp = v.responsable_id === '__ANTES__' ? { nombre: v0.responsable, Title: '' } : persona(v.responsable_id);
         const campos = { cliente_id: v.cliente_id, cliente_nombre: nombreCliente(v.cliente_id), plan: v.plan, item: v.item.trim(), categoria: v.categoria, responsable: resp ? resp.nombre : '', responsable_id: resp ? resp.Title : '',
           prioridad: v.prioridad, estado: v.estado, progreso: Math.max(0, Math.min(100, Number(v.progreso) || 0)), fecha_apertura: v.fecha_apertura, fecha_inicio: v.fecha_inicio,
-          fecha_limite: v.fecha_limite, fecha_cierre: v.fecha_cierre, bitacora: bit };
+          fecha_limite: v.fecha_limite, fecha_cierre: v.fecha_cierre, bitacora: bit, oc: String(v.oc || '').trim() };
+        if (!campos.oc && !(t && t.oc)) delete campos.oc;   // sin OC: no se envía (la columna puede no existir aún)
         try {
           let id = t ? t.Title : '';
           await U.conCarga(cu.querySelector(agendar ? '#tAg' : '#tOk'), async () => {
@@ -480,7 +482,7 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
   async function guardarSeguro(fn, campos) {
     try { return await fn(); }
     catch (e) {
-      const col = ['responsable_id', 'agenda'].filter((k) => new RegExp(k, 'i').test(e.message) && k in campos);
+      const col = ['responsable_id', 'agenda', 'oc'].filter((k) => new RegExp('\\b' + k + '\\b', 'i').test(e.message) && k in campos);
       if (!col.length) throw e;
       col.forEach((k) => delete campos[k]);
       U.aviso('Falta actualizar la lista TAR_Tareas: abra el Instalador (Programacion/Instalador/) y haga clic en «Crear estructura». Se guardó sin ' + col.join(', ') + '.', 'warn', 9000);
@@ -601,10 +603,14 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
           await U.conCarga(cu.querySelector('#agOk'), async () => {
             const n = await G.siguiente('PRG');
             fila = { Title: 'PRG-' + pad(n, 6), fecha: v.fecha, tecnico_id: v.tecnico_id, tipo: v.tipo, cliente: t.cliente_nombre, empresa_id: t.cliente_id === 'INTERNO' ? '' : t.cliente_id, ciudad: v.ciudad,
-              hora_inicio: v.hora_inicio, estado: 'PROGRAMADO', observaciones: v.observaciones, origen: 'TAREA', tar_id: t.Title };
+              hora_inicio: v.hora_inicio, estado: 'PROGRAMADO', observaciones: v.observaciones, origen: 'TAREA', tar_id: t.Title, oc: t.oc || '' };
             Object.keys(fila).forEach((k) => { if (fila[k] === '' || fila[k] == null) delete fila[k]; });
             try { await G.crear('OPE_Actividades', fila); }
-            catch (e2) { if (/tar_id/i.test(e2.message)) throw new Error('Falta actualizar las listas: abra el Instalador (Programacion/Instalador/) y haga clic en «Crear estructura».'); throw e2; }
+            catch (e2) {
+              if (fila.oc && /\boc\b/i.test(e2.message)) { delete fila.oc; await G.crear('OPE_Actividades', fila); U.aviso('La actividad se agendó sin la OC: falta la columna «oc» en la agenda (Instalador › «Crear estructura»).', 'warn', 9000); }
+              else if (/tar_id/i.test(e2.message)) throw new Error('Falta actualizar las listas: abra el Instalador (Programacion/Instalador/) y haga clic en «Crear estructura».');
+              else throw e2;
+            }
             const d = new Date(), nota = pad(d.getDate(), 2) + '/' + pad(d.getMonth() + 1, 2) + '/' + String(d.getFullYear()).slice(2) + '. Agendada en la Programación: ' + fila.Title + ' · ' + v.tipo + ' · ' + persona(v.tecnico_id).nombre + ' · ' + textoFecha(v.fecha);
             const campos = { bitacora: nota + (t.bitacora ? '\n' + t.bitacora : ''), agenda: [t.agenda, fila.Title].filter(Boolean).join(';') };
             if (t.estado === 'Abierta') campos.estado = 'Programada';

@@ -145,7 +145,7 @@ const LISTAS = [
     ['fecha', 'd', null, 1], ['tecnico_id', 't', null, 1], ['tipo', 't', null, 1], ['cliente', 't'], ['empresa_id', 't'], ['ciudad', 't'],
     ['equipos', 'n'], ['hora_inicio', 't'], ['ticket_os', 't'],
     ['estado', 'c', ['PROGRAMADO', 'CONFIRMADO', 'EJECUTADO', 'REPROGRAMADO', 'CANCELADO', 'STANDBY', 'ESPERA_CLIENTE', 'ESPERA_INTERNA', 'ESPERA_PROVEEDOR'], 1],
-    ['observaciones', 'm'], ['reprograma_de', 't'], ['autorizado', 'b'], ['motivo_cambio', 't'], ['origen', 't', null, 1], ['sitio', 't'], ['sede', 't', null, 1], ['pry_id', 't', null, 1], ['pry_tarea', 't', null, 1], ['tar_id', 't', null, 1], ['direccion', 't'], ['proveedor', 't']] },
+    ['observaciones', 'm'], ['reprograma_de', 't'], ['autorizado', 'b'], ['motivo_cambio', 't'], ['origen', 't', null, 1], ['sitio', 't'], ['sede', 't', null, 1], ['pry_id', 't', null, 1], ['pry_tarea', 't', null, 1], ['tar_id', 't', null, 1], ['direccion', 't'], ['proveedor', 't'], ['oc', 't']] },
   { n: 'OPE_Sedes', title: 'sede_id', d: 'Sedes de los clientes finales (p. ej. las 33 sedes de los clientes de Casa Limpia): código de sede, dirección y estado registrado', cols: [
     ['cod_cliente', 't'], ['cliente_principal', 't', null, 1], ['sitio', 't', null, 1], ['biometrico', 't'], ['ciudad', 't'], ['direccion', 't'], ['estado', 't'], ['notas', 'm'], ['estado_fila', 't']] },
   // APP-106 · Proveedores (Vendors) fuera de Bogotá: misma estructura que Empresas/Sedes/Contactos de Comercial, en listas separadas
@@ -192,7 +192,7 @@ const LISTAS = [
   // APP-109 · Seguimiento por cliente (tareas y pendientes). estado y prioridad son texto para facilitar los filtros de Power Automate
   { n: 'TAR_Tareas', title: 'tarea_id', d: 'Tareas y pendientes por cliente (plan de trabajo y seguimiento)', cols: [
     ['cliente_id', 't', null, 1], ['cliente_nombre', 't'], ['plan', 't'], ['item', 'm'], ['categoria', 't'], ['responsable', 't'], ['prioridad', 't'],
-    ['estado', 't', null, 1], ['fecha_apertura', 'd'], ['fecha_inicio', 'd'], ['fecha_limite', 'd', null, 1], ['fecha_cierre', 'd'], ['progreso', 'n'], ['bitacora', 'm'], ['orden', 'n'], ['responsable_id', 't'], ['agenda', 't']] },
+    ['estado', 't', null, 1], ['fecha_apertura', 'd'], ['fecha_inicio', 'd'], ['fecha_limite', 'd', null, 1], ['fecha_cierre', 'd'], ['progreso', 'n'], ['bitacora', 'm'], ['orden', 'n'], ['responsable_id', 't'], ['agenda', 't'], ['oc', 't']] },
   // APP-109 · Categorías de las tareas (se administran en Seguimiento por cliente › Categorías)
   { n: 'TAR_Categorias', title: 'nombre', d: 'Categorías de las tareas por cliente, con su descripción (ayuda al elegirla)', cols: [
     ['descripcion', 'm'], ['orden', 'n'], ['estado', 'c', ESTADO]] },
@@ -1218,7 +1218,7 @@ async function crearBiblioteca(def) {
 }
 
 // Columnas nuevas en listas que crea el Instalador de Comercial (para no depender de correr los dos instaladores)
-const COLUMNAS_EXTRA = [['MAE_Contactos', ['principal', 'b']], ['MAE_Empresas', ['tecnico_default', 't']]];   // tecnico_default: técnico por defecto para los tickets de la Mesa de Ayuda (tecnico_id de OPE_Tecnicos)
+const COLUMNAS_EXTRA = [['MAE_Contactos', ['principal', 'b']], ['MAE_Empresas', ['tecnico_default', 't']], ['COT_Cotizaciones', ['oc', 't']]];   // tecnico_default: técnico por defecto para los tickets de la Mesa de Ayuda (tecnico_id de OPE_Tecnicos)
 async function columnasExtra() {
   for (const [lista, col] of COLUMNAS_EXTRA) {
     const id = listasExistentes[lista];

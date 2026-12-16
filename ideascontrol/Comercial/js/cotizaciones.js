@@ -121,7 +121,7 @@
     const base = D.cotizaciones.filter((x) => (!filtro.anio || sf(x.fecha).startsWith(filtro.anio)) && (!filtro.comercial || x.comercial_id === filtro.comercial));
     const abierta = (x) => ['BORRADOR', 'PENDIENTE_APROBACION', 'LISTA_PARA_ENVIO', 'ENVIADA', 'EN_NEGOCIACION'].indexOf(estadoVisible(x)) >= 0;
     const lista = base.filter((x) => (filtro.estado === 'ABIERTAS' ? abierta(x) : !filtro.estado || estadoVisible(x) === filtro.estado) &&
-      (!t || U.norm([x.numero_visible, x.cliente_razon_social, x.cliente_nit, x.contacto_nombre].join(' ')).includes(t)));
+      (!t || U.norm([x.numero_visible, x.cliente_razon_social, x.cliente_nit, x.contacto_nombre, x.oc].join(' ')).includes(t)));
     const sum = (arr) => arr.reduce((s, x) => s + (x.moneda === 'USD' ? Number(x.total || 0) * Number(x.trm_referencia || 0) : Number(x.total || 0)), 0);
     const ganadas = base.filter((x) => x.estado === 'GANADA'), cerradas = base.filter((x) => ['GANADA', 'PERDIDA'].indexOf(x.estado) >= 0);
     U.$('#kpis', c).innerHTML = kpi(base.filter(abierta).length, 'Abiertas') + kpi(U.fmt.cop(sum(base.filter(abierta))), 'Valor abierto (COP)') +
@@ -632,6 +632,7 @@
     if (esMia && ['ENVIADA', 'EN_NEGOCIACION', 'LISTA_PARA_ENVIO'].indexOf(cot.estado) >= 0) acciones.push('<button class="ic-btn" data-acc="ganada">Ganada</button>', '<button class="ic-btn sec" data-acc="perdida">Perdida</button>');
     if (esMia && ['LISTA_PARA_ENVIO', 'PENDIENTE_APROBACION'].indexOf(cot.estado) >= 0) acciones.unshift('<button class="ic-btn sec" data-acc="reabrir">Editar</button>');
     if (esMia && ['ENVIADA', 'EN_NEGOCIACION'].indexOf(cot.estado) >= 0) acciones.unshift('<button class="ic-btn sec" data-acc="revision" title="El cliente ya tiene este PDF: los cambios quedan en una revisión">Editar (nueva revisión)</button>');
+    if (esMia && cot.estado === 'GANADA') acciones.push('<button class="ic-btn sec" data-acc="oc">' + (cot.oc ? 'Cambiar OC' : 'Registrar OC') + '</button>');
     if (esMia && cot.estado === 'PERDIDA') acciones.push('<button class="ic-btn sec" data-acc="revision">Nueva revisión</button>');
     if (esMia && ['BORRADOR', 'LISTA_PARA_ENVIO', 'ENVIADA', 'EN_NEGOCIACION'].indexOf(cot.estado) >= 0) acciones.push('<button class="ic-btn peligro" data-acc="anular">Anular</button>');
 
@@ -662,7 +663,7 @@
           fila('Empresa', cot.cliente_razon_social) + fila('NIT', cot.cliente_nit) + fila('Contacto', cot.contacto_nombre) + fila('Teléfono', cot.contacto_telefono) + fila('Correo', cot.contacto_email) +
           fila('Dirección', [cot.cliente_direccion, cot.cliente_ciudad].filter(Boolean).join(' · ')) + fila('Moneda', m + (cot.trm_referencia ? ' · TRM ' + U.fmt.cop(cot.trm_referencia) : '')) + '</dl></div></div>' +
         '<div class="ic-bloque"><div class="cab"><h2>Seguimiento</h2></div><div class="cuerpo"><dl class="ic-datos">' +
-          fila('Estado', ESTADOS[ev] ? ESTADOS[ev][0] : ev) + fila('Enviada', cot.fecha_envio ? U.fmt.fechaHora(cot.fecha_envio) : '') + fila('Cerrada', cot.fecha_cierre ? U.fmt.fechaHora(cot.fecha_cierre) : '') +
+          fila('Estado', ESTADOS[ev] ? ESTADOS[ev][0] : ev) + fila('Enviada', cot.fecha_envio ? U.fmt.fechaHora(cot.fecha_envio) : '') + fila('Cerrada', cot.fecha_cierre ? U.fmt.fechaHora(cot.fecha_cierre) : '') + fila('Orden de compra (OC)', cot.estado === 'GANADA' ? cot.oc : '') +
           fila('Motivo de pérdida', nombreMotivo(cot)) + fila('Comentario', cot.estado === 'PERDIDA' ? cot.comentario_perdida : '') +
           fila('Línea de negocio', cot.linea_negocio ? (LINEAS.find((x) => x[0] === cot.linea_negocio) || [0, cot.linea_negocio])[1] : '') +
           fila('Revisión de', cot.cotizacion_origen_id ? (D.cotizaciones.find((x) => x.Title === cot.cotizacion_origen_id) || {}).numero_visible : '') + '</dl>' +
@@ -683,6 +684,22 @@
     return cot.motivo_perdida ? (MOTIVOS.find((x) => x[0] === cot.motivo_perdida) || [0, cot.motivo_perdida])[1] : '';
   }
 
+  // OC del cliente en una cotización ganada: se pide al marcarla ganada (opcional; puede llegar después) y se registra o cambia desde la ficha.
+  // Devuelve el texto (vacío si no la escribió) o null si canceló.
+  function pedirOC(cot, titulo, boton, texto) {
+    return new Promise((fin) => {
+      let listo = false; const salir = (v) => { if (listo) return; listo = true; U.cerrarModal(); fin(v); };
+      U.modal(titulo, '<form class="ic-form" id="fOC" novalidate>' + (texto ? '<p style="margin-top:0">' + esc(texto) + '</p>' : '') + '<div class="ic-campos">' +
+        U.campo({ name: 'oc', label: 'Orden de compra (OC) del cliente', valor: cot.oc || '', c: 'c12', ph: 'Número de la OC', ayuda: 'Si todavía no la tiene, déjela en blanco y regístrela después con «Registrar OC».' }) +
+        '</div><div class="ic-acciones"><button type="button" class="ic-btn sec" id="bOCno">Cancelar</button><button class="ic-btn" id="bOCsi">' + esc(boton) + '</button></div></form>', (m) => {
+        U.$('#bOCno', m).onclick = () => salir(null);
+        U.$('#fOC', m).onsubmit = (ev) => { ev.preventDefault(); salir(String(U.leerForm(ev.target).oc || '').trim()); };
+        const i = U.$('[name=oc]', m); if (i) i.focus();
+      });
+    });
+  }
+  async function guardarOC(cot, campos) { await G.actualizar('COT_Cotizaciones', cot._id, campos); }
+  const errOC = (e) => /\boc\b|Field|campo/i.test(String(e && e.message || '')) && !(e && e.status === 403) ? 'No se guardó la OC: falta la columna «oc» en COT_Cotizaciones. Un administrador debe abrir el Instalador de Comercial y dar clic en «Crear estructura».' : U.mensajeError(e);
   async function accion(c, cot, acc, boton) {
     const recargar = async (msg) => { await cargar(true); await vistaFicha(c, cot.Title); if (msg) U.aviso(msg, 'ok'); };
     const cambiar = async (campos, accionAud, msg) => {
@@ -720,13 +737,20 @@
       if (await U.confirmar('Marcar como enviada', '¿Ya envió el PDF al cliente?', 'Sí, enviada')) await cambiar({ estado: 'ENVIADA', fecha_envio: new Date().toISOString() }, 'CAMBIO_ESTADO', 'Cotización marcada como enviada');
     } else if (acc === 'negociacion') {
       await cambiar({ estado: 'EN_NEGOCIACION' }, 'CAMBIO_ESTADO', 'En negociación');
+    } else if (acc === 'oc') {
+      const oc = await pedirOC(cot, 'Orden de compra · ' + cot.numero_visible, 'Guardar');
+      if (oc === null) return;
+      try { await guardarOC(cot, { oc }); await auditar(cot.Title, 'ACTUALIZAR', { oc: cot.oc || '' }, { oc }); await recargar(oc ? 'OC registrada' : 'OC borrada'); }
+      catch (er) { U.aviso(errOC(er), 'err', 9000); }
     } else if (acc === 'ganada') {
       const e = empresaDe(cot.empresa_id);
       const pasa = e && e.estado_comercial !== 'CLIENTE';
-      if (!await U.confirmar('Cotización ganada', '¡Felicitaciones! Se marca ' + cot.numero_visible + ' como ganada.' + (pasa ? ' ' + e.razon_social + ' pasa de prospecto a CLIENTE y recibe su código de cliente.' : ''), 'Marcar ganada')) return;
+      const oc = await pedirOC(cot, 'Cotización ganada', 'Marcar ganada', '¡Felicitaciones! Se marca ' + cot.numero_visible + ' como ganada.' + (pasa ? ' ' + e.razon_social + ' pasa de prospecto a CLIENTE y recibe su código de cliente.' : ''));
+      if (oc === null) return;
       try {
         await G.actualizar('COT_Cotizaciones', cot._id, { estado: 'GANADA', fecha_cierre: new Date().toISOString() }, cot._etag);
         await auditar(cot.Title, 'CAMBIO_ESTADO', { estado: cot.estado }, { estado: 'GANADA' });
+        if (oc) { try { await guardarOC(cot, { oc }); } catch (er) { U.aviso(errOC(er), 'warn', 10000); } }
         if (pasa) {
           let cod = pad(await G.siguiente('CLI'), 4);
           while (App.empresas.datos.empresas.some((x) => x.codigo_cliente === cod)) cod = pad(await G.siguiente('CLI'), 4);   // por si hay códigos creados a mano

@@ -1,7 +1,7 @@
 /* =====================================================================
    Acta de entrega para proveedores (técnicos externos) — página pública, sin inicio de sesión
    El técnico de IC responsable envía el enlace desde la agenda (Programación › actividad › «📲 Acta del proveedor»):
-     ?a=PRG-000123 &f=fecha &t=tipo &c=cliente &s=sitio &ci=ciudad &d=dirección &o=ticket/OS &p=proveedor &r=técnico IC &w=celular IC
+     ?a=PRG-000123 &f=fecha &t=tipo &c=cliente &s=sitio &ci=ciudad &d=dirección &o=ticket/OS &oc=OC del cliente &p=proveedor &r=técnico IC &w=celular IC
    El proveedor la llena en el sitio, firman él y el cliente, y genera el PDF (mismo formato de Actas, número PROVISIONAL)
    con los datos del acta adjuntos dentro del PDF (acta_ic.json). Lo envía por WhatsApp al técnico de IC, que lo registra
    en Actas › «Registrar acta de proveedor»: ahí recibe su número oficial y se cierran agenda, tarea y proyecto.
@@ -19,7 +19,7 @@
 
   // ---------- Estado ----------
   let F = {
-    fecha: Q.f && Q.f <= hoy() ? Q.f : hoy(), tipo_trabajo: tipoIni, oc: '', ticket_os: Q.o || '', cliente: Q.c || '', sede: Q.s || '', ciudad: Q.ci || '', direccion: Q.d || '',
+    fecha: Q.f && Q.f <= hoy() ? Q.f : hoy(), tipo_trabajo: tipoIni, oc: Q.oc || '', ticket_os: Q.o || '', cliente: Q.c || '', sede: Q.s || '', ciudad: Q.ci || '', direccion: Q.d || '',
     contacto_nombre: '', contacto_cargo: '', contacto_email: '', contacto_celular: '', motivo: '', resumen: '',
     actividades: [], equipos: [], resultado: '', recomendaciones: '', pendientes: [], obs_cliente: '', aceptacion: '',
     firma_ic: '', firma_ic_nombre: '', firma_ic_cargo: Q.p ? 'Técnico de ' + Q.p : '', firma_cli: '', firma_cli_nombre: '', firma_cli_cargo: '', firma_cli_documento: ''
