@@ -399,3 +399,5 @@ INSTALACIÓN:
   todas (incluidas las cerradas). Al hacer clic en una fila del reporte, la lista de tareas conserva el rango.
 - Programación v0.1.40 · Resumen ejecutivo: las visitas anteriores al inicio de las actas digitales no se cuentan como
   «ejecutadas sin acta». El inicio es la fecha de la primera acta firmada; se puede fijar otra en config.js (actasDigitalesDesde).
+- Actas v0.4.5: las tarjetas del resumen se pueden pulsar y filtran la lista (Firmadas, Borradores, Anuladas, con pasos
+  pendientes, de proveedor, con OC; otro clic la quita). Las actas con pasos pendientes dicen en la tarjeta qué falta.

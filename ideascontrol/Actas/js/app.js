@@ -92,19 +92,22 @@ window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista:
   // =====================================================================
   // LISTA
   // =====================================================================
-  const filtro = { q: '', estado: '', tipo: '', desde: '', hasta: '' };
+  const filtro = { q: '', estado: '', tipo: '', desde: '', hasta: '', extra: '' };   // extra: PEND | PROV | OC (clic en el resumen)
   // Resumen estadístico de las actas que dejan ver los filtros (estado, tipo, fechas, búsqueda)
   const pendienteSinc = (a) => { if (a.estado !== 'FIRMADA') return false; const S = json('[' + (a.sincronizacion || '') + ']')[0]; return !!S && ['pdf', 'inv', 'agenda', 'tarea', 'seg'].some((k) => S[k] && !S[k].ok); };
+  const NOM_PASO = { pdf: 'PDF en SharePoint', inv: 'inventario', agenda: 'agenda', tarea: 'tarea', seg: 'seguimiento' };
+  const pasosPend = (a) => { const S = json('[' + (a.sincronizacion || '') + ']')[0] || {}; return Object.keys(NOM_PASO).filter((k) => S[k] && !S[k].ok).map((k) => NOM_PASO[k]).join(', '); };
   function resumenHtml(L) {
     const fir = L.filter((a) => a.estado === 'FIRMADA'), cnt = (f) => L.filter(f).length;
-    const kpi = (v, t, cls) => '<div class="act-kpi' + (cls ? ' ' + cls : '') + '"><b>' + v + '</b><span>' + esc(t) + '</span></div>';
+    // Cada tarjeta es un botón: filtra la lista de abajo (otro clic en la misma la quita)
+    const kpi = (v, t, cls, clave) => '<button type="button" class="act-kpi' + (cls ? ' ' + cls : '') + (clave && (filtro.extra === clave || filtro.estado === clave) ? ' on' : '') + '" data-k="' + (clave || '') + '" title="Ver estas actas en la lista"><b>' + v + '</b><span>' + esc(t) + '</span></button>';
     const grupo = (lista, clave) => { const g = {}; lista.forEach((a) => { const k = clave(a) || 'Sin dato'; g[k] = (g[k] || 0) + 1; }); return Object.keys(g).map((k) => [k, g[k]]).sort((x, y) => y[1] - x[1]); };
     const tabla = (titulo, filas, max) => { const m = Math.max(1, ...filas.map((f) => f[1])); return '<div class="act-res-tab"><h3>' + esc(titulo) + '</h3>' + (filas.length ? filas.slice(0, max || 10).map((f) =>
       '<div class="act-res-fila"><span>' + esc(f[0]) + '</span><i><u style="width:' + Math.max(4, Math.round(100 * f[1] / m)) + '%"></u></i><b>' + f[1] + '</b></div>').join('') + (filas.length > (max || 10) ? '<p class="act-res-mas">y ' + (filas.length - (max || 10)) + ' más</p>' : '') : '<p class="act-res-mas">Sin actas firmadas.</p>') + '</div>'; };
     const pend = cnt(pendienteSinc);
     return '<details class="act-res" open><summary>Resumen de las actas filtradas</summary>' +
-      '<div class="act-kpis">' + kpi(L.length, 'Actas') + kpi(fir.length, 'Firmadas', 'verde') + kpi(cnt((a) => a.estado === 'BORRADOR'), 'Borradores') + kpi(cnt((a) => a.estado === 'ANULADA'), 'Anuladas', 'rojo') +
-      kpi(pend, 'Firmadas con pasos pendientes (PDF, agenda o tarea)', pend ? 'alerta' : '') + kpi(cnt((a) => a.origen_acta === 'PROVEEDOR'), 'De proveedor') + kpi(cnt((a) => !!a.oc), 'Con OC') + '</div>' +
+      '<div class="act-kpis">' + kpi(L.length, 'Actas', '', 'TODAS') + kpi(fir.length, 'Firmadas', 'verde', 'FIRMADA') + kpi(cnt((a) => a.estado === 'BORRADOR'), 'Borradores', '', 'BORRADOR') + kpi(cnt((a) => a.estado === 'ANULADA'), 'Anuladas', 'rojo', 'ANULADA') +
+      kpi(pend, 'Firmadas con pasos pendientes (PDF, agenda o tarea)', pend ? 'alerta' : '', 'PEND') + kpi(cnt((a) => a.origen_acta === 'PROVEEDOR'), 'De proveedor', '', 'PROV') + kpi(cnt((a) => !!a.oc), 'Con OC', '', 'OC') + '</div>' +
       '<div class="act-res-tabs">' + tabla('Firmadas por tipo de trabajo', grupo(fir, (a) => a.tipo_trabajo)) + tabla('Firmadas por técnico', grupo(fir, (a) => a.tecnico_nombre)) +
       tabla('Firmadas por cliente', grupo(fir, (a) => a.cliente)) + tabla('Recibido del cliente', grupo(fir, (a) => a.aceptacion)) + '</div>' +
       '<p class="act-res-mas">Cambie los filtros de arriba (estado, tipo, fechas o búsqueda) y el resumen se recalcula.</p></details>';
@@ -119,15 +122,29 @@ window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista:
       '<label class="act-lbl">Desde <input type="date" id="fd" value="' + filtro.desde + '"></label><label class="act-lbl">Hasta <input type="date" id="fh" value="' + filtro.hasta + '"></label></div><div id="resumen"></div><div id="lista"></div>';
     const pintar = () => {
       const q = U.norm(filtro.q);
-      const L = L0.filter((a) => (!filtro.estado || a.estado === filtro.estado) && (!filtro.tipo || a.tipo_trabajo === filtro.tipo) && (!filtro.desde || a.fecha >= filtro.desde) && (!filtro.hasta || a.fecha <= filtro.hasta) &&
+      let L = L0.filter((a) => (!filtro.estado || a.estado === filtro.estado) && (!filtro.tipo || a.tipo_trabajo === filtro.tipo) && (!filtro.desde || a.fecha >= filtro.desde) && (!filtro.hasta || a.fecha <= filtro.hasta) &&
         (!q || U.norm([a.Title, a.cliente, a.sede, a.tecnico_nombre, a.oc, a.ticket_os, a.actividad_id, a.tar_id, a.contacto_nombre, a.tipo_trabajo].join(' ')).indexOf(q) >= 0));
-      c.querySelector('#resumen').innerHTML = L.length ? resumenHtml(L) : '';
-      c.querySelector('#lista').innerHTML = L.length ? '<p class="act-cuenta">' + L.length + ' acta(s)</p><div class="act-tarjetas">' + L.map((a) =>
+      const base = L0.filter((a) => (!filtro.tipo || a.tipo_trabajo === filtro.tipo) && (!filtro.desde || a.fecha >= filtro.desde) && (!filtro.hasta || a.fecha <= filtro.hasta) &&
+        (!q || U.norm([a.Title, a.cliente, a.sede, a.tecnico_nombre, a.oc, a.ticket_os, a.actividad_id, a.tar_id, a.contacto_nombre, a.tipo_trabajo].join(' ')).indexOf(q) >= 0));
+      const res = c.querySelector('#resumen');
+      res.innerHTML = base.length ? resumenHtml(base) : '';   // el resumen no depende del estado ni de la tarjeta elegida
+      res.querySelectorAll('.act-kpi').forEach((b) => { b.onclick = () => {
+        const k = b.dataset.k, est = ['FIRMADA', 'BORRADOR', 'ANULADA'].indexOf(k) >= 0, ya = est ? filtro.estado === k && !filtro.extra : filtro.extra === k;
+        filtro.extra = ''; filtro.estado = '';
+        if (!ya && k !== 'TODAS') { if (est) filtro.estado = k; else filtro.extra = k; }
+        c.querySelector('#fe').value = filtro.estado; pintar();
+        const li = c.querySelector('#lista'); if (li && li.getBoundingClientRect().top > innerHeight * 0.8) li.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }; });
+      const EXTRA = { PEND: ['Firmadas con pasos pendientes', pendienteSinc], PROV: ['De proveedor', (a) => a.origen_acta === 'PROVEEDOR'], OC: ['Con OC', (a) => !!a.oc] }[filtro.extra];
+      if (EXTRA) L = L.filter(EXTRA[1]);
+      c.querySelector('#lista').innerHTML = L.length ? '<p class="act-cuenta">' + L.length + ' acta(s)' + (EXTRA ? ' · ' + esc(EXTRA[0]) + ' <button type="button" class="ic-btn sec chico" id="qExtra">Ver todas</button>' : '') + '</p><div class="act-tarjetas">' + L.map((a) =>
         '<a class="act-tarjeta" href="#acta/' + esc(a.Title) + '"><div class="act-t-cab"><b>' + esc(a.Title) + '</b>' + chip(a.estado) + '<span class="act-t-fecha">' + esc(textoFecha(a.fecha)) + '</span></div>' +
         '<div class="act-t-cli">' + esc(a.cliente || '—') + (a.sede ? ' · ' + esc(a.sede) : '') + '</div>' +
         '<div class="act-t-det">' + esc(a.tipo_trabajo || '') + (a.tecnico_nombre ? ' · ' + esc(a.tecnico_nombre) : '') + (a.oc ? ' · OC ' + esc(a.oc) : '') + (a.ticket_os ? ' · ' + esc(a.ticket_os) : '') + '</div>' +
+        (pendienteSinc(a) ? '<div class="act-t-pend">⚠ Pendiente: ' + esc(pasosPend(a)) + ' · abrir y «Reintentar»</div>' : '') +
         (a.estado === 'FIRMADA' ? '<div class="act-t-pie">Recibió: ' + esc(a.firma_cli_nombre || '—') + ' · ' + esc(a.aceptacion || '') + '</div>' : '') + '</a>').join('') + '</div>'
         : '<div class="ic-vacio">' + (L0.length ? 'Ninguna acta coincide con los filtros.' : 'Aún no hay actas.' + (puede('crear') ? ' Cree la primera con «+ Nueva acta».' : '')) + '</div>';
+      const qx = c.querySelector('#qExtra'); if (qx) qx.onclick = () => { filtro.extra = ''; pintar(); };
     };
     c.querySelector('#fq').oninput = (e) => { filtro.q = e.target.value; pintar(); };
     [['#fe', 'estado'], ['#ft', 'tipo'], ['#fd', 'desde'], ['#fh', 'hasta']].forEach(([s, k]) => { c.querySelector(s).onchange = (e) => { filtro[k] = e.target.value; pintar(); }; });
