@@ -125,12 +125,45 @@
           bloque('Resto de la operación', d.mezcla.length ? tabla(['Tipo', 'Actividades', 'Ejecut.', 'Equipos'], d.mezcla.map((x) => [App.chipTipo(x.tipo) + ' ' + esc(x.nombre), num(x.n), num(x.ejec), x.equipos === null ? '—' : num(x.equipos)]), [0, 1, 1, 1]) : vacio()) +
         '</div>' +
         (R.sinCierre.length ? bloque('Instalaciones sin cierre', tabla(['Fecha', 'Técnico', 'Cliente', 'Ciudad', 'Equipos', 'Estado'], R.sinCierre.slice().sort((a, b) => a.fecha.localeCompare(b.fecha)).map((a) => [esc(Ope.textoFecha(a.fecha)), esc(Ope.nombreTec(a.tecnico_id)), esc(a.cliente || '—'), esc(a.ciudad || '—'), num(eq(a)), esc(Ope.nombreEstado(a.estado))]), [0, 0, 0, 0, 1, 0]), true) : '') +
-        '<div id="rsAn"></div>';
+        '<div id="rsActas"></div><div id="rsAn"></div>';
+      pintarActas(c.querySelector('#rsActas'), ST.desde, ST.hasta, Ope.delRango(ST.desde, ST.hasta), hoy);
       pintarAnalisis(c.querySelector('#rsAn'));
     }
     pintar();
   };
   const vacio = () => '<p class="ope-nota">Sin datos en el periodo.</p>';
+
+  // ---------- Actas de entrega del periodo (APP-121) ----------
+  // Cuenta las actas con fecha en el periodo y las visitas ejecutadas del periodo que no tienen un acta enlazada.
+  // Las actas se leen hasta 15 días después del «Hasta» para encontrar las que se firmaron después de la visita.
+  async function pintarActas(cont, d, h, acts, hoy) {
+    if (!cont) return;
+    cont.innerHTML = bloque('Actas de entrega', '<p class="ope-nota">Cargando las actas…</p>', true);
+    let L;
+    try { L = await G.items('ACT_Actas', { filtro: "fields/fecha ge '" + d + "T00:00:00Z' and fields/fecha le '" + Ope.sumar(h, 15) + "T23:59:59Z'", top: 5000 }); }
+    catch (e) { cont.innerHTML = bloque('Actas de entrega', '<p class="ope-nota">No se pudieron leer las actas: ' + esc(U.mensajeError(e)) + '</p>', true); return; }
+    const dia = (v) => String(v || '').slice(0, 10);
+    const delPer = L.filter((a) => dia(a.fecha) >= d && dia(a.fecha) <= h), fir = delPer.filter((a) => a.estado === 'FIRMADA');
+    const conActa = new Set(L.filter((a) => a.estado !== 'ANULADA' && a.actividad_id).map((a) => a.actividad_id));
+    const ejec = acts.filter((a) => a.estado === 'EJECUTADO' && FUERA.indexOf(a.tipo) < 0), sinActa = ejec.filter((a) => !conActa.has(a.Title));
+    const pendiente = (a) => { try { const S = JSON.parse(a.sincronizacion || '{}'); return ['pdf', 'inv', 'agenda', 'tarea', 'seg'].some((k) => S[k] && !S[k].ok); } catch (e) { return false; } };
+    const pend = fir.filter(pendiente).length;
+    const grupo = (lista, clave) => { const g = {}; lista.forEach((a) => { const k = clave(a) || '—'; g[k] = (g[k] || 0) + 1; }); return Object.keys(g).map((k) => [k, g[k]]).sort((x, y) => y[1] - x[1]); };
+    const kpi = (v, l, s, rojo) => '<div class="ic-kpi"><div class="valor' + (rojo ? ' ope-rojo' : '') + '">' + v + '</div><div class="etiqueta">' + l + '</div>' + (s ? '<div class="ope-sub">' + s + '</div>' : '') + '</div>';
+    cont.innerHTML = '<h2 class="ope-res-h2">Actas de entrega</h2>' +
+      '<div class="ic-kpis">' +
+        kpi(num(fir.length), 'Actas firmadas', num(delPer.filter((a) => a.estado === 'BORRADOR').length) + ' en borrador · ' + num(delPer.filter((a) => a.estado === 'ANULADA').length) + ' anulada(s)') +
+        kpi(ejec.length ? pct((ejec.length - sinActa.length) / ejec.length) : '—', 'Visitas ejecutadas con acta', num(ejec.length - sinActa.length) + ' de ' + num(ejec.length) + ' ejecutadas en el periodo') +
+        kpi(num(sinActa.length), 'Ejecutadas sin acta', 'Visitas marcadas Ejecutadas sin acta enlazada', sinActa.length > 0) +
+        kpi(num(pend), 'Firmadas con pasos pendientes', 'PDF en SharePoint, agenda o tarea sin completar: abrir el acta y «Reintentar»', pend > 0) +
+      '</div><div class="ope-res2">' +
+        bloque('Actas firmadas por tipo de trabajo', fir.length ? tabla(['Tipo', 'Actas'], grupo(fir, (a) => a.tipo_trabajo).map((x) => [esc(x[0]), num(x[1])]), [0, 1]) : vacio()) +
+        bloque('Actas firmadas por técnico', fir.length ? tabla(['Técnico', 'Actas', 'De proveedor'], grupo(fir, (a) => a.tecnico_nombre).map((x) => [esc(x[0]), num(x[1]), num(fir.filter((a) => (a.tecnico_nombre || '—') === x[0] && a.origen_acta === 'PROVEEDOR').length)]), [0, 1, 1]) : vacio()) +
+      '</div>' +
+      (sinActa.length ? bloque('Visitas ejecutadas sin acta', tabla(['Fecha', 'Actividad', 'Tipo', 'Técnico', 'Cliente'], sinActa.slice().sort((a, b) => a.fecha.localeCompare(b.fecha)).map((a) =>
+        [esc(Ope.textoFecha(a.fecha)), esc(a.Title), App.chipTipo(a.tipo) + ' ' + esc(Ope.nombreTipo(a.tipo)), esc(Ope.nombreTec(a.tecnico_id)), esc(a.cliente || '—')]), [0, 0, 0, 0, 0]) +
+        '<p class="ope-nota">Puede que el acta se haya hecho «sin agenda» y no quedó enlazada con la visita.</p>', true) : '');
+  }
   const bloque = (t, html, ancho) => '<section class="ic-bloque' + (ancho ? ' ope-ancho' : '') + '"><div class="cab"><h2>' + esc(t) + '</h2></div><div class="cuerpo ope-scroll">' + html + '</div></section>';
   function tabla(cab, filas, numericas) {
     return '<table class="ic-tabla ope-rtab"><thead><tr>' + cab.map((h, i) => '<th' + (numericas[i] ? ' class="num"' : '') + '>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' +

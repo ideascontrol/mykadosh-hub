@@ -77,3 +77,7 @@
   .tar-caja .tar-tabla thead th:last-child { border-top-right-radius: var(--ic-radio); }
 }
 @media print { .tar-fija, .tar-caja .tar-tabla thead th { position: static; } }
+/* Rango de fechas (Reportes y Tareas) */
+.tar-rango { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.tar-rango label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ic-gris, #5B6770); }
+.tar-rango input[type=date] { width: auto; }

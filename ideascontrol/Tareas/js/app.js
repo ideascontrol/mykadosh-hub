@@ -5,7 +5,7 @@
    Agenda: una tarea se puede agendar en la Programación de Operaciones (OPE_Actividades, origen TAREA, tar_id = ID de la tarea)
    Semáforo: Vencida · Próxima a vencer (≤ CFG.diasAviso) · A tiempo · Sin fecha · Cerrada
    ===================================================================== */
-const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [], personal: [], acts: [], tipos: [], festivos: {}, filtro: { cliente: '', estado: 'ACTIVAS', prioridad: '', categoria: '', semaforo: '', responsable: '', q: '' } };
+const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [], personal: [], acts: [], tipos: [], festivos: {}, filtro: { cliente: '', estado: 'ACTIVAS', prioridad: '', categoria: '', semaforo: '', responsable: '', q: '', fCampo: 'fecha_limite', fDesde: '', fHasta: '' }, repIncl: 'ACTIVAS' };
 
 (function () {
   const U = IC.ui, esc = U.esc, G = IC.graph;
@@ -170,8 +170,31 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
   // REPORTES DETALLADOS (tareas activas por estado, prioridad, categoría y persona)
   // =====================================================================
   const nombreResp = (t) => (t.responsable_id && persona(t.responsable_id) ? persona(t.responsable_id).nombre : t.responsable) || '';
+  // Rango de fechas (Reportes y Tareas): sobre la fecha que se elija. Con rango, las tareas sin esa fecha no entran.
+  const CAMPOS_FECHA = [['fecha_limite', 'Fecha límite'], ['fecha_apertura', 'Apertura'], ['fecha_inicio', 'Inicio'], ['fecha_cierre', 'Cierre']];
+  const enRango = (t) => { const f = App.filtro, v = t[f.fCampo || 'fecha_limite'] || ''; if (!f.fDesde && !f.fHasta) return true; return !!v && (!f.fDesde || v >= f.fDesde) && (!f.fHasta || v <= f.fHasta); };
+  const htmlRango = () => { const f = App.filtro; return '<span class="tar-rango"><select id="fFc" aria-label="Fecha a filtrar">' + U.opcionesHTML(CAMPOS_FECHA, f.fCampo) + '</select>' +
+    '<label>Desde <input type="date" id="fFd" value="' + esc(f.fDesde) + '"></label><label>Hasta <input type="date" id="fFh" value="' + esc(f.fHasta) + '"></label>' +
+    '<button type="button" class="ic-btn sec chico" data-rng="mes">Este mes</button><button type="button" class="ic-btn sec chico" data-rng="ant">Mes anterior</button>' +
+    ((f.fDesde || f.fHasta) ? '<button type="button" class="ic-btn sec chico" data-rng="">Quitar fechas</button>' : '') + '</span>'; };
+  function montarRango(c, alCambiar) {
+    const f = App.filtro;
+    c.querySelector('#fFc').onchange = (e) => { f.fCampo = e.target.value; alCambiar(); };
+    c.querySelector('#fFd').onchange = (e) => { f.fDesde = e.target.value; alCambiar(); };
+    c.querySelector('#fFh').onchange = (e) => { f.fHasta = e.target.value; alCambiar(); };
+    c.querySelectorAll('[data-rng]').forEach((b) => { b.onclick = () => {
+      const h = hoy(), y = +h.slice(0, 4), m = +h.slice(5, 7), p2 = (n) => String(n).padStart(2, '0'), fin = (yy, mm) => yy + '-' + p2(mm) + '-' + p2(new Date(yy, mm, 0).getDate());
+      if (b.dataset.rng === 'mes') { f.fDesde = y + '-' + p2(m) + '-01'; f.fHasta = fin(y, m); }
+      else if (b.dataset.rng === 'ant') { const yy = m === 1 ? y - 1 : y, mm = m === 1 ? 12 : m - 1; f.fDesde = yy + '-' + p2(mm) + '-01'; f.fHasta = fin(yy, mm); }
+      else { f.fDesde = ''; f.fHasta = ''; }
+      alCambiar();
+    }; });
+  }
   function vistaReportes(c) {
-    const act = App.tareas.filter((t) => !cerrada(t));
+    const F = App.filtro;
+    if (F.fDesde && F.fHasta && F.fHasta < F.fDesde) { const x = F.fDesde; F.fDesde = F.fHasta; F.fHasta = x; }
+    const act = App.tareas.filter((t) => (App.repIncl === 'TODAS' || !cerrada(t)) && enRango(t));
+    const nomCampo = (CAMPOS_FECHA.find((x) => x[0] === F.fCampo) || CAMPOS_FECHA[0])[1].toLowerCase();
     const barra = (v, max) => '<div class="tar-barra"><i style="width:' + (max ? Math.round(v * 100 / max) : 0) + '%"></i></div>';
     const grupo = (campo, valores, valorDe) => {
       const tot = act.length, de = valorDe || ((t) => t[campo] || '');
@@ -183,17 +206,21 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
       }).join('') : '<p class="ic-conteo">Sin datos.</p>';
     };
     const personas = App.personal.filter((p) => p.estado !== 'INACTIVO').map((p) => p.nombre);
-    c.innerHTML = '<div class="ic-barra"><div><h1 class="ic-titulo">Reportes detallados</h1><p class="ic-subtitulo" style="margin:0">Tareas activas (sin finalizadas ni canceladas): ' + act.length + '. En rojo, las vencidas. Haga clic en una fila para ver esas tareas.</p></div></div>' +
+    c.innerHTML = '<div class="ic-barra"><div><h1 class="ic-titulo">Reportes detallados</h1><p class="ic-subtitulo" style="margin:0">' + (App.repIncl === 'TODAS' ? 'Todas las tareas (incluye finalizadas y canceladas)' : 'Tareas activas (sin finalizadas ni canceladas)') + ': ' + act.length +
+      ((F.fDesde || F.fHasta) ? ' · ' + esc(nomCampo) + ' ' + (F.fDesde ? 'desde ' + esc(textoFecha(F.fDesde)) : '') + (F.fHasta ? ' hasta ' + esc(textoFecha(F.fHasta)) : '') : '') + '. En rojo, las vencidas. Haga clic en una fila para ver esas tareas.</p></div></div>' +
+      '<div class="ic-filtros"><select id="fInc" aria-label="Qué tareas">' + U.opcionesHTML([['ACTIVAS', 'Tareas activas'], ['TODAS', 'Todas, incluidas las cerradas']], App.repIncl) + '</select>' + htmlRango() + '</div>' +
       '<div class="tar-dos"><section class="ic-bloque"><div class="cab"><h2>Tareas por persona</h2></div><div class="cuerpo">' + grupo('responsable', personas, nombreResp) + '</div></section>' +
       '<section class="ic-bloque"><div class="cab"><h2>Tareas por estado</h2></div><div class="cuerpo">' + grupo('estado', CFG.estados.filter((e) => CFG.cerrados.indexOf(e) < 0)) + '</div></section></div>' +
       '<div class="tar-dos"><section class="ic-bloque"><div class="cab"><h2>Tareas por categoría</h2></div><div class="cuerpo">' + grupo('categoria', categorias()) + '</div></section>' +
       '<section class="ic-bloque"><div class="cab"><h2>Tareas por prioridad</h2></div><div class="cuerpo">' + grupo('prioridad', CFG.prioridades) + '</div></section></div>';
     c.querySelectorAll('.tar-rep').forEach((d) => { d.onclick = () => {
-      Object.assign(App.filtro, { cliente: '', estado: 'ACTIVAS', semaforo: '', prioridad: '', categoria: '', responsable: '', q: '' });
+      Object.assign(App.filtro, { cliente: '', estado: App.repIncl === 'TODAS' ? 'TODAS' : 'ACTIVAS', semaforo: '', prioridad: '', categoria: '', responsable: '', q: '' });   // conserva el rango de fechas
       const k = d.dataset.campo, v = d.dataset.v;
       if (k === 'estado') App.filtro.estado = v || 'ACTIVAS'; else App.filtro[k] = v || '__SIN__';
       location.hash = 'tareas';
     }; });
+    c.querySelector('#fInc').onchange = (e) => { App.repIncl = e.target.value; vistaReportes(c); };
+    montarRango(c, () => vistaReportes(c));
   }
   const resumir = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
   const catNombres = () => catsActivas().map((c) => c.nombre);
@@ -211,7 +238,7 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
       (f.estado === 'TODAS' || !f.estado ? true : f.estado === 'ACTIVAS' ? !cerrada(t) : f.estado === 'CERRADAS' ? cerrada(t) : t.estado === f.estado) &&
       (!f.prioridad || (f.prioridad === '__SIN__' ? !t.prioridad : t.prioridad === f.prioridad)) && (!f.categoria || (f.categoria === '__SIN__' ? !t.categoria : t.categoria === f.categoria)) && (!f.semaforo || semaforo(t) === f.semaforo) &&
       (!f.responsable || (f.responsable === '__SIN__' ? !nombreResp(t) : nombreResp(t) === f.responsable)) &&
-      (!q || U.norm([t.Title, t.item, t.responsable, t.bitacora, t.cliente_nombre, t.plan, t.oc].join(' ')).indexOf(q) >= 0));
+      enRango(t) && (!q || U.norm([t.Title, t.item, t.responsable, t.bitacora, t.cliente_nombre, t.plan, t.oc].join(' ')).indexOf(q) >= 0));
   }
   // En PC (≥ 1024 px) el título, los filtros y los encabezados de tabla quedan fijos; solo se desplaza la lista.
   // Mide el encabezado de la app y el bloque fijo para ubicar debajo los títulos de columna.
@@ -241,7 +268,7 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
         sel('fPri', [['', 'Toda prioridad']].concat(CFG.prioridades.map((p) => [p, p])), f.prioridad) +
         sel('fCat', [['', 'Toda categoría']].concat(categorias().map((p) => [p, p])), f.categoria) +
         sel('fRes', [['', 'Todas las personas']].concat(opsResponsables()).concat([['__SIN__', 'Sin responsable']]), f.responsable) +
-        '<input type="search" id="fQ" placeholder="Buscar…" value="' + esc(f.q) + '" style="flex:1;min-width:160px"></div></div><div id="lista"></div>';
+        '<input type="search" id="fQ" placeholder="Buscar…" value="' + esc(f.q) + '" style="flex:1;min-width:160px">' + htmlRango() + '</div></div><div id="lista"></div>';
     fijarCabecera(c);
     const pintar = () => {
       const L = filtradas(), varios = !f.cliente;
@@ -254,6 +281,7 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
         '</tbody></table></div>' : '<div class="ic-vacio">No hay tareas con estos filtros.</div>');
       c.querySelectorAll('tr[data-id]').forEach((tr) => { tr.onclick = () => formTarea(App.tareas.find((t) => t.Title === tr.dataset.id), pintar); });
     };
+    montarRango(c, () => vistaTareas(c));
     [['fCli', 'cliente'], ['fEst', 'estado'], ['fSem', 'semaforo'], ['fPri', 'prioridad'], ['fCat', 'categoria'], ['fRes', 'responsable']].forEach(([id, k]) => { c.querySelector('#' + id).onchange = (e) => { f[k] = e.target.value; pintar(); }; });
     c.querySelector('#fQ').oninput = (e) => { f.q = e.target.value; pintar(); };
     c.querySelector('#bNueva').onclick = () => formTarea(null, pintar);

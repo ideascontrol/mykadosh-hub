@@ -38,10 +38,13 @@
   // Panel dentro de la ventana de la actividad
   App.seguimiento = {
     claveCaso, leer,
-    html: () => '<div class="seg-panel" id="segPanel"><div class="seg-titulo"><h3>Seguimiento del caso</h3><span id="segCaso" class="seg-caso"></span></div>' +
-      '<div class="seg-nuevo"><select id="segTipo" aria-label="Tipo de nota">' + TIPOS_NOTA.map((t) => '<option>' + esc(t) + '</option>').join('') + '</select>' +
-      '<textarea id="segTexto" rows="2" placeholder="Escriba el comentario (avance, novedad, llamada, pendiente…). Queda con su nombre, la fecha y la hora."></textarea>' +
-      '<button type="button" class="ic-btn" id="segAgregar">Agregar comentario</button></div>' +
+    // Bitácora: escribir arriba (texto a todo el ancho) y el historial debajo, con filtro por tipo y «Ampliar» a pantalla completa.
+    html: () => '<div class="seg-panel" id="segPanel"><div class="seg-titulo"><h3>Seguimiento del caso</h3><span id="segCaso" class="seg-caso"></span>' +
+      '<button type="button" class="ic-btn sec chico seg-ampliar" id="segAmpliar" title="Ver la bitácora en pantalla completa">⤢ Ampliar</button></div>' +
+      '<div class="seg-nuevo"><textarea id="segTexto" rows="4" placeholder="Escriba el comentario (avance, novedad, llamada, pendiente…). Queda con su nombre, la fecha y la hora. Ctrl + Enter para agregarlo."></textarea>' +
+      '<div class="seg-nuevo-pie"><label>Tipo de nota <select id="segTipo">' + TIPOS_NOTA.map((t) => '<option>' + esc(t) + '</option>').join('') + '</select></label>' +
+      '<button type="button" class="ic-btn" id="segAgregar">Agregar comentario</button></div></div>' +
+      '<div class="seg-hist"><span id="segCuenta" class="seg-cuenta"></span><select id="segFiltro" aria-label="Filtrar por tipo"><option value="">Todos los tipos</option>' + TIPOS_NOTA.map((t) => '<option>' + esc(t) + '</option>').join('') + '</select></div>' +
       '<ul class="seg-lista" id="segLista"><li class="ic-vacio">Cargando el historial…</li></ul></div>',
 
     async montar(cuerpo, a) {
@@ -49,11 +52,26 @@
       const caso = claveCaso(a);
       panel.querySelector('#segCaso').innerHTML = caso === a.Title ? 'Caso: <b>' + esc(caso) + '</b> <span class="sec">(sin Ticket / OS: el historial es de esta actividad)</span>'
         : 'Ticket / OS: <b>' + esc(caso) + '</b> <span class="sec">(incluye las otras actividades con el mismo Ticket / OS)</span>';
-      const lista = panel.querySelector('#segLista');
+      const lista = panel.querySelector('#segLista'), filtro = panel.querySelector('#segFiltro'), cuenta = panel.querySelector('#segCuenta');
+      let todos = [];
+      const mostrar = () => {
+        const l = todos.filter((x) => !filtro.value || x.tipo_nota === filtro.value);
+        cuenta.textContent = todos.length ? todos.length + ' comentario' + (todos.length === 1 ? '' : 's') + (filtro.value ? ' · ' + l.length + ' de tipo «' + filtro.value + '»' : '') : '';
+        lista.innerHTML = l.length ? l.map((x) => itemHtml(x, a)).join('') : '<li class="ic-vacio">' + (todos.length ? 'No hay comentarios de ese tipo.' : 'Aún no hay comentarios en este caso.') + '</li>';
+      };
+      filtro.onchange = mostrar;
+      const amp = panel.querySelector('#segAmpliar');
+      const salirGrande = (e) => { if (e.key === 'Escape' && panel.classList.contains('grande')) { e.stopPropagation(); alternar(); } };
+      function alternar() {
+        const g = panel.classList.toggle('grande');
+        amp.textContent = g ? '✕ Volver a la actividad' : '⤢ Ampliar';
+        if (g) { document.addEventListener('keydown', salirGrande, true); panel.querySelector('#segTexto').focus(); } else document.removeEventListener('keydown', salirGrande, true);
+      }
+      amp.onclick = alternar;
       async function pintar() {
         try {
-          const l = await leer(a);
-          lista.innerHTML = l.length ? l.map((x) => itemHtml(x, a)).join('') : '<li class="ic-vacio">Aún no hay comentarios en este caso.</li>';
+          todos = await leer(a);
+          mostrar();
         } catch (e) {
           lista.innerHTML = '<li class="ic-alerta chica">' + (faltaLista(e) ? 'Falta crear la lista del seguimiento: abra el instalador de la Programación y dé clic en «Crear estructura» y luego en «Aplicar permisos».' : esc(U.mensajeError(e))) + '</li>';
         }

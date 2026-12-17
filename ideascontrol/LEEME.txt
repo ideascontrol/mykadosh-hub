@@ -384,3 +384,16 @@ INSTALACIÓN:
   cubre esa biblioteca: el permiso se da en el sitio Ideas Control.
 - Sin la columna «oc» las apps siguen guardando: la OC solo se envía cuando se escribe.
 - Pendiente: correr «Crear estructura» en el Instalador IC Apps (Programacion/Instalador/) y en el de Comercial.
+
+17 de diciembre de 2026 · Bitácora, resúmenes de actas y rango de fechas
+- Programación v0.1.39 · Seguimiento del caso (bitácora de la actividad): el comentario se escribe en un cuadro grande a
+  todo el ancho; el historial tiene conteo y filtro por tipo de nota; «⤢ Ampliar» abre la bitácora en pantalla completa
+  para leer y agregar comentarios (Esc o «Volver a la actividad» para regresar).
+- Programación · Resumen ejecutivo: sección nueva «Actas de entrega» del periodo: actas firmadas, en borrador y anuladas;
+  % de visitas ejecutadas con acta; visitas ejecutadas sin acta enlazada (con la lista); firmadas con pasos pendientes
+  (PDF, agenda o tarea); actas firmadas por tipo de trabajo y por técnico (con las de proveedor).
+- Actas v0.4.4: «Resumen de las actas filtradas» arriba de la lista: totales por estado, pendientes, de proveedor, con OC,
+  y firmadas por tipo, técnico, cliente y recibido. Se recalcula con los filtros (estado, tipo, fechas, búsqueda).
+- Seguimiento por cliente v0.3.2: rango de fechas en «Reportes detallados» y en «Tareas»: se elige la fecha (límite,
+  apertura, inicio o cierre), Desde y Hasta, o «Este mes» / «Mes anterior». En Reportes se puede ver solo las activas o
+  todas (incluidas las cerradas). Al hacer clic en una fila del reporte, la lista de tareas conserva el rango.
