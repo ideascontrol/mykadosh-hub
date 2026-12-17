@@ -397,3 +397,5 @@ INSTALACIÓN:
 - Seguimiento por cliente v0.3.2: rango de fechas en «Reportes detallados» y en «Tareas»: se elige la fecha (límite,
   apertura, inicio o cierre), Desde y Hasta, o «Este mes» / «Mes anterior». En Reportes se puede ver solo las activas o
   todas (incluidas las cerradas). Al hacer clic en una fila del reporte, la lista de tareas conserva el rango.
+- Programación v0.1.40 · Resumen ejecutivo: las visitas anteriores al inicio de las actas digitales no se cuentan como
+  «ejecutadas sin acta». El inicio es la fecha de la primera acta firmada; se puede fijar otra en config.js (actasDigitalesDesde).
