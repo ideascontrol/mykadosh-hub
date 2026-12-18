@@ -36,3 +36,19 @@ PENDIENTE AL 13 DIC 2026 (se retoma el 14)
   otra área no pausa; cambiar a fabricante pausa; cambiar a técnico quita la pausa.
 - Documentos: 2302-ACU-OPE v2.1 y 2312-MAN-OPE v1.1 actualizados (falta 2300-MAN-OPE, que aún dice que solo Esperando
   Cliente pausa y 3 días calendario en Resuelto).
+
+17 de diciembre de 2026 · Paso 4 (inicio): formulario público para reportar casos — reportar/
+- Página: MesaAyuda/reportar/ (mykadosh.com/ideascontrol/MesaAyuda/reportar/). Sin cuenta ni librerías: llama a Supabase
+  con la llave pública (publishable) que está en MesaAyuda/js/config.js. La llave de servicio NUNCA va en el repositorio.
+- 0006_formulario_publico.sql y 0006b_buscador_sin_tildes.sql (aplicadas): campos nuevos del ticket (línea, ciudad,
+  reportante, contacto_no_registrado, aceptación de datos, token de adjuntos), parámetros correo_dominios_personales y
+  formulario_publico (5 casos por correo por hora, 3 adjuntos de 8 MB, 30 min para subirlos), funciones públicas
+  publico_buscar_empresas, publico_sedes, publico_crear_ticket, publico_registrar_adjunto y la regla del depósito para
+  que el formulario suba adjuntos solo con el token del caso. El visitante no puede leer ni escribir tablas.
+- Reglas: empresa del buscador (mín. 3 letras, máx. 5, sin tildes); sede opcional y, sin sede, ciudad obligatoria;
+  solo correos de empresa; correo que no es contacto → caso marcado «contacto no registrado»; aceptación de datos obligatoria;
+  campo trampa contra robots. Las advertencias de seguridad «anon puede ejecutar SECURITY DEFINER» de estas 5 funciones son intencionales.
+- Probado en la base (como anónimo, con reversión) y la pantalla con respuestas simuladas.
+- DATOS DE PRUEBA en la base: empresas EMP-PRUEBA-01 a 05, sedes SUC-PRUEBA-*, contacto laura.prueba@andina-prueba.com.co.
+  Se borran (con autorización) al conectar las empresas reales del Portal.
+- Pendiente: correo de confirmación (remitente), aviso a técnicos/Director, «Ver mis casos» (ingreso con código).

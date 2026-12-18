@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reportar un caso · Mesa de Ayuda Ideas Control</title>
+<meta name="description" content="Reporta tu caso de soporte técnico a Ideas Control sin crear una cuenta.">
+<link rel="icon" href="../../assets/ideascontrol.webp">
+<link rel="stylesheet" href="css/reportar.css?v=0.1.0">
+</head>
+<body>
+<header class="cab">
+  <img src="../../assets/ideascontrol.webp" alt="Ideas Control" class="logo">
+  <div class="app"><b>Mesa de Ayuda</b><span>Soporte técnico</span></div>
+</header>
+
+<main class="int">
+  <section id="vForm">
+    <h1>¿Necesitas ayuda ahora mismo?</h1>
+    <p class="lead">Reporta tu caso sin crear una cuenta. Te llegará la confirmación por correo.</p>
+
+    <form id="f" class="card" novalidate autocomplete="on">
+      <h2 class="sec">TU EMPRESA</h2>
+      <div class="campo" id="cEmp">
+        <label for="empresa">Empresa <i>*</i></label>
+        <div class="busca">
+          <input id="empresa" type="text" autocomplete="off" placeholder="Escribe al menos 3 letras del nombre" aria-autocomplete="list" aria-controls="lista" aria-expanded="false">
+          <button type="button" id="cambiarEmp" class="cambiar" hidden>Cambiar</button>
+        </div>
+        <div id="lista" class="drop" role="listbox" hidden></div>
+        <span class="ayuda" id="ayEmp">Elige tu empresa de la lista.</span>
+        <span class="err" data-para="empresa"></span>
+      </div>
+      <div class="campo" id="cSede" hidden>
+        <label for="sede">Sede</label>
+        <select id="sede"><option value="">No sé / otra</option></select>
+        <span class="ayuda">Opcional.</span>
+      </div>
+      <div class="campo" id="cCiudad" hidden>
+        <label for="ciudad">Ciudad <i>*</i></label>
+        <input id="ciudad" type="text" autocomplete="address-level2" maxlength="80">
+        <span class="err" data-para="ciudad"></span>
+      </div>
+
+      <hr>
+      <h2 class="sec">TUS DATOS DE CONTACTO</h2>
+      <div class="g2">
+        <div class="campo"><label for="nombre">Nombre completo <i>*</i></label><input id="nombre" type="text" autocomplete="name" maxlength="120" placeholder="Nombre y apellido"><span class="err" data-para="nombre"></span></div>
+        <div class="campo"><label for="telefono">Teléfono <i>*</i></label><input id="telefono" type="tel" autocomplete="tel" maxlength="20" placeholder="Ej.: 3001234567"><span class="err" data-para="telefono"></span></div>
+      </div>
+      <div class="campo"><label for="correo">Correo de tu empresa <i>*</i></label><input id="correo" type="email" autocomplete="email" maxlength="120" placeholder="tu.correo@empresa.com">
+        <span class="ayuda">No se aceptan correos personales (Gmail, Hotmail, Outlook, Yahoo…).</span><span class="err" data-para="correo"></span></div>
+      <div class="trampa" aria-hidden="true"><label for="sitio_web">Sitio web</label><input id="sitio_web" type="text" tabindex="-1" autocomplete="off"></div>
+
+      <hr>
+      <h2 class="sec">DETALLE DEL CASO</h2>
+      <div class="campo">
+        <span class="lbl">Tipo de soporte <i>*</i></span>
+        <div class="tipos" role="radiogroup" aria-label="Tipo de soporte">
+          <label class="tipo"><input type="radio" name="linea" value="Hardware">Hardware</label>
+          <label class="tipo"><input type="radio" name="linea" value="Software">Software</label>
+          <label class="tipo"><input type="radio" name="linea" value="Otro">Otro</label>
+        </div>
+        <span class="err" data-para="linea"></span>
+      </div>
+      <div class="g2">
+        <div class="campo"><label for="equipo">Equipo o servicio afectado <i>*</i></label><select id="equipo"><option value="">Elige…</option></select><span class="err" data-para="equipo"></span></div>
+        <div class="campo"><label for="serial">Serial del equipo</label><input id="serial" type="text" maxlength="80" placeholder="Opcional"></div>
+      </div>
+      <div class="campo"><label for="asunto">Asunto <i>*</i></label><input id="asunto" type="text" maxlength="150" placeholder="Ej.: El lector biométrico no enciende"><span class="err" data-para="asunto"></span></div>
+      <div class="campo"><label for="descripcion">Cuéntanos qué pasa <i>*</i></label><textarea id="descripcion" rows="5" maxlength="4000" placeholder="Describe el problema con el mayor detalle posible: qué pasa, desde cuándo y a cuántas personas o equipos afecta."></textarea><span class="err" data-para="descripcion"></span></div>
+      <div class="campo">
+        <span class="lbl">Adjuntar fotos o archivos (opcional)</span>
+        <label class="adj" for="archivos">📎 Toca para elegir imágenes o PDF · hasta <b id="nMax">3</b> archivos de máx. <b id="nMB">8</b> MB cada uno</label>
+        <input id="archivos" type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,application/pdf,.heic" hidden>
+        <div class="chips" id="chips"></div>
+        <span class="err" data-para="archivos"></span>
+      </div>
+      <label class="acepto"><input type="checkbox" id="acepta"><span>Acepto la <a id="lnkPol" target="_blank" rel="noopener">Política de Tratamiento de Datos Personales</a> de Ideas Control. <i>*</i></span></label>
+      <span class="err" data-para="acepta"></span>
+      <div class="aviso err-gen" id="errGen" hidden></div>
+      <button type="submit" class="btn" id="enviar">Enviar caso</button>
+    </form>
+  </section>
+
+  <section id="vOk" class="card conf" hidden>
+    <div class="chk" aria-hidden="true"></div>
+    <h1>¡Recibimos tu caso!</h1>
+    <div class="tk" id="okNum"></div>
+    <p class="gris">Guarda este número. Te enviaremos la confirmación a <b id="okCorreo"></b>.</p>
+    <dl class="res" id="okRes"></dl>
+    <div class="aviso warn" id="okAdj" hidden></div>
+    <p class="gris">Un técnico de Ideas Control revisará tu caso dentro del horario de soporte (lunes a viernes, 8:00 a. m. a 5:00 p. m.).</p>
+    <button type="button" class="btn sec" id="otro">Reportar otro caso</button>
+  </section>
+</main>
+<footer class="pie">© Ideas Control Equipos y Soluciones S.A.S. · <a id="lnkPol2" target="_blank" rel="noopener">Política de Tratamiento de Datos Personales</a></footer>
+
+<script src="../js/config.js?v=0.1.0"></script>
+<script src="js/reportar.js?v=0.1.0"></script>
+</body>
+</html>
