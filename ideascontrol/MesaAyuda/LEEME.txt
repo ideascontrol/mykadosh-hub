@@ -68,3 +68,5 @@ PENDIENTE AL 13 DIC 2026 (se retoma el 14)
   patricia@ y margarita@ (Gerencia). Técnicos: después.
 - Pantalla: MesaAyuda/ (index.html, js/ingreso.js, css/mesa.css). Usa supabase-js 2.120.1 desde jsdelivr.
   Probada con respuestas simuladas; el ingreso real con Microsoft se confirma con el primer ingreso de Martín.
+- 18 dic 2026, 5:55 p. m.: primer ingreso real de Martín con Microsoft. CONFIRMADO: cuenta vinculada (proveedor azure,
+  correo verificado) y perfil Administrador · Director de Operaciones. Patricia y Margarita aún no han entrado.
