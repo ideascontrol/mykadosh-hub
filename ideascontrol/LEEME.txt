@@ -411,3 +411,11 @@ INSTALACIÓN:
   «Corregir el texto completo de la bitácora» (se guarda con «Guardar»).
 - Si la tarea está en la agenda, el comentario también queda en las observaciones de la actividad, como antes.
 - Si se escribe un comentario y se da «Guardar» sin «Agregar comentario», el comentario entra igual con su tipo.
+
+18 de diciembre de 2026 · Seguimiento por cliente v0.3.4 · Pendientes: rango de fechas y PDF
+- La vista «Pendientes» elige Tareas y Agenda (combinado), Solo Tareas (Gestión Cliente) o Solo Agenda (Programación).
+- Rango de fechas (Desde / Hasta, «Esta semana», «Este mes», «Quitar fechas») sobre la fecha límite de la tarea o la
+  fecha agendada. Con rango, lo que no tiene fecha queda por fuera (el conteo dice cuántos).
+- «⬇ PDF» descarga el listado como se ve (filtros, agrupado por persona o por cliente), en carta horizontal, con logo,
+  filtros aplicados, quién lo generó y páginas numeradas. Usa jsPDF 2.5.1 y jspdf-autotable 3.8.2 (cdn.jsdelivr), que
+  se cargan solo al pulsar el botón. «Copiar texto» y «Excel» también respetan el rango.

@@ -301,7 +301,7 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
   // =====================================================================
   const PEND_AG = ['PROGRAMADO', 'CONFIRMADO', 'STANDBY', 'ESPERA_CLIENTE', 'ESPERA_INTERNA', 'ESPERA_PROVEEDOR'];
   const ORIGEN = { TAR: 'Gestión Cliente', PRG: 'Programación' };
-  const fp = App.filtroPend = { origen: '', persona: '', cliente: '', q: '', por: 'persona' };
+  const fp = App.filtroPend = { origen: '', persona: '', cliente: '', q: '', por: 'persona', desde: '', hasta: '' };
   let actsPend = null;
   async function cargarActsPend() {
     if (actsPend) return actsPend;
@@ -329,11 +329,13 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
   }
   function pendFiltrados() {
     const q = U.norm(fp.q), cq = U.norm(fp.cliente).trim().split(/\s+/).filter(Boolean);
-    return pendientes().filter((x) => (!fp.origen || x.origen === fp.origen) &&
+    return pendientes().filter((x) => (!fp.origen || x.origen === fp.origen) && pendEnRango(x) &&
       (!fp.persona || (fp.persona === '__SIN__' ? !x.persona : x.persona === fp.persona)) &&
       (!cq.length || cq.every((t) => U.norm(x.cliente).indexOf(t) >= 0)) &&
       (!q || U.norm([x.id, x.texto, x.cliente, x.persona, x.estado, x.extra].join(' ')).indexOf(q) >= 0));
   }
+  // Rango de fechas: sobre la fecha límite (tareas) o la fecha agendada (agenda). Con rango, lo que no tiene fecha queda por fuera.
+  const pendEnRango = (x) => (!fp.desde && !fp.hasta) || (!!x.fecha && (!fp.desde || x.fecha >= fp.desde) && (!fp.hasta || x.fecha <= fp.hasta));
   function agrupar(L) {
     const k = fp.por === 'cliente' ? 'cliente' : 'persona', m = {};
     L.forEach((x) => { const g = x[k] || (k === 'cliente' ? 'Sin cliente' : 'Sin responsable'); (m[g] = m[g] || []).push(x); });
@@ -347,17 +349,73 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
       G2.map(([g, L]) => '\n*' + g + '* (' + L.length + ')\n' + L.map((x, i) => (i + 1) + '. ' + (x[otro] ? x[otro] + ' — ' : '') + resumir(x.texto, 100) +
         ' (' + ORIGEN[x.origen] + ' · ' + x.estado + ' · ' + lineaFecha(x) + ')').join('\n')).join('\n');
   }
+  // ---------- PDF de pendientes (jsPDF + autotable, se cargan solo al usarlo) ----------
+  function cargarJs(src) { return new Promise((ok, mal) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => mal(new Error('No se pudo cargar ' + src.split('/').pop() + ': revise la conexión')); document.head.appendChild(s); }); }
+  async function logoPNG() {
+    try {
+      const im = new Image(); im.crossOrigin = 'anonymous'; im.src = '../assets/ideascontrol.webp';
+      await im.decode(); const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+      cv.getContext('2d').drawImage(im, 0, 0); return { url: cv.toDataURL('image/png'), r: im.naturalWidth / im.naturalHeight };
+    } catch (e) { return null; }
+  }
+  async function pdfPendientes(G2) {
+    if (!window.jspdf) await cargarJs('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');
+    if (!window.jspdf.jsPDF.API.autoTable) await cargarJs('https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js');
+    const doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'letter' });
+    const W = doc.internal.pageSize.getWidth(), AZUL = [14, 118, 188], GRIS = [91, 103, 112], ROJO = [179, 38, 30];
+    const L = [].concat(...G2.map((g) => g[1])), nP = L.filter((x) => x.origen === 'PRG').length, nT = L.length - nP, nA = L.filter((x) => x.atraso).length;
+    const logo = await logoPNG();
+    if (logo) doc.addImage(logo.url, 'PNG', 14, 10, 12 * logo.r, 12);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(29, 43, 54);
+    doc.text('Pendientes · ' + ({ '': 'Tareas y Agenda', TAR: 'Tareas (Gestión Cliente)', PRG: 'Agenda (Programación)' }[fp.origen || '']), W - 14, 16, { align: 'right' });
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...GRIS);
+    const filtros = ['Agrupado por ' + (fp.por === 'cliente' ? 'cliente' : 'persona'),
+      (fp.desde || fp.hasta) ? 'Fechas: ' + (fp.desde ? textoFecha(fp.desde) : 'inicio') + ' a ' + (fp.hasta ? textoFecha(fp.hasta) : 'sin límite') : 'Todas las fechas',
+      fp.persona ? 'Persona: ' + (fp.persona === '__SIN__' ? 'sin responsable' : fp.persona) : '', fp.cliente ? 'Cliente: ' + fp.cliente : '', fp.q ? 'Búsqueda: ' + fp.q : ''].filter(Boolean).join(' · ');
+    doc.text(filtros, W - 14, 21, { align: 'right' });
+    doc.text('Generado el ' + new Date().toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' }) + ' por ' + (App.usuario ? App.usuario.nombre : ''), W - 14, 25.5, { align: 'right' });
+    doc.setDrawColor(201, 162, 39); doc.setLineWidth(0.8); doc.line(14, 29, W - 14, 29);
+    doc.setFontSize(11); doc.setTextColor(29, 43, 54); doc.setFont('helvetica', 'bold');
+    doc.text(L.length + ' pendiente' + (L.length === 1 ? '' : 's') + '   ·   Tareas ' + nT + '   ·   Agenda ' + nP + (nA ? '   ·   ' + nA + ' con atraso' : ''), 14, 36);
+    let y = 41;
+    if (!L.length) { doc.setFont('helvetica', 'normal'); doc.text('No hay pendientes con estos filtros.', 14, y + 4); }
+    G2.forEach(([g, LL]) => {
+      doc.autoTable({
+        startY: y, margin: { left: 14, right: 14, top: 14 }, theme: 'grid',
+        head: [[{ content: g + '  (' + LL.length + ')', colSpan: 6, styles: { fillColor: AZUL, textColor: 255, fontSize: 10.5, halign: 'left' } }],
+          ['#', fp.por === 'cliente' ? 'Persona' : 'Cliente', 'Pendiente', 'Origen', 'Estado', 'Fecha']],
+        body: LL.map((x, i) => [i + 1, (fp.por === 'cliente' ? x.persona : x.cliente) || '—', x.texto + '\n' + x.id + (x.extra ? ' · ' + x.extra : ''),
+          x.origen === 'TAR' ? 'Tarea' : 'Agenda', x.estado || '', x.fecha ? x.etqFecha + ' ' + textoFecha(x.fecha) + (x.atraso ? '\n' + x.atraso + ' día' + (x.atraso === 1 ? '' : 's') + ' de atraso' : '') : 'Sin fecha']),
+        styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 1.8, lineColor: [221, 229, 236], lineWidth: 0.2, textColor: [29, 43, 54], valign: 'top' },
+        headStyles: { fillColor: [244, 248, 251], textColor: GRIS, fontStyle: 'bold' },
+        columnStyles: { 0: { cellWidth: 8, halign: 'center' }, 1: { cellWidth: 48 }, 2: { cellWidth: 'auto' }, 3: { cellWidth: 18 }, 4: { cellWidth: 26 }, 5: { cellWidth: 42 } },
+        didParseCell: (d) => { if (d.section === 'body' && d.column.index === 5 && LL[d.row.index] && LL[d.row.index].atraso) d.cell.styles.textColor = ROJO; },
+        rowPageBreak: 'avoid'
+      });
+      y = doc.lastAutoTable.finalY + 6;
+    });
+    const n = doc.internal.getNumberOfPages();
+    for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...GRIS);
+      doc.text('Ideas Control · Seguimiento por cliente · Pendientes', 14, doc.internal.pageSize.getHeight() - 7);
+      doc.text('Página ' + i + ' de ' + n, W - 14, doc.internal.pageSize.getHeight() - 7, { align: 'right' }); }
+    const tag = { '': 'Tareas_y_Agenda', TAR: 'Tareas', PRG: 'Agenda' }[fp.origen || ''];
+    doc.save('Pendientes_' + tag + '_' + (fp.desde || fp.hasta ? (fp.desde || 'inicio') + '_a_' + (fp.hasta || 'hoy') : hoy()) + '.pdf');
+    U.aviso('PDF descargado', 'ok');
+  }
   function vistaPendientes(c) {
     const sel = (id, op, v) => '<select id="' + id + '">' + U.opcionesHTML(op, v) + '</select>';
     const ops = U.opcionesPersonal(App.personal).map((o) => [o[1].replace(/ — inactivo$/, ''), o[1], o[2]]);
     const clientes = Array.from(new Set(App.tareas.map((t) => t.cliente_nombre).concat(App.clientes.map((x) => x.nombre)).filter(Boolean))).sort();
     c.innerHTML = '<div class="tar-fija"><div class="ic-barra"><div><h1 class="ic-titulo">Pendientes</h1><p class="ic-subtitulo" style="margin:0">Todo lo abierto de la Programación y de Gestión de Clientes, por persona o por cliente. No incluye Proyectos.</p></div><span class="espacio"></span>' +
-      '<button class="ic-btn sec" id="bCopiar">Copiar texto</button><button class="ic-btn sec" id="bExcelP">⬇ Excel</button></div>' +
+      '<button class="ic-btn sec" id="bCopiar">Copiar texto</button><button class="ic-btn sec" id="bExcelP">⬇ Excel</button><button class="ic-btn" id="bPdfP">⬇ PDF</button></div>' +
       '<div class="ic-filtros"><div class="ic-chips" id="chPor"><button data-p="persona">Por persona</button><button data-p="cliente">Por cliente</button></div>' +
-        sel('pOri', [['', 'Programación y Gestión Cliente'], ['PRG', 'Solo Programación'], ['TAR', 'Solo Gestión Cliente']], fp.origen) +
+        sel('pOri', [['', 'Tareas y Agenda (combinado)'], ['TAR', 'Solo Tareas (Gestión Cliente)'], ['PRG', 'Solo Agenda (Programación)']], fp.origen) +
         '<select id="pPer"></select>' +
         '<input id="pCli" list="dlPendCli" placeholder="Cliente (cualquier parte del nombre)" value="' + esc(fp.cliente) + '" style="min-width:220px"><datalist id="dlPendCli">' + clientes.map((n) => '<option value="' + esc(n) + '">').join('') + '</datalist>' +
-        '<input type="search" id="pQ" placeholder="Buscar…" value="' + esc(fp.q) + '" style="flex:1;min-width:160px"></div></div><div id="lista"><div class="ic-vacio">Cargando…</div></div>';
+        '<input type="search" id="pQ" placeholder="Buscar…" value="' + esc(fp.q) + '" style="flex:1;min-width:160px">' +
+        '<span class="tar-rango"><label>Desde <input type="date" id="pDesde" value="' + esc(fp.desde) + '"></label><label>Hasta <input type="date" id="pHasta" value="' + esc(fp.hasta) + '"></label>' +
+        '<button type="button" class="ic-btn sec chico" data-prng="sem">Esta semana</button><button type="button" class="ic-btn sec chico" data-prng="mes">Este mes</button><button type="button" class="ic-btn sec chico" data-prng="">Quitar fechas</button></span>' +
+        '</div></div><div id="lista"><div class="ic-vacio">Cargando…</div></div>';
     fijarCabecera(c);
     const pintar = () => {
       const todos = pendientes(), L = pendFiltrados(), G2 = agrupar(L);
@@ -365,7 +423,8 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
       c.querySelector('#pPer').innerHTML = U.opcionesHTML([['', 'Todas las personas']].concat(ops).concat(extras.map((n) => [n, n, 'Valor anterior'])).concat([['__SIN__', 'Sin responsable']]), fp.persona);
       c.querySelectorAll('#chPor button').forEach((b) => b.classList.toggle('activo', b.dataset.p === fp.por));
       const nP = L.filter((x) => x.origen === 'PRG').length, nT = L.length - nP, nA = L.filter((x) => x.atraso).length;
-      c.querySelector('#lista').innerHTML = '<p class="ic-conteo">' + L.length + ' pendiente' + (L.length === 1 ? '' : 's') + ' · Programación ' + nP + ' · Gestión Cliente ' + nT + (nA ? ' · <b style="color:#b3261e">' + nA + ' con atraso</b>' : '') + '</p>' +
+      const nSinF = (fp.desde || fp.hasta) ? todos.filter((x) => !x.fecha && (!fp.origen || x.origen === fp.origen)).length : 0;
+      c.querySelector('#lista').innerHTML = '<p class="ic-conteo">' + L.length + ' pendiente' + (L.length === 1 ? '' : 's') + ' · Tareas ' + nT + ' · Agenda ' + nP + (nA ? ' · <b style="color:#b3261e">' + nA + ' con atraso</b>' : '') + (nSinF ? ' · ' + nSinF + ' sin fecha quedan por fuera del rango' : '') + '</p>' +
         (L.length ? G2.map(([g, LL]) => '<section class="ic-bloque tar-pend"><div class="cab"><h2>' + esc(g) + ' <span class="tar-num">' + LL.length + '</span></h2></div>' +
           '<div class="ic-tabla-caja"><table class="ic-tabla tar-tabla"><thead><tr><th style="width:34px">#</th><th>' + (fp.por === 'cliente' ? 'Persona' : 'Cliente') + '</th><th>Pendiente</th><th>Origen</th><th>Estado</th><th>Fecha</th></tr></thead><tbody>' +
           LL.map((x, i) => '<tr' + (x.origen === 'TAR' ? ' data-id="' + esc(x.id) + '"' : '') + '><td>' + (i + 1) + '</td><td class="tar-cli">' + esc((fp.por === 'cliente' ? x.persona : x.cliente) || '—') + '</td>' +
@@ -380,6 +439,18 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
     c.querySelector('#pPer').onchange = (e) => { fp.persona = e.target.value; pintar(); };
     const cli = c.querySelector('#pCli'); cli.oninput = cli.onchange = () => { fp.cliente = cli.value; pintar(); };
     c.querySelector('#pQ').oninput = (e) => { fp.q = e.target.value; pintar(); };
+    c.querySelector('#pDesde').onchange = (e) => { fp.desde = e.target.value; pintar(); };
+    c.querySelector('#pHasta').onchange = (e) => { fp.hasta = e.target.value; pintar(); };
+    c.querySelectorAll('[data-prng]').forEach((b) => { b.onclick = () => {
+      const h = hoy(), p2 = (n) => String(n).padStart(2, '0');
+      if (b.dataset.prng === 'mes') { const y = +h.slice(0, 4), m = +h.slice(5, 7); fp.desde = h.slice(0, 8) + '01'; fp.hasta = y + '-' + p2(m) + '-' + p2(new Date(y, m, 0).getDate()); }
+      else if (b.dataset.prng === 'sem') { const d = new Date(h + 'T12:00:00'), lu = new Date(d.getTime() - ((d.getDay() + 6) % 7) * 864e5); fp.desde = lu.toISOString().slice(0, 10); fp.hasta = new Date(lu.getTime() + 6 * 864e5).toISOString().slice(0, 10); }
+      else { fp.desde = ''; fp.hasta = ''; }
+      c.querySelector('#pDesde').value = fp.desde; c.querySelector('#pHasta').value = fp.hasta; pintar();
+    }; });
+    c.querySelector('#bPdfP').onclick = () => U.conCarga(c.querySelector('#bPdfP'), async () => {
+      try { await pdfPendientes(agrupar(pendFiltrados())); } catch (e) { U.aviso('No se generó el PDF: ' + U.mensajeError(e), 'err', 9000); }
+    });
     c.querySelector('#bCopiar').onclick = async () => {
       const txt = textoPend(agrupar(pendFiltrados()));
       try { await navigator.clipboard.writeText(txt); U.aviso('Texto copiado: péguelo en WhatsApp o en el correo', 'ok'); }
