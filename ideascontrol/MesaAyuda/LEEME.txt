@@ -100,3 +100,13 @@ PENDIENTE AL 13 DIC 2026 (se retoma el 14)
   tres niveles (elegir o crear categoría, subcategoría con código automático y tipología). Menú Configuración ›
   Tipologías: árbol del catálogo, buscador, crear, editar y desactivar (no se borra). Solo el administrador crea o
   edita (la base lo exige). Lo nuevo debe pasarse al documento 2313-CAT-OPE.
+
+18 de diciembre de 2026 · Histórico FICTICIO para reportes (esquema demo)
+- 0010_esquema_demo.sql (aplicada): esquema «demo» aparte de los datos reales, solo lectura para el personal de IC.
+  Tablas: empresas, contactos, agentes, tickets, encuesta_envios, encuesta_respuestas.
+- supabase/demo/generar_historico.sql (ejecutado): 40 empresas y 160 contactos inventados (dominio .demo),
+  1.948 casos del 18 jun al 18 dic 2026 (15,1 por día hábil, entre 10 y 20; 1,6 en fines de semana y festivos),
+  catálogo, matriz de prioridad y SLA reales; 88,2 % de respuestas y 78,6 % de resoluciones dentro del SLA;
+  1.764 cerrados, 86 cancelados, 98 activos o resueltos. 1.764 encuestas enviadas, 449 respondidas (25,5 %),
+  satisfacción promedio 4,22 (80,6 % con 4 o 5). Misma semilla = mismos datos.
+- NO son datos reales. Se borra todo con «drop schema demo cascade» (pedir autorización).
