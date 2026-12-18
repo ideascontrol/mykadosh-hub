@@ -420,3 +420,12 @@ INSTALACIÓN:
   filtros aplicados, quién lo generó y páginas numeradas. Usa jsPDF 2.5.1 y jspdf-autotable 3.8.2 (cdn.jsdelivr), que
   se cargan solo al pulsar el botón. «Copiar texto» y «Excel» también respetan el rango.
 - v0.3.5: Pendientes (pantalla, PDF, Excel y texto) ya no muestra las observaciones/bitácora de la agenda.
+
+18 de diciembre de 2026 · Dictado por voz (🎙 Dictar) en comentarios y bitácoras
+- shared/js/dictado.js (nuevo): botón «🎙 Dictar» debajo del cuadro de comentario. Usa el reconocimiento de voz del
+  navegador (Chrome, Edge, Android; Safari con límites; no Firefox), en español (es-CO), sin costo. Máximo 30 segundos
+  por nota (se corta sola, con conteo). El texto se agrega al cuadro y la persona lo revisa antes de guardar.
+  Donde el navegador no tiene reconocimiento de voz, el botón no aparece. El navegador envía la voz a su servicio
+  (Google o Apple) para reconocerla.
+- Dónde: Programación v0.1.41 (Seguimiento del caso de la actividad), Seguimiento por cliente v0.3.6 (bitácora de la
+  tarea) y Proyectos v0.2.2 (comentario de la tarea del proyecto y motivo del cambio al actualizar desde Excel).

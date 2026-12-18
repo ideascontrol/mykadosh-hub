@@ -3,7 +3,7 @@
    Reemplaza el Excel 2506-MAN-OPE_Programador_de_Operaciones.xlsx
    ===================================================================== */
 window.CFG = {
-  app: { id: 'APP-106', nombre: 'Programación de Operaciones', version: '0.1.40 · Etapa 1' },
+  app: { id: 'APP-106', nombre: 'Programación de Operaciones', version: '0.1.41 · Etapa 1' },
   // Inicio de las actas digitales (AAAA-MM-DD). Vacío = la fecha de la primera acta firmada. Antes de esa fecha, las visitas ejecutadas no cuentan «sin acta».
   actasDigitalesDesde: '',
   auth: {
