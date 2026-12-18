@@ -448,3 +448,5 @@ INSTALACIÓN:
 - «👤 Personas» y «🏢 Empresas» abren una lista con casillas (con buscador, «Todas» y «Ninguna» y cuántos pendientes
   tiene cada una) para elegir quiénes salen. Reemplazan el selector de una persona y el cuadro de texto de cliente.
   Aplica a la pantalla, al PDF (los filtros elegidos se imprimen arriba), al Excel y a «Copiar texto».
+
+18 dic 2026 · Mesa de Ayuda: ingreso del personal con Microsoft (MesaAyuda/, v0.1.1). Ver MesaAyuda/LEEME.txt.

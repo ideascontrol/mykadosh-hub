@@ -52,3 +52,19 @@ PENDIENTE AL 13 DIC 2026 (se retoma el 14)
 - DATOS DE PRUEBA en la base: empresas EMP-PRUEBA-01 a 05, sedes SUC-PRUEBA-*, contacto laura.prueba@andina-prueba.com.co.
   Se borran (con autorización) al conectar las empresas reales del Portal.
 - Pendiente: correo de confirmación (remitente), aviso a técnicos/Director, «Ver mis casos» (ingreso con código).
+
+18 de diciembre de 2026 · Paso 3: ingreso del personal con Microsoft
+- Azure (Entra ID): registro «Mesa de Ayuda IC», solo inquilino IDEAS CONTROL SAS, URI de redirección
+  https://zwymuhwhvigebgxfzkmw.supabase.co/auth/v1/callback, reclamaciones opcionales email y xms_edov, permisos delegados
+  User.Read, email, openid y profile. El secreto vence el 17/12/2028 (renovar antes). Lo configuró Martín; el secreto
+  está solo en Supabase (Authentication › Providers › Azure). Nunca en el repositorio.
+- Supabase: Site URL y Redirect URL apuntan a www.mykadosh.com/ideascontrol/MesaAyuda/. Si cambia el dominio, se
+  actualizan allí (el registro de Azure no cambia; el de IC Apps sí).
+- 0007_ingreso_personal.sql (aplicada y probada con reversión): al primer ingreso con Microsoft, el usuario queda
+  vinculado al agente con el mismo correo (solo si entró con Azure y el dominio está en dominios_personal) y toma el
+  nombre de Microsoft. Función mi_perfil() para la pantalla de ingreso (AGENTE, CONTACTO o SIN_ACCESO).
+  Ingreso por correo con un correo de IC NO vincula como agente. Una cuenta de IC no registrada no ve nada.
+- Agentes registrados (autorizado por Martín): operaciones@ (Administrador y Director de Operaciones),
+  patricia@ y margarita@ (Gerencia). Técnicos: después.
+- Pantalla: MesaAyuda/ (index.html, js/ingreso.js, css/mesa.css). Usa supabase-js 2.120.1 desde jsdelivr.
+  Probada con respuestas simuladas; el ingreso real con Microsoft se confirma con el primer ingreso de Martín.
