@@ -27,3 +27,12 @@ PENDIENTE AL 13 DIC 2026 (se retoma el 14)
   ingreso con código, Mis tickets, bandeja y detalle; aviso en Administración de empresas con menos de 2 contactos.
 - Paso 5 · Automatismos: avisos, cierre a 3 días hábiles, aviso de 2 h sin asignar, alerta al 75 % del SLA, encuesta CSAT.
 - Paso 6 · Integraciones: clientes, técnico por defecto, rotación de oficina, ausencias y festivos desde el Portal; reporte Bonos.
+
+17 de diciembre de 2026 · 0005_pausa_terceros.sql (aplicada y probada)
+- El SLA se pausa en Esperando Cliente y en En Espera Interna cuando el motivo es FABRICANTE o PROVEEDOR.
+  OTRA_AREA y TECNICO no pausan. Si el motivo cambia sin cambiar de estado, la pausa empieza o termina en ese momento.
+- Función nueva public.sla_en_pausa(estado, motivo). minutos_esperando = minutos hábiles en pausa (cliente o tercero).
+- Prueba (con reversión): espera por proveedor de un día hábil → 540 min en pausa y el vencimiento corre un día;
+  otra área no pausa; cambiar a fabricante pausa; cambiar a técnico quita la pausa.
+- Documentos: 2302-ACU-OPE v2.1 y 2312-MAN-OPE v1.1 actualizados (falta 2300-MAN-OPE, que aún dice que solo Esperando
+  Cliente pausa y 3 días calendario en Resuelto).
