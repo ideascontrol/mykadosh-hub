@@ -70,3 +70,20 @@ PENDIENTE AL 13 DIC 2026 (se retoma el 14)
   Probada con respuestas simuladas; el ingreso real con Microsoft se confirma con el primer ingreso de Martín.
 - 18 dic 2026, 5:55 p. m.: primer ingreso real de Martín con Microsoft. CONFIRMADO: cuenta vinculada (proveedor azure,
   correo verificado) y perfil Administrador · Director de Operaciones. Patricia y Margarita aún no han entrado.
+
+18 de diciembre de 2026 · Paso 4: bandeja de trabajo y detalle del ticket (MesaAyuda/, v0.2.0)
+- 0008_bandeja.sql (aplicada y probada con reversión): vista bandeja_tickets (security_invoker) con empresa, sede,
+  asignado y SLA en minutos hábiles: meta (respuesta mientras no haya primera respuesta; luego resolución), minutos
+  restantes (negativo = vencido), fracción consumida y pausa. En pausa, el tiempo restante se congela.
+- js/app.js: menú lateral (íconos de línea, como la propuesta aprobada): Tickets, Míos, Por asignar, Cerrados.
+  Bandeja: filtros por estado, prioridad y asignado; buscador (N°, cliente, asunto, quien reporta); resalta en riesgo
+  (parametros.alerta_sla_pct, hoy 75 %), vencido, en pausa, sin clasificar, incidente mayor y contacto no registrado;
+  muestra el responsable de asignar hoy (responsable_asignar()).
+  Detalle: datos del caso y del cliente, adjuntos (enlace firmado de 5 min), historial, nota interna o respuesta al
+  cliente, asignar o «Tomarlo yo», cambiar estado (solo a los estados permitidos, con motivo y responsable de la espera,
+  caso del fabricante, solución, razón de cierre o de cancelación) y clasificación (tipo, nivel, categoría, subcategoría,
+  tipología, impacto, urgencia, caso del fabricante, incidente mayor). Las reglas las aplica la base de datos.
+- Gerencia (sin rol de administrador ni código de técnico) entra en modo consulta en pantalla (2312-MAN-OPE §2.2).
+  OJO: la base todavía le permite cambiar tickets si usa la API directamente; se cierra con la matriz de permisos.
+- Aún no: correo al cliente con las respuestas y avisos (paso 5), registrar ticket a nombre del cliente, atención en
+  sitio, campos de cierre (causa raíz, tipo de solución…), «Mis tickets» del cliente, indicadores, permisos.

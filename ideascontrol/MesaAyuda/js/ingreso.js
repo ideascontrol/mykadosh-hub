@@ -59,7 +59,12 @@
     if (b) b.onclick = async () => { b.disabled = true; await sb.auth.signOut(); pintarIngreso(); };
   }
 
+  async function salirTodo() { await sb.auth.signOut(); location.replace(location.pathname); }
+
   function pintarAgente(p) {
+    if (window.MesaApp) {
+      return MesaApp.iniciar(sb, p, salirTodo).catch((e) => pintarSinAcceso(p, 'No se pudo abrir la Mesa: ' + esc(e && e.message ? e.message : e)));
+    }
     cabDer.innerHTML = '<span><b>' + esc(p.nombre) + '</b> · ' + esc(nombreRol(p)) + '</span>' + portal() +
       '<button type="button" class="btn sec" id="btnSalir">Salir</button>';
     vista.innerHTML =
