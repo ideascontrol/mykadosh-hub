@@ -401,3 +401,13 @@ INSTALACIÓN:
   «ejecutadas sin acta». El inicio es la fecha de la primera acta firmada; se puede fijar otra en config.js (actasDigitalesDesde).
 - Actas v0.4.5: las tarjetas del resumen se pueden pulsar y filtran la lista (Firmadas, Borradores, Anuladas, con pasos
   pendientes, de proveedor, con OC; otro clic la quita). Las actas con pasos pendientes dicen en la tarjeta qué falta.
+
+17 de diciembre de 2026 · Seguimiento por cliente v0.3.3 · Bitácora de la tarea
+- Misma vista del Seguimiento del caso de la Programación: cuadro grande para escribir, «Tipo de nota», «Agregar comentario»
+  (guarda de una vez, sin cerrar la ventana; Ctrl + Enter), historial en línea de tiempo con conteo y filtro por tipo,
+  y «⤢ Ampliar» a pantalla completa (Esc para volver).
+- Cada anotación queda «dd/mm/aa hh:mm · Tipo · Autor. texto» en el mismo campo «bitacora» (no hay columnas nuevas).
+  Las anotaciones anteriores se leen igual y salen como «Sin tipo». El texto completo se puede corregir en
+  «Corregir el texto completo de la bitácora» (se guarda con «Guardar»).
+- Si la tarea está en la agenda, el comentario también queda en las observaciones de la actividad, como antes.
+- Si se escribe un comentario y se da «Guardar» sin «Agregar comentario», el comentario entra igual con su tipo.

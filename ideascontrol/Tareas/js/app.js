@@ -404,6 +404,87 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
   // =====================================================================
   // FORMULARIO DE TAREA (crear / actualizar / bitácora)
   // =====================================================================
+  // ---------- Bitácora de la tarea (como el Seguimiento del caso de la Programación) ----------
+  // Se guarda en el mismo campo de texto «bitacora», una anotación por línea, la más reciente arriba:
+  //   «dd/mm/aa hh:mm · Tipo · Autor. texto»  (las anteriores: «dd/mm/aa. texto»). Las líneas sin fecha siguen a la anotación de arriba.
+  const TIPOS_NOTA = ['Avance', 'Novedad', 'Contacto con el cliente', 'Pendiente', 'Solución', 'Cierre'];
+  const COLOR_NOTA = { 'Avance': 'azul', 'Novedad': 'dorado', 'Contacto con el cliente': 'teal', 'Pendiente': 'rojo', 'Solución': 'verde', 'Cierre': 'gris' };
+  function lineaBit(tipo, texto) {
+    const d = new Date(), fecha = pad(d.getDate(), 2) + '/' + pad(d.getMonth() + 1, 2) + '/' + String(d.getFullYear()).slice(2) + ' ' + pad(d.getHours(), 2) + ':' + pad(d.getMinutes(), 2);
+    const autor = String((App.usuario && App.usuario.nombre) || '').replace(/[.·\n]/g, ' ').trim();
+    return fecha + (tipo ? ' · ' + tipo : '') + (autor ? ' · ' + autor : '') + '. ' + String(texto || '').trim().replace(/\r?\n/g, ' / ');
+  }
+  function leerBitacora(txt) {
+    const L = [];
+    String(txt || '').split('\n').forEach((lin) => {
+      const m = lin.match(/^\s*(\d{1,2}\/\d{1,2}\/\d{2,4})(?:\s+(\d{1,2}:\d{2}))?((?:\s*·\s*[^·.]+?)*)\.\s*(.*)$/);
+      if (m) {
+        const partes = m[3].split('·').map((x) => x.trim()).filter(Boolean);
+        const tipo = partes.find((x) => TIPOS_NOTA.indexOf(x) >= 0) || '';
+        L.push({ fecha: m[1], hora: m[2] || '', tipo, autor: partes.filter((x) => x !== tipo).join(' · '), texto: m[4] });
+      } else if (lin.trim()) { if (L.length) L[L.length - 1].texto += '\n' + lin.trim(); else L.push({ fecha: '', hora: '', tipo: '', autor: '', texto: lin.trim() }); }
+    });
+    return L;
+  }
+  function bitacoraHtml(v0, nueva) {
+    const ops = TIPOS_NOTA.map((x) => '<option>' + esc(x) + '</option>').join('');
+    return '<div class="tb-panel" id="tbPanel"><div class="tb-titulo"><h3>Bitácora</h3><span class="tb-nota">Cada comentario queda con su nombre, la fecha y la hora.</span>' +
+      (nueva ? '' : '<button type="button" class="ic-btn sec chico tb-ampliar" id="tbAmpliar" title="Ver la bitácora en pantalla completa">⤢ Ampliar</button>') + '</div>' +
+      '<div class="tb-nuevo"><textarea name="nota" id="tbTexto" rows="4" placeholder="' + (nueva ? 'Primera anotación (opcional): se guarda con la tarea.' : 'Escriba el comentario (avance, novedad, llamada, pendiente…). Ctrl + Enter para agregarlo.') + '"></textarea>' +
+      '<div class="tb-nuevo-pie"><label>Tipo de nota <select name="tipo_nota" id="tbTipo">' + ops + '</select></label>' +
+      (nueva ? '' : '<button type="button" class="ic-btn" id="tbAgregar">Agregar comentario</button>') + '</div></div>' +
+      (nueva ? '' : '<div class="tb-hist"><span id="tbCuenta" class="tb-cuenta"></span><select id="tbFiltro" aria-label="Filtrar por tipo"><option value="">Todos los tipos</option>' + ops + '<option value="__SIN">Sin tipo (anteriores y automáticas)</option></select></div>' +
+        '<ul class="tb-lista" id="tbLista"></ul>') +
+      '<details class="tb-editar"' + (nueva ? ' hidden' : '') + '><summary>Corregir el texto completo de la bitácora</summary><textarea name="bitacora" id="tbRaw" rows="8">' + esc(v0.bitacora || '') + '</textarea>' +
+        '<span class="ayuda">Los cambios aquí se guardan con «Guardar».</span></details></div>';
+  }
+  function montarBitacora(cu, f, t) {
+    const panel = cu.querySelector('#tbPanel'); if (!panel || !t) return;
+    const lista = panel.querySelector('#tbLista'), filtro = panel.querySelector('#tbFiltro'), cuenta = panel.querySelector('#tbCuenta'), raw = panel.querySelector('#tbRaw'), texto = panel.querySelector('#tbTexto');
+    const item = (x) => '<li class="tb-item"><span class="tb-punto ' + (COLOR_NOTA[x.tipo] || 'gris') + '"></span><div class="tb-cab">' +
+      (x.autor ? '<b>' + esc(x.autor) + '</b>' : '') + '<span>' + esc([x.fecha, x.hora].filter(Boolean).join(' ') || 'Sin fecha') + '</span>' +
+      (x.tipo ? '<span class="tb-tag ' + (COLOR_NOTA[x.tipo] || 'azul') + '">' + esc(x.tipo) + '</span>' : '') + '</div>' +
+      '<div class="tb-texto">' + esc(x.texto).replace(/\n/g, '<br>') + '</div></li>';
+    const pintar = () => {
+      const todos = leerBitacora(raw.value), l = todos.filter((x) => !filtro.value || (filtro.value === '__SIN' ? !x.tipo : x.tipo === filtro.value));
+      cuenta.textContent = todos.length ? todos.length + (todos.length === 1 ? ' anotación' : ' anotaciones') + (filtro.value ? ' · ' + l.length + ' con este filtro' : '') : '';
+      lista.innerHTML = l.length ? l.map(item).join('') : '<li class="ic-vacio">' + (todos.length ? 'No hay anotaciones con ese filtro.' : 'Aún no hay anotaciones en esta tarea.') + '</li>';
+    };
+    filtro.onchange = pintar; raw.addEventListener('input', pintar); pintar();
+    const amp = panel.querySelector('#tbAmpliar');
+    const esc2 = (e) => { if (e.key === 'Escape' && panel.classList.contains('grande')) { e.stopPropagation(); e.preventDefault(); alternar(); } };
+    function alternar() {
+      const g = panel.classList.toggle('grande');
+      amp.textContent = g ? '✕ Volver a la tarea' : '⤢ Ampliar';
+      if (g) { document.addEventListener('keydown', esc2, true); texto.focus(); } else document.removeEventListener('keydown', esc2, true);
+    }
+    amp.onclick = alternar;
+    // «Agregar comentario» guarda de una vez (sin cerrar la ventana). Se lee la tarea otra vez para no borrar anotaciones de otra persona.
+    const bAdd = panel.querySelector('#tbAgregar');
+    async function agregar() {
+      const tx = texto.value.trim(); if (!tx) { texto.focus(); return; }
+      const lin = lineaBit(panel.querySelector('#tbTipo').value, tx);
+      await U.conCarga(bAdd, async () => {
+        try {
+          let base = raw.value;
+          if (raw.value === String(t.bitacora || '')) { const fr = (await G.items('TAR_Tareas', { filtro: "fields/Title eq '" + String(t.Title).replace(/'/g, "''") + "'", top: 1 }))[0]; if (fr) base = fr.bitacora || ''; }
+          const nueva = lin + (base ? '\n' + base : '');
+          const r = await G.actualizar('TAR_Tareas', t._id, { bitacora: nueva });
+          t.bitacora = nueva; t._etag = (r && r['@odata.etag']) || undefined; raw.value = nueva; texto.value = '';
+          pintar(); U.aviso('Comentario agregado', 'ok');
+          // Si la tarea está en la agenda, el comentario también queda en las observaciones de la actividad (como al guardar)
+          const agV = agendaVigente(t);
+          if (agV && ['CANCELADO', 'REPROGRAMADO', 'EJECUTADO'].indexOf(agV.estado) < 0) {
+            const ln = 'Tarea ' + t.Title + ': ' + tx;
+            try { await G.actualizar('OPE_Actividades', agV._id, { observaciones: [agV.observaciones, ln].filter(Boolean).join('\n') }); agV.observaciones = [agV.observaciones, ln].filter(Boolean).join('\n'); }
+            catch (e) { U.aviso('El comentario quedó en la tarea, pero no en la actividad ' + agV.Title + ': ' + U.mensajeError(e), 'warn', 9000); }
+          }
+        } catch (e) { U.aviso('No se agregó el comentario: ' + U.mensajeError(e), 'err', 9000); }
+      });
+    }
+    bAdd.onclick = agregar;
+    texto.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); agregar(); } });
+  }
   function formTarea(t, alGuardar) {
     const nueva = !t, v0 = t || { cliente_id: App.filtro.cliente || '', estado: 'Abierta', prioridad: 'Media', fecha_apertura: hoy(), progreso: 0 };
     const planes = Array.from(new Set(App.tareas.map((x) => x.plan).filter(Boolean)));
@@ -426,9 +507,7 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
       U.campo({ name: 'fecha_limite', label: 'Fecha límite', t: 'date', valor: v0.fecha_limite, c: 'c3', ayuda: 'Para el semáforo y el correo diario' }) +
       U.campo({ name: 'fecha_cierre', label: 'Cierre', t: 'date', valor: v0.fecha_cierre, c: 'c3' }) +
       U.campo({ name: 'oc', label: 'OC del cliente', valor: v0.oc, c: 'c3', ph: 'Si aplica' }) +
-      U.campo({ name: 'nota', label: 'Nueva anotación en la bitácora', t: 'textarea', filas: 2, c: 'c12', ph: 'Se agrega arriba con la fecha de hoy' }) +
-      U.campo({ name: 'bitacora', label: 'Bitácora', t: 'textarea', valor: v0.bitacora, filas: 5, c: 'c12' }) +
-      '</div>' + seccionAgenda(t) + '<div class="ic-acciones">' + (nueva || !esAdmin() ? '' : '<button type="button" class="ic-btn peligro" id="tDel" style="margin-right:auto">Eliminar</button>') +
+      '</div>' + bitacoraHtml(v0, nueva) + seccionAgenda(t) + '<div class="ic-acciones">' + (nueva || !esAdmin() ? '' : '<button type="button" class="ic-btn peligro" id="tDel" style="margin-right:auto">Eliminar</button>') +
       '<button type="button" class="ic-btn sec" id="tNo">Cancelar</button>' + (cerrada(v0) ? '' : '<button type="button" class="ic-btn sec" id="tAg">' + 'Guardar y agendar' + '</button>') + '<button class="ic-btn" id="tOk">Guardar</button></div></form>', (cu) => {
       const f = cu.querySelector('#fTar');
       const sem = () => { const v = U.leerForm(f); cu.querySelector('#semF').innerHTML = chipSem({ estado: v.estado, fecha_limite: v.fecha_limite }) + (textoDias({ estado: v.estado, fecha_limite: v.fecha_limite }) ? ' <small>' + esc(textoDias({ estado: v.estado, fecha_limite: v.fecha_limite })) + '</small>' : ''); };
@@ -441,6 +520,7 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
         sem();
       });
       sem();
+      montarBitacora(cu, f, t);
       cu.querySelector('#tNo').onclick = U.cerrarModal;
       const bDel = cu.querySelector('#tDel');
       if (bDel) bDel.onclick = async () => {
@@ -460,7 +540,7 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
         if (enAgenda && v.fecha_inicio && v.fecha_inicio !== agV.fecha && App.festivos[v.fecha_inicio]) errores.fecha_inicio = 'Es festivo: la actividad agendada no se puede mover a ese día';
         if (Object.keys(errores).length) { U.marcarErrores(f, errores); return; }
         let bit = String(v.bitacora || '').trim();
-        if (String(v.nota || '').trim()) { const d = new Date(); bit = pad(d.getDate(), 2) + '/' + pad(d.getMonth() + 1, 2) + '/' + String(d.getFullYear()).slice(2) + '. ' + v.nota.trim() + (bit ? '\n' + bit : ''); }
+        if (String(v.nota || '').trim()) bit = lineaBit(v.tipo_nota, v.nota) + (bit ? '\n' + bit : '');   // comentario escrito y no agregado: entra al guardar
         const resp = v.responsable_id === '__ANTES__' ? { nombre: v0.responsable, Title: '' } : persona(v.responsable_id);
         const campos = { cliente_id: v.cliente_id, cliente_nombre: nombreCliente(v.cliente_id), plan: v.plan, item: v.item.trim(), categoria: v.categoria, responsable: resp ? resp.nombre : '', responsable_id: resp ? resp.Title : '',
           prioridad: v.prioridad, estado: v.estado, progreso: Math.max(0, Math.min(100, Number(v.progreso) || 0)), fecha_apertura: v.fecha_apertura, fecha_inicio: v.fecha_inicio,

@@ -81,3 +81,29 @@
 .tar-rango { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .tar-rango label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ic-gris, #5B6770); }
 .tar-rango input[type=date] { width: auto; }
+/* Bitácora de la tarea (mismo diseño del Seguimiento del caso de la Programación) */
+.tb-panel{border-top:2px solid var(--ic-borde,#dde5ec);margin:16px -4px 4px;padding:16px 4px 4px}
+.tb-titulo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:10px}.tb-titulo h3{margin:0;font-size:16px;color:var(--ic-azul,#0E76BC)}
+.tb-nota{font-size:12.5px;color:var(--ic-gris,#5B6770);flex:1 1 220px}
+.tb-nuevo{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.tb-nuevo textarea,.tb-editar textarea{font:inherit;font-size:14px;border:1px solid var(--ic-linea,#d5dce1);border-radius:8px;padding:8px 10px;background:#fff;color:inherit;resize:vertical;min-height:96px;width:100%;box-sizing:border-box;line-height:1.45}
+.tb-nuevo-pie{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.tb-nuevo-pie label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ic-gris,#5B6770);white-space:nowrap}
+.tb-nuevo-pie select,.tb-hist select{width:auto;min-width:190px;font:inherit;font-size:14px;border:1px solid var(--ic-linea,#d5dce1);border-radius:8px;padding:6px 10px;background:#fff}
+.tb-hist{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px;padding-top:10px;border-top:1px solid #e3e9ef}
+.tb-cuenta{font-size:12.5px;color:var(--ic-gris,#5B6770);white-space:nowrap}
+.tb-lista{list-style:none;margin:0;padding:0 0 0 4px;max-height:420px;overflow:auto}
+.tb-item{position:relative;padding:0 0 12px 22px;border-left:2px solid #e3e9ef;margin-left:6px}.tb-item:last-child{border-left-color:transparent}
+.tb-punto{position:absolute;left:-7px;top:3px;width:12px;height:12px;border-radius:50%;background:#0E76BC;border:2px solid #fff;box-shadow:0 0 0 1px #c9d6e2}
+.tb-cab{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:12.5px;color:var(--ic-gris,#5B6770)}.tb-cab b{color:var(--ic-tinta,#1D2B36);font-size:13px}
+.tb-tag{font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px;background:#e6f0f9;color:#0A5A90}
+.tb-texto{margin-top:3px;font-size:14px;line-height:1.45;word-break:break-word}
+.tb-punto.dorado{background:#C9A227}.tb-tag.dorado{background:#fbf3d9;color:#7a5f00}
+.tb-punto.teal{background:#159090}.tb-tag.teal{background:#e3f4f4;color:#0f6f6f}
+.tb-punto.rojo{background:#c0392b}.tb-tag.rojo{background:#fbe9e7;color:#a03024}
+.tb-punto.verde{background:#2e8b57}.tb-tag.verde{background:#e5f4ea;color:#23704a}
+.tb-punto.gris{background:#8a96a0}.tb-tag.gris{background:#eef1f4;color:#45525c}
+.tb-editar{margin-top:10px;font-size:13px}.tb-editar summary{cursor:pointer;color:var(--ic-gris,#5B6770)}.tb-editar textarea{margin-top:8px}
+.tb-panel.grande{position:fixed;inset:16px;z-index:2000;overflow:auto;border:1px solid #d5dce1;border-radius:14px;box-shadow:0 18px 50px rgba(20,40,60,.28);padding:22px 28px;background:#fafcfd;max-width:1100px;margin:0 auto}
+.tb-panel.grande .tb-lista{max-height:none}.tb-panel.grande .tb-texto{font-size:15px}
+@media (max-width:700px){.tb-panel.grande{inset:0;border-radius:0;padding:16px}}
