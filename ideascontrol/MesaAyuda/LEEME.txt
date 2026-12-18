@@ -87,3 +87,16 @@ PENDIENTE AL 13 DIC 2026 (se retoma el 14)
   OJO: la base todavía le permite cambiar tickets si usa la API directamente; se cierra con la matriz de permisos.
 - Aún no: correo al cliente con las respuestas y avisos (paso 5), registrar ticket a nombre del cliente, atención en
   sitio, campos de cierre (causa raíz, tipo de solución…), «Mis tickets» del cliente, indicadores, permisos.
+
+18 de diciembre de 2026 · v0.3.0 · correcciones pedidas por Martín
+- Dictado por voz («🎙 Dictar», shared/js/dictado.js: el navegador transcribe, máx. 30 s) en la descripción del
+  formulario público y en la bitácora del caso (y en solución, causa y detalle de la espera).
+- 0009_asignar_en_progreso.sql (aplicada y probada con reversión): al asignar el caso (al crearse con técnico por
+  defecto o después, estando Abierto) pasa a En progreso, con evento «Al asignar el caso». Este paso NO cuenta como
+  primera respuesta: el SLA de respuesta sigue corriendo hasta la primera respuesta real.
+- Bitácora del caso igual a la de Programación y Seguimiento por cliente: escribir arriba (nota interna o respuesta al
+  cliente), historial con filtro por tipo, contador y «⤢ Ampliar» a pantalla completa (Esc vuelve).
+- Catálogo de clasificación: «+ Nueva» junto a Subcategoría y Tipología abre la ventana «Nueva clasificación» con los
+  tres niveles (elegir o crear categoría, subcategoría con código automático y tipología). Menú Configuración ›
+  Tipologías: árbol del catálogo, buscador, crear, editar y desactivar (no se borra). Solo el administrador crea o
+  edita (la base lo exige). Lo nuevo debe pasarse al documento 2313-CAT-OPE.

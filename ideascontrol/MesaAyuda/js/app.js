@@ -31,6 +31,7 @@ window.MesaApp = (function () {
   const nombreAg = (id) => { const a = A.agentes.find((x) => x.id === id); return a ? a.nombre : ''; };
   const soloGerencia = (a) => a.es_gerencia && a.rol !== 'ADMIN' && !a.tecnico_id;
   const puedeEditar = () => A.yo && !soloGerencia(A.yo);
+  const esAdmin = () => !!(A.yo && A.yo.rol === 'ADMIN');
 
   function minTxt(m) {
     m = Math.abs(Math.round(m));
@@ -73,6 +74,7 @@ window.MesaApp = (function () {
     if (pa.data && pa.data[0]) A.alerta = Number(pa.data[0].valor) || 0.75;
     A.responsable = re.error ? null : re.data;
     pintarMarco();
+    if (window.IC && IC.dictado) IC.dictado.auto(['#cTexto', '#xSol', '#xCau', '#xDet']);
     window.addEventListener('hashchange', ruta);
     if (!location.hash) location.hash = '#/tickets'; else ruta();
   }
@@ -90,6 +92,8 @@ window.MesaApp = (function () {
       '<a href="#/tickets/mios" data-n="mios"><i class="ti ti-user-check"></i>Míos<em id="nMios"></em></a>' +
       '<a href="#/tickets/por-asignar" data-n="por-asignar"><i class="ti ti-inbox"></i>Por asignar<em id="nPorAsignar" class="alerta"></em></a>' +
       '<a href="#/tickets/cerrados" data-n="cerrados"><i class="ti ti-archive"></i>Cerrados</a>' +
+      '<div class="nav-sec">CONFIGURACIÓN</div>' +
+      '<a href="#/tipologias" data-n="tipologias"><i class="ti ti-category"></i>Tipologías</a>' +
       '<div class="nav-pie"><span class="avatar">' + esc(ini) + '</span><div><b>' + esc(p.nombre) + '</b><span>' + esc(rolTxt(p)) + '</span></div></div>' +
       '<div class="nav-bot">' + (window.IC && IC.portal ? IC.portal.boton('nbtn') : '') + '<button type="button" class="nbtn" id="btnSalir">Salir</button></div>' +
       '</aside>' +
@@ -117,6 +121,7 @@ window.MesaApp = (function () {
     const m = h.match(/^#\/caso\/(\d+)/);
     document.querySelectorAll('.nav a').forEach((a) => a.classList.remove('act'));
     if (m) return verCaso(Number(m[1]));
+    if (/^#\/tipologias/.test(h)) { const t = document.querySelector('.nav a[data-n="tipologias"]'); if (t) t.classList.add('act'); return verTipologias(); }
     const v = (h.match(/^#\/tickets\/([a-z-]+)/) || [])[1] || 'activos';
     const a = document.querySelector('.nav a[data-n="' + v + '"]'); if (a) a.classList.add('act');
     verBandeja(VISTAS[v] ? v : 'activos');
@@ -213,7 +218,7 @@ window.MesaApp = (function () {
       (t.estado === 'EN_ESPERA_INTERNA' || t.espera_motivo ? dd('En espera de', [MOTIVOS[t.espera_motivo] || t.espera_motivo, t.espera_responsable].filter(Boolean).join(' · ')) + dd('Detalle de la espera', t.espera_detalle) : '') +
       dd('Caso del fabricante', t.caso_fabricante) + dd('ETA', fecha(t.eta)) + dd('Solución', t.solucion) + dd('Causa', t.causa) +
       dd('Razón de cierre', t.razon_cierre) + dd('Razón de cancelación', t.razon_cancelacion) + '</dl></div>' +
-      '<div class="card"><h2>Historial</h2>' + (edita ? compositor() : '') + '<ol class="hist" id="hist">' + historial(ev.data || []) + '</ol></div>' +
+      bitacora(ev.data || [], edita) +
       '</div>' +
       '<div class="col-b">' +
       (edita ? gestion(t) : '<div class="card"><h2>Gestión</h2><p class="peq">' + (puedeEditar() ? 'El ticket está ' + esc(ESTADOS[t.estado].toLowerCase()) + ': queda en solo lectura.' : 'Modo consulta: puedes ver el ticket, pero no cambiarlo.') + '</p>' +
@@ -229,25 +234,37 @@ window.MesaApp = (function () {
   }
   const dd = (k, v) => (v == null || v === '' ? '' : '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>');
 
-  function historial(evs) {
-    if (!evs.length) return '<li class="vacio">Sin movimientos.</li>';
-    return evs.slice().reverse().map((x) => {
+  // Bitácora del caso: igual a las otras apps de IC (Programación, Seguimiento por cliente): escribir arriba a todo el
+  // ancho, con dictado; debajo el historial con filtro por tipo y «Ampliar» a pantalla completa.
+  const FILTROS = { '': 'Todo', NOTA_INTERNA: 'Notas internas', COMENTARIO: 'Respuestas al cliente', ESTADO: 'Cambios de estado', ASIGNACION: 'Asignaciones', CLASIF: 'Clasificación y prioridad' };
+  const COLOR_EV = { NOTA_INTERNA: 'morado', COMENTARIO: 'azul', ESTADO: 'teal', ASIGNACION: 'dorado', PRIORIDAD: 'rojo', ESCALAMIENTO: 'rojo', CLASIFICACION: 'gris', CREADO: 'verde', SISTEMA: 'gris', ENCUESTA: 'verde' };
+  function bitacora(evs, edita) {
+    A.evs = evs;
+    return '<div class="card bita" id="bita"><div class="bita-tit"><h2>Bitácora</h2>' +
+      '<button type="button" class="btn sec chico" id="bAmpliar" title="Ver la bitácora en pantalla completa">⤢ Ampliar</button></div>' +
+      (edita ? '<div class="bita-nuevo"><textarea id="cTexto" rows="4" placeholder="Escribe la nota interna…"></textarea>' +
+        '<div class="bita-pie"><label>Tipo <select id="cTipo"><option value="NOTA_INTERNA">Nota interna (solo IC)</option><option value="COMENTARIO">Respuesta al cliente</option></select></label>' +
+        '<span class="peq" id="cAyuda">Solo la ve el personal de IC.</span><button type="button" class="btn" id="cEnviar">Agregar comentario</button></div>' +
+        '<div class="err" id="cErr"></div></div>' : '') +
+      '<div class="bita-hist"><span class="peq" id="bCuenta"></span><select id="bFiltro">' + ops(FILTROS, '') + '</select></div>' +
+      '<ol class="hist" id="hist"></ol></div>';
+  }
+  function grupoEv(t) { return t === 'PRIORIDAD' || t === 'CLASIFICACION' || t === 'ESCALAMIENTO' ? 'CLASIF' : t; }
+  function pintarBitacora() {
+    const f = $('#bFiltro').value, todos = A.evs || [];
+    const l = todos.filter((x) => !f || grupoEv(x.tipo) === f).slice().reverse();
+    $('#bCuenta').textContent = todos.length + (todos.length === 1 ? ' movimiento' : ' movimientos') + (f ? ' · ' + l.length + ' de «' + FILTROS[f] + '»' : '');
+    $('#hist').innerHTML = l.length ? l.map((x) => {
       const txt = x.tipo === 'ESTADO' ? (ESTADOS[x.de] || x.de || '') + ' → ' + (ESTADOS[x.a] || x.a) + (x.texto ? ' · ' + x.texto : '')
         : x.tipo === 'PRIORIDAD' ? (PRIORIDADES[x.de] || 'Sin prioridad') + ' → ' + (PRIORIDADES[x.a] || x.a)
         : x.tipo === 'ASIGNACION' ? (x.de ? x.de + ' → ' : '') + (x.a || '') + (x.texto ? ' · ' + x.texto : '')
         : x.tipo === 'ESCALAMIENTO' ? x.de + ' → ' + x.a
         : x.tipo === 'CREADO' ? (x.texto || 'Ticket creado') : (x.texto || '');
-      return '<li class="ev ev-' + esc(x.tipo) + (x.interno ? ' interno' : '') + '"><div class="ev-cab"><b>' + esc(EVENTOS[x.tipo] || x.tipo) + '</b>' +
-        (x.interno ? ' <span class="chip gris"><i class="ti ti-lock"></i>Interno</span>' : '') +
-        '<span>' + esc(x.autor_nombre || '') + ' · ' + esc(fecha(x.creado_en)) + '</span></div><div class="ev-txt">' + esc(txt) + '</div></li>';
-    }).join('');
-  }
-  function compositor() {
-    return '<div class="comp"><div class="comp-tabs"><label><input type="radio" name="cTipo" value="NOTA_INTERNA" checked><i class="ti ti-lock"></i>Nota interna</label>' +
-      '<label><input type="radio" name="cTipo" value="COMENTARIO"><i class="ti ti-message"></i>Respuesta al cliente</label></div>' +
-      '<textarea id="cTexto" rows="3" placeholder="Escribe la nota…"></textarea>' +
-      '<div class="comp-pie"><span class="peq" id="cAyuda">Solo la ve el personal de IC.</span><button type="button" class="btn" id="cEnviar">Agregar</button></div>' +
-      '<div class="err" id="cErr"></div></div>';
+      const c = COLOR_EV[x.tipo] || 'gris';
+      return '<li class="ev"><span class="ev-punto ' + c + '"></span><div class="ev-cab"><span class="ev-tag ' + c + '">' + esc(EVENTOS[x.tipo] || x.tipo) + '</span>' +
+        (x.interno ? '<span class="ev-int"><i class="ti ti-lock"></i>Interno</span>' : '') +
+        '<b>' + esc(x.autor_nombre || '') + '</b><span>' + esc(fecha(x.creado_en)) + '</span></div><div class="ev-txt">' + esc(txt) + '</div></li>';
+    }).join('') : '<li class="vacio">' + (todos.length ? 'No hay movimientos de ese tipo.' : 'Sin movimientos.') + '</li>';
   }
   function adjuntos(lst) {
     if (!lst.length) return '<p class="peq">Sin adjuntos.</p>';
@@ -275,8 +292,8 @@ window.MesaApp = (function () {
       '<div class="g2"><label>Tipo<select id="kTipo">' + ops(TIPOS, t.tipo) + '</select></label>' +
       '<label>Nivel<select id="kNivel">' + ops({ N1: 'N1', N2: 'N2', N3: 'N3 · fabricante' }, t.nivel) + '</select></label></div>' +
       '<label>Categoría<select id="kCat"><option value="">Elige…</option>' + A.cats.map((x) => '<option value="' + esc(x.codigo) + '"' + (x.codigo === t.categoria ? ' selected' : '') + '>' + esc(x.nombre) + '</option>').join('') + '</select></label>' +
-      '<label>Subcategoría<select id="kSub"><option value="">Elige…</option>' + subs.map((x) => '<option value="' + esc(x.codigo) + '"' + (x.codigo === t.subcategoria ? ' selected' : '') + '>' + esc(x.codigo + ' · ' + x.nombre) + '</option>').join('') + '</select></label>' +
-      '<label>Tipología<select id="kTip"><option value="">Elige…</option>' + tips.map((x) => '<option value="' + x.id + '"' + (x.id === t.tipologia_id ? ' selected' : '') + '>' + esc(x.nombre) + '</option>').join('') + '</select></label>' +
+      '<label><span class="lbl-fila">Subcategoría' + (esAdmin() ? '<button type="button" class="lnk chico" data-nueva="sub">+ Nueva</button>' : '') + '</span><select id="kSub"><option value="">Elige…</option>' + subs.map((x) => '<option value="' + esc(x.codigo) + '"' + (x.codigo === t.subcategoria ? ' selected' : '') + '>' + esc(x.codigo + ' · ' + x.nombre) + '</option>').join('') + '</select></label>' +
+      '<label><span class="lbl-fila">Tipología' + (esAdmin() ? '<button type="button" class="lnk chico" data-nueva="tip">+ Nueva</button>' : '') + '</span><select id="kTip"><option value="">Elige…</option>' + tips.map((x) => '<option value="' + x.id + '"' + (x.id === t.tipologia_id ? ' selected' : '') + '>' + esc(x.nombre) + '</option>').join('') + '</select></label>' +
       '<div class="g2"><label>Impacto<select id="kImp">' + ops(IMPACTOS, t.impacto, 'Elige…') + '</select></label>' +
       '<label>Urgencia<select id="kUrg">' + ops(URGENCIAS, t.urgencia, 'Elige…') + '</select></label></div>' +
       '<p class="peq" id="kPrio"></p>' +
@@ -319,6 +336,14 @@ window.MesaApp = (function () {
   }
 
   function montarCaso(t) {
+    pintarBitacora();
+    $('#bFiltro').onchange = pintarBitacora;
+    const bita = $('#bita'), amp = $('#bAmpliar');
+    const alternar = () => { const g = bita.classList.toggle('grande'); amp.textContent = g ? '✕ Volver al caso' : '⤢ Ampliar'; document.body.classList.toggle('sin-scroll', g); };
+    amp.onclick = alternar;
+    if (A.escBita) document.removeEventListener('keydown', A.escBita);
+    A.escBita = (e) => { if (e.key === 'Escape' && bita.classList.contains('grande')) alternar(); };
+    document.addEventListener('keydown', A.escBita);
     document.querySelectorAll('.adj [data-ruta]').forEach((b) => {
       b.onclick = async () => {
         const { data, error } = await A.sb.storage.from('adjuntos').createSignedUrl(b.dataset.ruta, 300);
@@ -328,15 +353,14 @@ window.MesaApp = (function () {
     });
     const env = $('#cEnviar');
     if (env) {
-      document.querySelectorAll('input[name=cTipo]').forEach((r) => {
-        r.onchange = () => {
-          const cli = r.value === 'COMENTARIO' && r.checked;
-          $('#cAyuda').textContent = cli ? 'La verá el cliente. El aviso por correo llega con el paso de notificaciones.' : 'Solo la ve el personal de IC.';
-          $('#cTexto').placeholder = cli ? 'Escribe la respuesta para el cliente…' : 'Escribe la nota…';
-        };
-      });
+      const cTipo = $('#cTipo');
+      cTipo.onchange = () => {
+        const cli = cTipo.value === 'COMENTARIO';
+        $('#cAyuda').textContent = cli ? 'La verá el cliente. El aviso por correo llega con el paso de notificaciones.' : 'Solo la ve el personal de IC.';
+        $('#cTexto').placeholder = cli ? 'Escribe la respuesta para el cliente…' : 'Escribe la nota interna…';
+      };
       env.onclick = async () => {
-        const txt = $('#cTexto').value.trim(), tipo = document.querySelector('input[name=cTipo]:checked').value;
+        const txt = $('#cTexto').value.trim(), tipo = $('#cTipo').value;
         $('#cErr').textContent = '';
         if (!txt) { $('#cErr').textContent = 'Escribe el texto.'; return; }
         env.disabled = true;
@@ -382,6 +406,16 @@ window.MesaApp = (function () {
     kSub.onchange = () => {
       kTip.innerHTML = '<option value="">Elige…</option>' + A.tips.filter((x) => x.subcategoria === kSub.value).map((x) => '<option value="' + x.id + '">' + esc(x.nombre) + '</option>').join('');
     };
+    document.querySelectorAll('[data-nueva]').forEach((b) => {
+      b.onclick = (ev) => {
+        ev.preventDefault();
+        abrirClasif({ cat: kCat.value, sub: kSub.value }, (r) => {
+          kCat.innerHTML = '<option value="">Elige…</option>' + A.cats.map((x) => '<option value="' + esc(x.codigo) + '">' + esc(x.nombre) + '</option>').join('');
+          kCat.value = r.cat; kCat.onchange(); kSub.value = r.sub; kSub.onchange(); kTip.value = String(r.tip);
+          $('#kErr').textContent = ''; alertar('Quedó elegida en la clasificación: falta «Guardar clasificación».');
+        });
+      };
+    });
     const prio = () => {
       const i = $('#kImp').value, u = $('#kUrg').value;
       $('#kPrio').innerHTML = i && u ? 'La prioridad la calcula la matriz de 2300-MAN-OPE al guardar.' : 'Con impacto y urgencia se calcula la prioridad y empieza a correr el SLA.';
@@ -394,6 +428,148 @@ window.MesaApp = (function () {
       impacto: $('#kImp').value || null, urgencia: $('#kUrg').value || null,
       caso_fabricante: $('#kFab').value.trim() || null, incidente_mayor: $('#kMayor').checked
     }, '#kErr', ev.currentTarget);
+  }
+
+  // ---------- Catálogo de clasificación: categorías › subcategorías › tipologías (2313-CAT-OPE) ----------
+  // Crear y editar lo hace el administrador (la base solo lo permite a ADMIN). No se borra: se desactiva.
+  async function recargarCatalogo() {
+    const [ca, su, ti] = await Promise.all([
+      A.sb.from('cat_categorias').select('codigo,nombre,linea,orden,activo').order('codigo'),
+      A.sb.from('cat_subcategorias').select('codigo,categoria,nombre,definicion,activo').order('codigo'),
+      A.sb.from('cat_tipologias').select('id,subcategoria,nombre,definicion,ejemplo,activo').order('nombre')
+    ]);
+    const e = [ca, su, ti].find((r) => r.error); if (e) throw new Error(e.error.message);
+    A.catTodo = { cats: ca.data, subs: su.data, tips: ti.data };
+    A.cats = ca.data.filter((x) => x.activo !== false); A.subs = su.data.filter((x) => x.activo); A.tips = ti.data.filter((x) => x.activo);
+  }
+  function sigCodigoSub(cat) {
+    const todos = (A.catTodo ? A.catTodo.subs : A.subs).filter((x) => x.categoria === cat);
+    const n = todos.reduce((m, x) => Math.max(m, Number((x.codigo.split('-')[1] || '0').replace(/\D/g, '')) || 0), 0) + 1;
+    return cat + '-' + String(n).padStart(2, '0');
+  }
+  function abrirClasif(pre, listo, tipEditar) {
+    pre = pre || {};
+    const f = document.createElement('div'); f.className = 'modal-fondo';
+    const editar = !!tipEditar;
+    f.innerHTML = '<div class="modal" role="dialog" aria-modal="true"><div class="modal-cab"><h2>' + (editar ? 'Editar tipología' : 'Nueva clasificación') + '</h2><button type="button" class="lnk" data-x>✕</button></div>' +
+      (editar ? '' :
+      '<p class="peq">Elige o crea los tres niveles. Lo nuevo queda disponible de inmediato para clasificar tickets. Recuerda actualizar el catálogo 2313-CAT-OPE.</p>' +
+      '<fieldset><legend>1 · Categoría</legend><select id="nCat"><option value="">Elige…</option>' + A.cats.map((x) => '<option value="' + esc(x.codigo) + '"' + (x.codigo === pre.cat ? ' selected' : '') + '>' + esc(x.nombre) + '</option>').join('') + '<option value="__nueva">+ Nueva categoría…</option></select>' +
+      '<div id="nCatNueva" class="g3" hidden><label>Código<input type="text" id="nCatCod" maxlength="4" placeholder="Ej. RED"></label><label>Nombre<input type="text" id="nCatNom" placeholder="Ej. Redes"></label>' +
+      '<label>Línea<select id="nCatLin"><option>Hardware</option><option>Software</option><option>Otro</option></select></label></div></fieldset>' +
+      '<fieldset><legend>2 · Subcategoría</legend><select id="nSub"></select>' +
+      '<div id="nSubNueva" hidden><div class="g3"><label>Código<input type="text" id="nSubCod" readonly></label><label class="span2">Nombre<input type="text" id="nSubNom" placeholder="Ej. Cableado"></label></div>' +
+      '<label>Definición (opcional)<textarea id="nSubDef" rows="2"></textarea></label></div></fieldset>') +
+      '<fieldset><legend>' + (editar ? 'Tipología' : '3 · Tipología') + '</legend><label>Nombre<input type="text" id="nTipNom" value="' + esc(editar ? tipEditar.nombre : '') + '" placeholder="Ej. Punto de red sin señal"></label>' +
+      '<label>Definición (opcional)<textarea id="nTipDef" rows="2">' + esc(editar ? tipEditar.definicion || '' : '') + '</textarea></label>' +
+      '<label>Ejemplo (opcional)<textarea id="nTipEj" rows="2">' + esc(editar ? tipEditar.ejemplo || '' : '') + '</textarea></label></fieldset>' +
+      '<div class="err" id="nErr"></div><div class="modal-pie"><button type="button" class="btn sec" data-x>Cancelar</button><button type="button" class="btn" id="nOk">Guardar</button></div></div>';
+    document.body.appendChild(f);
+    const cerrar = () => f.remove();
+    f.querySelectorAll('[data-x]').forEach((b) => { b.onclick = cerrar; });
+    f.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrar(); });
+    const q = (s2) => f.querySelector(s2);
+    if (!editar) {
+      const nCat = q('#nCat'), nSub = q('#nSub');
+      const subs = () => {
+        const c = nCat.value, nueva = c === '__nueva';
+        q('#nCatNueva').hidden = !nueva;
+        nSub.innerHTML = '<option value="">' + (c ? 'Elige…' : 'Primero elige la categoría') + '</option>' +
+          (nueva ? '' : A.subs.filter((x) => x.categoria === c).map((x) => '<option value="' + esc(x.codigo) + '"' + (x.codigo === pre.sub ? ' selected' : '') + '>' + esc(x.codigo + ' · ' + x.nombre) + '</option>').join('')) +
+          (c ? '<option value="__nueva"' + (nueva ? ' selected' : '') + '>+ Nueva subcategoría…</option>' : '');
+        subNueva();
+      };
+      const subNueva = () => {
+        const nueva = nSub.value === '__nueva'; q('#nSubNueva').hidden = !nueva;
+        const c = nCat.value === '__nueva' ? q('#nCatCod').value.trim().toUpperCase() : nCat.value;
+        if (nueva) q('#nSubCod').value = c ? sigCodigoSub(c) : '';
+      };
+      nCat.onchange = () => { pre.sub = ''; subs(); }; nSub.onchange = subNueva; q('#nCatCod').oninput = subNueva;
+      subs();
+    }
+    setTimeout(() => { const i = q(editar ? '#nTipNom' : '#nCat'); if (i) i.focus(); }, 30);
+    q('#nOk').onclick = async () => {
+      const err = q('#nErr'); err.textContent = '';
+      const tip = { nombre: q('#nTipNom').value.trim(), definicion: q('#nTipDef').value.trim() || null, ejemplo: q('#nTipEj').value.trim() || null };
+      if (!tip.nombre) { err.textContent = 'Escribe el nombre de la tipología.'; return; }
+      const ok = q('#nOk'); ok.disabled = true;
+      try {
+        if (editar) {
+          const r = await A.sb.from('cat_tipologias').update(tip).eq('id', tipEditar.id); if (r.error) throw r.error;
+          await recargarCatalogo(); cerrar(); if (listo) listo({ tip: tipEditar.id }); return;
+        }
+        let cat = q('#nCat').value, sub = q('#nSub').value;
+        if (!cat) throw new Error('Elige o crea la categoría.');
+        if (cat === '__nueva') {
+          const cod = q('#nCatCod').value.trim().toUpperCase(), nom = q('#nCatNom').value.trim();
+          if (!/^[A-Z]{2,4}$/.test(cod)) throw new Error('El código de la categoría lleva de 2 a 4 letras (ej. RED).');
+          if (!nom) throw new Error('Escribe el nombre de la categoría.');
+          if ((A.catTodo ? A.catTodo.cats : A.cats).some((x) => x.codigo === cod)) throw new Error('Ya existe una categoría con el código ' + cod + '.');
+          const orden = (A.catTodo ? A.catTodo.cats : A.cats).reduce((m, x) => Math.max(m, x.orden || 0), 0) + 1;
+          const r = await A.sb.from('cat_categorias').insert({ codigo: cod, nombre: cod + ' - ' + nom, linea: q('#nCatLin').value, orden }); if (r.error) throw r.error;
+          cat = cod;
+        }
+        if (!sub) throw new Error('Elige o crea la subcategoría.');
+        if (sub === '__nueva') {
+          const nom = q('#nSubNom').value.trim(); if (!nom) throw new Error('Escribe el nombre de la subcategoría.');
+          const cod = sigCodigoSub(cat);
+          const r = await A.sb.from('cat_subcategorias').insert({ codigo: cod, categoria: cat, nombre: nom, definicion: q('#nSubDef').value.trim() || null }); if (r.error) throw r.error;
+          sub = cod;
+        }
+        const r = await A.sb.from('cat_tipologias').insert(Object.assign({ subcategoria: sub }, tip)).select('id').single(); if (r.error) throw r.error;
+        await recargarCatalogo(); cerrar();
+        alertar('Clasificación guardada: ' + sub + ' · ' + tip.nombre);
+        if (listo) listo({ cat, sub, tip: r.data.id });
+      } catch (e) {
+        ok.disabled = false; err.textContent = traducir(e.message || String(e));
+      }
+    };
+  }
+
+  async function verTipologias() {
+    $('#migas').innerHTML = '<b>Configuración</b> / Tipologías';
+    const pg = $('#pagina');
+    pg.innerHTML = '<p class="cargando">Cargando el catálogo…</p>';
+    try { await recargarCatalogo(); } catch (e) { pg.innerHTML = '<div class="aviso err-gen">' + esc(e.message) + '</div>'; return; }
+    const T = A.catTodo, adm = esAdmin();
+    pg.innerHTML = '<div class="tit"><div><h1>Tipologías</h1><p class="sub">Catálogo de clasificación (2313-CAT-OPE): categoría › subcategoría › tipología. ' +
+      T.tips.filter((x) => x.activo).length + ' tipologías activas.' + (adm ? '' : ' · <span class="chip gris">Solo el administrador las crea o edita</span>') + '</p></div>' +
+      (adm ? '<button type="button" class="btn" id="tNueva"><i class="ti ti-plus"></i>Nueva clasificación</button>' : '') + '</div>' +
+      '<div class="filtros"><input type="text" id="tBuscar" placeholder="Buscar tipología, subcategoría o código…" class="ancho">' +
+      '<label class="chk"><input type="checkbox" id="tInact"> Ver desactivadas</label></div><div id="tArbol"></div>';
+    const pintar = () => {
+      const qq = sinTilde($('#tBuscar').value.trim()), inact = $('#tInact').checked;
+      $('#tArbol').innerHTML = T.cats.map((c) => {
+        const subs = T.subs.filter((s2) => s2.categoria === c.codigo && (inact || s2.activo)).map((s2) => {
+          const tips = T.tips.filter((t) => t.subcategoria === s2.codigo && (inact || t.activo) &&
+            (!qq || sinTilde([c.nombre, s2.codigo, s2.nombre, t.nombre, t.definicion].join(' ')).includes(qq)));
+          if (!tips.length && qq) return '';
+          return '<div class="t-sub"><div class="t-sub-cab"><b>' + esc(s2.codigo) + '</b> ' + esc(s2.nombre) + ' <span class="peq">· ' + tips.length + '</span>' +
+            (adm ? '<button type="button" class="lnk chico" data-agregar="' + esc(c.codigo) + '|' + esc(s2.codigo) + '">+ Tipología</button>' : '') + '</div>' +
+            (s2.definicion ? '<div class="peq">' + esc(s2.definicion) + '</div>' : '') +
+            '<ul class="t-tips">' + (tips.length ? tips.map((t) => '<li class="' + (t.activo ? '' : 'inact') + '"><div><b>' + esc(t.nombre) + '</b>' + (t.activo ? '' : ' <span class="chip gris">Desactivada</span>') +
+              (t.definicion ? '<div class="peq">' + esc(t.definicion) + '</div>' : '') + (t.ejemplo ? '<div class="peq"><i>Ej.: ' + esc(t.ejemplo) + '</i></div>' : '') + '</div>' +
+              (adm ? '<div class="t-acc"><button type="button" class="lnk chico" data-editar="' + t.id + '">Editar</button><button type="button" class="lnk chico" data-activo="' + t.id + '">' + (t.activo ? 'Desactivar' : 'Activar') + '</button></div>' : '') + '</li>').join('')
+              : '<li class="peq">Sin tipologías.</li>') + '</ul></div>';
+        }).join('');
+        if (!subs && qq) return '';
+        return '<div class="card t-cat"><h2>' + esc(c.nombre) + ' <span class="peq">· ' + esc(c.linea) + '</span></h2>' + subs + '</div>';
+      }).join('') || '<p class="peq">No hay coincidencias.</p>';
+      document.querySelectorAll('[data-agregar]').forEach((b) => { b.onclick = () => { const [c, s2] = b.dataset.agregar.split('|'); abrirClasif({ cat: c, sub: s2 }, () => verTipologias()); }; });
+      document.querySelectorAll('[data-editar]').forEach((b) => { b.onclick = () => abrirClasif({}, () => verTipologias(), T.tips.find((t) => t.id === Number(b.dataset.editar))); });
+      document.querySelectorAll('[data-activo]').forEach((b) => {
+        b.onclick = async () => {
+          const t = T.tips.find((x) => x.id === Number(b.dataset.activo));
+          if (t.activo && !confirm('La tipología «' + t.nombre + '» deja de aparecer para clasificar tickets nuevos. Los tickets que ya la tienen no cambian. ¿Desactivar?')) return;
+          const r = await A.sb.from('cat_tipologias').update({ activo: !t.activo }).eq('id', t.id);
+          if (r.error) { alertar(traducir(r.error.message)); return; }
+          verTipologias();
+        };
+      });
+    };
+    $('#tBuscar').oninput = pintar; $('#tInact').onchange = pintar;
+    if ($('#tNueva')) $('#tNueva').onclick = () => abrirClasif({}, () => verTipologias());
+    pintar();
   }
   function alertar(m) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 4000); }
 
