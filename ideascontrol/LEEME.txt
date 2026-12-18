@@ -435,3 +435,11 @@ INSTALACIÓN:
   Ahora usa la matriz del Portal: APP-113.abrir (entrar), .resumen (Resumen), .checklist (crear/editar),
   .catalogos (Tipos y áreas) y .excel (Excel). Quien entra sin «Checklist» ve la lista en modo consulta
   (sin editar, marcar ni cambiar estados). Si la matriz no está activa, sigue la lista fija de config.js.
+
+18 de diciembre de 2026 · Botón «← Portal» en todas las microapps (shared/js/volver.js v0.1.7)
+- Regla: 1) cierra la pestaña; 2) si el Portal está abierto en otra pestaña, el usuario queda en él; 3) si no, solo se
+  cierra (ya no abre el Portal en la misma pestaña). El Portal responde por BroadcastChannel («ic_portal») cuando una
+  app pregunta si está abierto, y trata de ponerse al frente.
+- Si el navegador no deja cerrar la pestaña (abierta a mano, no desde el Portal), aparece un aviso para cerrarla con la ✕;
+  si el Portal no está abierto, el aviso ofrece «Ir al Portal aquí».
+- Las 31 páginas que usan volver.js pasan a ?v=0.1.7.
