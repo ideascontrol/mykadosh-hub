@@ -429,3 +429,9 @@ INSTALACIÓN:
   (Google o Apple) para reconocerla.
 - Dónde: Programación v0.1.41 (Seguimiento del caso de la actividad), Seguimiento por cliente v0.3.6 (bitácora de la
   tarea) y Proyectos v0.2.2 (comentario de la tarea del proyecto y motivo del cambio al actualizar desde Excel).
+
+18 de diciembre de 2026 · Checklist de Operaciones (APP-113) v0.3.1 · usa la matriz de permisos
+- Antes la app solo dejaba entrar a operaciones@ (lista fija en config.js), aunque la matriz diera el permiso.
+  Ahora usa la matriz del Portal: APP-113.abrir (entrar), .resumen (Resumen), .checklist (crear/editar),
+  .catalogos (Tipos y áreas) y .excel (Excel). Quien entra sin «Checklist» ve la lista en modo consulta
+  (sin editar, marcar ni cambiar estados). Si la matriz no está activa, sigue la lista fija de config.js.

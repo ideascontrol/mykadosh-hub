@@ -4,7 +4,7 @@
    Resumen y Tipos y Areas). Datos en IC Apps: CHK_Items y CHK_Catalogo.
    ===================================================================== */
 window.CFG = {
-  app: { id: 'APP-113', nombre: 'Checklist de Operaciones', version: '0.3.0' },
+  app: { id: 'APP-113', nombre: 'Checklist de Operaciones', version: '0.3.1' },
   auth: {
     clientId: 'bfe1678b-5690-4aa5-8ce8-6c2522b2a7d0',
     tenantId: 'f947955a-8748-4cc4-a54b-61ad1d4b0ba7',
@@ -17,7 +17,7 @@ window.CFG = {
   docs: { host: 'ideascontrolsas.sharepoint.com', ruta: '/sites/IdeasControl', biblioteca: '00_Documentacion_Maestra' },
   urlDoc: '/ideascontrol/Documentacion/#/doc/',
   logo: '/ideascontrol/assets/ideascontrol.webp',
-  // Solo la Dirección de Operaciones usa esta app
+  // Acceso: matriz de permisos del Portal (APP-113.*). Esta lista solo se usa si la matriz no está activa.
   usuarios: ['operaciones@ideascontrol.com'],
   // Estados del listado de procesos; «final» es el que cuenta como terminado (% aprobado, cruce con Gestión documental)
   estados: ['Elaboración', 'Aprobado'],

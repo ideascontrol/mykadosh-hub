@@ -90,13 +90,19 @@ const App = { usuario: null, items: [], cat: [], docs: {}, docsOk: false, sel: n
   }
 
   // ---------- Encabezado ----------
+  // Permisos: matriz del Portal (APP-113.abrir / resumen / checklist / catalogos / excel). Sin matriz activa: solo CFG.usuarios.
+  function puede(op) {
+    const m = IC.permisos.puede('APP-113.' + op);
+    return m === null ? CFG.usuarios.indexOf(App.usuario.email) >= 0 : m;
+  }
   function pintarEncabezado() {
     const u = App.usuario;
     document.getElementById('encabezado').innerHTML =
       '<a href="#"><img class="logo" src="' + CFG.logo + '" alt="Ideas Control"></a>' +
       '<div class="app-nombre"><b>' + esc(CFG.app.nombre) + '</b><span>' + CFG.app.id + ' · v' + CFG.app.version + '</span></div><div class="espacio"></div>' +
-      '<nav class="chk-nav"><a href="#" data-r="">Resumen</a><a href="#checklist" data-r="checklist">Checklist</a><a href="#catalogos" data-r="catalogos">Tipos y áreas</a><a href="#excel" data-r="excel">Excel</a></nav>' +
-      '<div class="ic-user">' + IC.portal.boton() + '<div class="datos"><b>' + esc(u.nombre) + '</b><span>Dirección de Operaciones</span></div>' +
+      '<nav class="chk-nav">' + (puede('resumen') ? '<a href="#" data-r="">Resumen</a>' : '') + '<a href="#checklist" data-r="checklist">Checklist</a>' +
+        (puede('catalogos') ? '<a href="#catalogos" data-r="catalogos">Tipos y áreas</a>' : '') + (puede('excel') ? '<a href="#excel" data-r="excel">Excel</a>' : '') + '</nav>' +
+      '<div class="ic-user">' + IC.portal.boton() + '<div class="datos"><b>' + esc(u.nombre) + '</b><span>' + (App.edita ? 'Dirección de Operaciones' : 'Consulta') + '</span></div>' +
       '<div class="ic-avatar" title="' + esc(u.email) + '">' + esc(u.iniciales) + '</div><button class="ic-btn sec chico" id="btnSalir">Salir</button></div>';
     document.getElementById('encabezado').hidden = false;
     document.getElementById('btnSalir').onclick = () => IC.auth.salir();
@@ -135,7 +141,7 @@ const App = { usuario: null, items: [], cat: [], docs: {}, docsOk: false, sel: n
     const venc = App.items.filter(vencido).sort((a, b) => a.fecha_fin.localeCompare(b.fecha_fin));
     const lista = (L, vacio) => L.length ? L.slice(0, 14).map((i) => '<div class="chk-urg" data-id="' + esc(i.Title) + '">' + chipEstado(i.estado) + '<div><b>' + esc(resumir(i.elemento, 100)) + '</b><span class="sec">' + esc([i.codigo_doc, i.categoria].filter(Boolean).join(' · ')) + (i.fecha_fin ? ' · Fin ' + esc(textoFecha(i.fecha_fin)) : '') + ' · ' + (Number(i.avance) || 0) + ' %</span></div></div>').join('') + (L.length > 14 ? '<p class="ic-conteo">y ' + (L.length - 14) + ' más…</p>' : '') : '<p class="ic-conteo">' + vacio + '</p>';
     const otros = CFG.estados.filter((e) => e !== CFG.final);
-    c.innerHTML = '<div class="ic-barra"><div><h1 class="ic-titulo">Resumen</h1><p class="ic-subtitulo" style="margin:0">Avance del área de Operaciones al ' + esc(textoFecha(hoy())) + '. % aprobado = Aprobados / Total · Avance promedio = promedio de la columna % Avance.</p></div><span class="espacio"></span><button class="ic-btn" id="bNuevo">+ Nuevo elemento</button></div>' +
+    c.innerHTML = '<div class="ic-barra"><div><h1 class="ic-titulo">Resumen</h1><p class="ic-subtitulo" style="margin:0">Avance del área de Operaciones al ' + esc(textoFecha(hoy())) + '. % aprobado = Aprobados / Total · Avance promedio = promedio de la columna % Avance.</p></div><span class="espacio"></span>' + (App.edita ? '<button class="ic-btn" id="bNuevo">+ Nuevo elemento</button>' : '') + '</div>' +
       (App.items.length ? '' : '<div class="ic-alerta chica">El checklist está vacío. Ve a <a href="#excel">Excel</a> e importa el listado de procesos, o crea los elementos con «+ Nuevo elemento».</div>') +
       '<div class="ic-kpis chk-kpis">' + kpi(t.total, 'Elementos', '', '') + kpi(t.apr, CFG.final === 'Aprobado' ? 'Aprobados' : CFG.final, 'verde', CFG.final) +
         otros.map((e) => kpi(t.por[e], 'En ' + e.toLowerCase(), 'azul', e)).join('') +
@@ -145,9 +151,9 @@ const App = { usuario: null, items: [], cat: [], docs: {}, docsOk: false, sel: n
       '<div class="chk-dos">' + tablaAvance('Avance por tipo', 'tipo', valores('TIPO')) +
       '<div class="chk-col"><section class="ic-bloque"><div class="cab"><h2>Prioridad alta sin aprobar (' + altas.length + ')</h2></div><div class="cuerpo">' + lista(altas, '✔ Nada de prioridad alta pendiente.') + '</div></section>' +
       '<section class="ic-bloque"><div class="cab"><h2>Con fecha fin vencida (' + venc.length + ')</h2></div><div class="cuerpo">' + lista(venc, '✔ Nada vencido.') + '</div></section></div></div>';
-    c.querySelector('#bNuevo').onclick = () => formItem(null, () => vistaResumen(c));
+    if (App.edita) c.querySelector('#bNuevo').onclick = () => formItem(null, () => vistaResumen(c));
     c.querySelectorAll('a[data-f]').forEach((a) => { a.onclick = () => { limpiarFiltro(); App.filtro[a.dataset.f] = a.dataset.v; if (a.dataset.e) App.filtro.estado = a.dataset.e; }; });
-    c.querySelectorAll('.chk-urg').forEach((d) => { d.onclick = () => formItem(App.items.find((i) => i.Title === d.dataset.id), () => vistaResumen(c)); });
+    if (App.edita) c.querySelectorAll('.chk-urg').forEach((d) => { d.onclick = () => formItem(App.items.find((i) => i.Title === d.dataset.id), () => vistaResumen(c)); });
   }
   function limpiarFiltro() { Object.keys(App.filtro).forEach((k) => { App.filtro[k] = ''; }); }
 
@@ -165,8 +171,9 @@ const App = { usuario: null, items: [], cat: [], docs: {}, docsOk: false, sel: n
   const sel = (id, op, v) => '<select id="' + id + '">' + op.map((o) => '<option value="' + esc(o[0]) + '"' + (o[0] === v ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>';
   function vistaChecklist(c) {
     const f = App.filtro;
-    c.innerHTML = '<div class="ic-barra"><div><h1 class="ic-titulo">Checklist</h1><p class="ic-subtitulo" style="margin:0">Cambia el estado directo en la lista o da clic en un elemento para editarlo. Marca varios para reclasificarlos juntos. Los códigos en azul abren el documento para leerlo.</p></div><span class="espacio"></span>' +
-      '<button class="ic-btn sec" id="bCruce" title="Marcar como aprobados los elementos cuyo documento ya está publicado en Gestión documental">✓ Cruzar con Gestión documental</button><button class="ic-btn sec" id="bExcel">⬇ Excel</button><button class="ic-btn" id="bNuevo">+ Nuevo elemento</button></div>' +
+    c.innerHTML = '<div class="ic-barra"><div><h1 class="ic-titulo">Checklist</h1><p class="ic-subtitulo" style="margin:0">' + (App.edita ? 'Cambia el estado directo en la lista o da clic en un elemento para editarlo. Marca varios para reclasificarlos juntos. ' : 'Vista de consulta. ') + 'Los códigos en azul abren el documento para leerlo.</p></div><span class="espacio"></span>' +
+      (App.edita ? '<button class="ic-btn sec" id="bCruce" title="Marcar como aprobados los elementos cuyo documento ya está publicado en Gestión documental">✓ Cruzar con Gestión documental</button>' : '') +
+      (puede('excel') ? '<button class="ic-btn sec" id="bExcel">⬇ Excel</button>' : '') + (App.edita ? '<button class="ic-btn" id="bNuevo">+ Nuevo elemento</button>' : '') + '</div>' +
       '<div class="ic-filtros">' + sel('fCat', [['', 'Todas las áreas']].concat(valores('CATEGORIA').map((x) => [x, x])), f.categoria) +
         sel('fTip', [['', 'Todo tipo']].concat(valores('TIPO').map((x) => [x, x])), f.tipo) +
         sel('fEst', [['', 'Todo estado'], ['ABIERTOS', 'Sin aprobar'], ['VENCIDOS', 'Fecha fin vencida']].concat(CFG.estados.map((x) => [x, x])), f.estado) +
@@ -181,7 +188,7 @@ const App = { usuario: null, items: [], cat: [], docs: {}, docsOk: false, sel: n
       let html = '<p class="ic-conteo">' + L.length + ' elemento' + (L.length === 1 ? '' : 's') + (L.length !== App.items.length ? ' de ' + App.items.length : '') + '</p>';
       if (!L.length) html += '<div class="ic-vacio">' + (App.items.length ? 'No hay elementos con estos filtros.' : 'El checklist está vacío. Importa el Excel en la pestaña <a href="#excel">Excel</a>.') + '</div>';
       else {
-        html += '<div class="ic-tabla-caja chk-scroll"><table class="ic-tabla chk-tabla"><thead><tr><th class="chk-c"><input type="checkbox" id="selTodo" title="Marcar todos los visibles"' + (L.every((i) => App.sel.has(i.Title)) ? ' checked' : '') + '></th>' +
+        html += '<div class="ic-tabla-caja chk-scroll"><table class="ic-tabla chk-tabla"><thead><tr><th class="chk-c">' + (App.edita ? '' : '<!--') + '<input type="checkbox" id="selTodo" title="Marcar todos los visibles"' + (L.every((i) => App.sel.has(i.Title)) ? ' checked' : '') + '>' + (App.edita ? '' : '-->') + '</th>' +
           '<th>ID</th><th>Código</th><th>Subproceso</th><th>Responsable</th><th>Prioridad</th><th>Inicio</th><th>Fin</th><th>% Avance</th><th>Estado</th><th>Tipo</th></tr></thead><tbody>';
         let grupo = null;
         L.forEach((i) => {
@@ -190,14 +197,14 @@ const App = { usuario: null, items: [], cat: [], docs: {}, docsOk: false, sel: n
             html += '<tr class="chk-grupo"><td colspan="11"><b>' + esc(grupo || 'Sin área') + '</b><span>' + g.total + ' · ' + g.apr + ' aprobado' + (g.apr === 1 ? '' : 's') + ' · ' + g.pct + ' % · avance prom. ' + g.prom + ' %</span></td></tr>';
           }
           const d = docsDe(i), av = Number(i.avance) || 0;
-          html += '<tr data-id="' + esc(i.Title) + '"' + (cerrado(i) ? ' class="cerrado"' : '') + '><td class="chk-c"><input type="checkbox" class="selF"' + (App.sel.has(i.Title) ? ' checked' : '') + '></td><td class="nw sec2">' + (i.orden || '') + '</td>' +
+          html += '<tr data-id="' + esc(i.Title) + '"' + (cerrado(i) ? ' class="cerrado"' : '') + '><td class="chk-c">' + (App.edita ? '<input type="checkbox" class="selF"' + (App.sel.has(i.Title) ? ' checked' : '') + '>' : '') + '</td><td class="nw sec2">' + (i.orden || '') + '</td>' +
             '<td><div class="chk-docs">' + (d.length ? d.map(chipDoc).join('') : esc(i.codigo_doc || '')) + '</div></td>' +
             '<td><b>' + esc(i.elemento) + '</b>' + (i.observaciones ? '<span class="sec">' + esc(resumir(i.observaciones, 140)) + '</span>' : '') + '</td>' +
             '<td>' + esc(i.responsable || '') + '</td>' +
             '<td>' + (i.prioridad ? '<span class="chk-pri p-' + U.norm(i.prioridad) + '">' + esc(i.prioridad) + '</span>' : '') + '</td>' +
             '<td class="nw">' + esc(fechaCorta(i.fecha_inicio)) + '</td><td class="nw' + (vencido(i) ? ' venc' : '') + '">' + esc(fechaCorta(i.fecha_fin)) + '</td>' +
             '<td class="chk-pct nw">' + barra(av) + '<small>' + av + ' %</small></td>' +
-            '<td><select class="chk-rapido e-' + U.norm(i.estado || '').replace(/[^a-z]/g, '') + '" title="Cambiar el estado">' + CFG.estados.concat(i.estado && CFG.estados.indexOf(i.estado) < 0 ? [i.estado] : []).map((e) => '<option' + (e === i.estado ? ' selected' : '') + '>' + esc(e) + '</option>').join('') + '</select></td>' +
+            '<td><select class="chk-rapido e-' + U.norm(i.estado || '').replace(/[^a-z]/g, '') + '" title="' + (App.edita ? 'Cambiar el estado' : 'Estado') + '"' + (App.edita ? '' : ' disabled') + '>' + CFG.estados.concat(i.estado && CFG.estados.indexOf(i.estado) < 0 ? [i.estado] : []).map((e) => '<option' + (e === i.estado ? ' selected' : '') + '>' + esc(e) + '</option>').join('') + '</select></td>' +
             '<td class="nw">' + esc(i.tipo || '') + '</td></tr>';
         });
         html += '</tbody></table></div>';
@@ -206,6 +213,7 @@ const App = { usuario: null, items: [], cat: [], docs: {}, docsOk: false, sel: n
       pintarMasivo();
       c.querySelectorAll('tr[data-id]').forEach((tr) => {
         const it = App.items.find((i) => i.Title === tr.dataset.id);
+        if (!App.edita) return;   // consulta: sin edición, sin marcas ni cambio de estado
         tr.onclick = (e) => { if (e.target.closest('input,select,a')) return; formItem(it, pintar); };
         tr.querySelector('.selF').onchange = (e) => { if (e.target.checked) App.sel.add(it.Title); else App.sel.delete(it.Title); pintarMasivo(); };
         tr.querySelector('.chk-rapido').onchange = async (e) => {
@@ -250,9 +258,8 @@ const App = { usuario: null, items: [], cat: [], docs: {}, docsOk: false, sel: n
     [['fCat', 'categoria'], ['fTip', 'tipo'], ['fEst', 'estado'], ['fPri', 'prioridad'], ['fRes', 'responsable'], ['fDoc', 'doc']].forEach(([id, k]) => { c.querySelector('#' + id).onchange = (e) => { f[k] = e.target.value; pintar(); }; });
     c.querySelector('#fQ').oninput = (e) => { f.q = e.target.value; pintar(); };
     c.querySelector('#bLimpiar').onclick = () => { limpiarFiltro(); vistaChecklist(c); };
-    c.querySelector('#bNuevo').onclick = () => formItem(null, pintar);
-    c.querySelector('#bExcel').onclick = () => exportar().catch((e) => U.aviso(e.message, 'err'));
-    c.querySelector('#bCruce').onclick = () => cruceDocumental(pintar);
+    if (App.edita) { c.querySelector('#bNuevo').onclick = () => formItem(null, pintar); c.querySelector('#bCruce').onclick = () => cruceDocumental(pintar); }
+    if (c.querySelector('#bExcel')) c.querySelector('#bExcel').onclick = () => exportar().catch((e) => U.aviso(e.message, 'err'));
     pintar();
   }
   // =====================================================================
@@ -686,12 +693,16 @@ const App = { usuario: null, items: [], cat: [], docs: {}, docsOk: false, sel: n
       if (!cuenta) { U.pantalla(raiz, { logo: CFG.logo, titulo: CFG.app.nombre, texto: 'Ingrese con su cuenta de Microsoft de Ideas Control.', boton: 'Iniciar sesión', alClic: () => IC.auth.entrar() }); return; }
       try { sessionStorage.removeItem('ic_volver_url'); } catch (e) { /* sin almacenamiento */ }
       const email = String(cuenta.username || '').toLowerCase();
-      if (CFG.usuarios.indexOf(email) < 0) { U.pantalla(raiz, { logo: CFG.logo, titulo: 'Sin acceso', texto: 'Esta app es solo de la Dirección de Operaciones.', boton: 'Volver al portal', alClic: () => IC.portal.volver() }); return; }
       App.usuario = { nombre: cuenta.name || email, email, iniciales: U.fmt.iniciales(cuenta.name || email) };
       await G.sitio(CFG.sitio.host, CFG.sitio.ruta);
+      await IC.permisos.cargar(email);   // matriz de permisos del Portal
+      if (!puede('abrir')) { U.pantalla(raiz, { logo: CFG.logo, titulo: 'Sin acceso', texto: 'No tienes acceso al Checklist de Operaciones. Pídelo a la Dirección de Operaciones.', boton: 'Volver al portal', alClic: () => IC.portal.volver() }); return; }
+      App.edita = puede('checklist');
       await Promise.all([cargarCatalogo().then(cargar), cargarDocs()]);
       pintarEncabezado();
-      U.enrutar({ '': () => vistaResumen(raiz), checklist: () => vistaChecklist(raiz), catalogos: () => vistaCatalogos(raiz), excel: () => vistaExcel(raiz) }, marcarNav);
+      const ruta = (ok, vista) => () => (ok ? vista() : vistaChecklist(raiz));
+      U.enrutar({ '': ruta(puede('resumen'), () => vistaResumen(raiz)), checklist: () => vistaChecklist(raiz),
+        catalogos: ruta(puede('catalogos'), () => vistaCatalogos(raiz)), excel: ruta(puede('excel'), () => vistaExcel(raiz)) }, marcarNav);
     } catch (e) {
       console.error(e);
       const falta = /No existe la lista CHK_/.test(e.message);
