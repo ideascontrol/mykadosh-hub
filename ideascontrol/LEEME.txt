@@ -443,3 +443,8 @@ INSTALACIÓN:
 - Si el navegador no deja cerrar la pestaña (abierta a mano, no desde el Portal), aparece un aviso para cerrarla con la ✕;
   si el Portal no está abierto, el aviso ofrece «Ir al Portal aquí».
 - Las 31 páginas que usan volver.js pasan a ?v=0.1.7.
+
+18 de diciembre de 2026 · Seguimiento por cliente v0.3.7 · Pendientes: elegir personas y empresas
+- «👤 Personas» y «🏢 Empresas» abren una lista con casillas (con buscador, «Todas» y «Ninguna» y cuántos pendientes
+  tiene cada una) para elegir quiénes salen. Reemplazan el selector de una persona y el cuadro de texto de cliente.
+  Aplica a la pantalla, al PDF (los filtros elegidos se imprimen arriba), al Excel y a «Copiar texto».

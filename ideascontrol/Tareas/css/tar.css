@@ -107,3 +107,11 @@
 .tb-panel.grande{position:fixed;inset:16px;z-index:2000;overflow:auto;border:1px solid #d5dce1;border-radius:14px;box-shadow:0 18px 50px rgba(20,40,60,.28);padding:22px 28px;background:#fafcfd;max-width:1100px;margin:0 auto}
 .tb-panel.grande .tb-lista{max-height:none}.tb-panel.grande .tb-texto{font-size:15px}
 @media (max-width:700px){.tb-panel.grande{inset:0;border-radius:0;padding:16px}}
+/* Pendientes: elegir personas o empresas */
+#bSelPer.on,#bSelCli.on{border-color:var(--ic-azul,#0E76BC);background:#eef6fc}
+.tar-quien{padding:16px 20px}.tar-quien input[type=search]{width:100%}
+.tar-quien-bt{display:flex;gap:8px;margin:8px 0}
+.tar-quien-lista{max-height:50vh;overflow:auto;border:1px solid var(--ic-linea,#dde5ec);border-radius:10px;padding:4px 0}
+.tar-quien-lista label{display:flex;align-items:center;gap:10px;padding:7px 12px;font-size:14px;cursor:pointer;border-bottom:1px solid #f0f3f6}
+.tar-quien-lista label:hover{background:#f6fafd}.tar-quien-lista label[hidden]{display:none}
+.tar-quien-lista span{flex:1}.tar-quien-lista small{color:var(--ic-gris,#5B6770);font-size:12px;background:#eef2f5;border-radius:99px;padding:1px 8px}

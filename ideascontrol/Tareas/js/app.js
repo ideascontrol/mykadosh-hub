@@ -301,7 +301,7 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
   // =====================================================================
   const PEND_AG = ['PROGRAMADO', 'CONFIRMADO', 'STANDBY', 'ESPERA_CLIENTE', 'ESPERA_INTERNA', 'ESPERA_PROVEEDOR'];
   const ORIGEN = { TAR: 'Gestión Cliente', PRG: 'Programación' };
-  const fp = App.filtroPend = { origen: '', persona: '', cliente: '', q: '', por: 'persona', desde: '', hasta: '' };
+  const fp = App.filtroPend = { origen: '', selPer: null, selCli: null, q: '', por: 'persona', desde: '', hasta: '' };   // selPer/selCli: null = todas; lista = solo esas
   let actsPend = null;
   async function cargarActsPend() {
     if (actsPend) return actsPend;
@@ -328,10 +328,10 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
     return L;
   }
   function pendFiltrados() {
-    const q = U.norm(fp.q), cq = U.norm(fp.cliente).trim().split(/\s+/).filter(Boolean);
+    const q = U.norm(fp.q);
     return pendientes().filter((x) => (!fp.origen || x.origen === fp.origen) && pendEnRango(x) &&
-      (!fp.persona || (fp.persona === '__SIN__' ? !x.persona : x.persona === fp.persona)) &&
-      (!cq.length || cq.every((t) => U.norm(x.cliente).indexOf(t) >= 0)) &&
+      (!fp.selPer || fp.selPer.indexOf(x.persona || '__SIN__') >= 0) &&
+      (!fp.selCli || fp.selCli.indexOf(x.cliente || '__SIN__') >= 0) &&
       (!q || U.norm([x.id, x.texto, x.cliente, x.persona, x.estado, x.extra].join(' ')).indexOf(q) >= 0));
   }
   // Rango de fechas: sobre la fecha límite (tareas) o la fecha agendada (agenda). Con rango, lo que no tiene fecha queda por fuera.
@@ -371,13 +371,16 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...GRIS);
     const filtros = ['Agrupado por ' + (fp.por === 'cliente' ? 'cliente' : 'persona'),
       (fp.desde || fp.hasta) ? 'Fechas: ' + (fp.desde ? textoFecha(fp.desde) : 'inicio') + ' a ' + (fp.hasta ? textoFecha(fp.hasta) : 'sin límite') : 'Todas las fechas',
-      fp.persona ? 'Persona: ' + (fp.persona === '__SIN__' ? 'sin responsable' : fp.persona) : '', fp.cliente ? 'Cliente: ' + fp.cliente : '', fp.q ? 'Búsqueda: ' + fp.q : ''].filter(Boolean).join(' · ');
-    doc.text(filtros, W - 14, 21, { align: 'right' });
-    doc.text('Generado el ' + new Date().toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' }) + ' por ' + (App.usuario ? App.usuario.nombre : ''), W - 14, 25.5, { align: 'right' });
-    doc.setDrawColor(201, 162, 39); doc.setLineWidth(0.8); doc.line(14, 29, W - 14, 29);
+      fp.selPer ? 'Personas: ' + fp.selPer.map((x) => x === '__SIN__' ? 'sin responsable' : x).join(', ') : '', fp.selCli ? 'Empresas: ' + fp.selCli.map((x) => x === '__SIN__' ? 'sin cliente' : x).join(', ') : '',
+      fp.q ? 'Búsqueda: ' + fp.q : ''].filter(Boolean).join(' · ');
+    doc.text('Generado el ' + new Date().toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' }) + ' por ' + (App.usuario ? App.usuario.nombre : ''), W - 14, 22, { align: 'right' });
+    doc.setDrawColor(201, 162, 39); doc.setLineWidth(0.8); doc.line(14, 27, W - 14, 27);
+    const lf = doc.splitTextToSize('Filtros: ' + filtros, W - 28);   // las personas o empresas elegidas pueden ocupar varias líneas
+    doc.text(lf, 14, 32);
+    let y = 32 + lf.length * 4 + 3;
     doc.setFontSize(11); doc.setTextColor(29, 43, 54); doc.setFont('helvetica', 'bold');
-    doc.text(L.length + ' pendiente' + (L.length === 1 ? '' : 's') + '   ·   Tareas ' + nT + '   ·   Agenda ' + nP + (nA ? '   ·   ' + nA + ' con atraso' : ''), 14, 36);
-    let y = 41;
+    doc.text(L.length + ' pendiente' + (L.length === 1 ? '' : 's') + '   ·   Tareas ' + nT + '   ·   Agenda ' + nP + (nA ? '   ·   ' + nA + ' con atraso' : ''), 14, y);
+    y += 5;
     if (!L.length) { doc.setFont('helvetica', 'normal'); doc.text('No hay pendientes con estos filtros.', 14, y + 4); }
     G2.forEach(([g, LL]) => {
       doc.autoTable({
@@ -402,6 +405,32 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
     doc.save('Pendientes_' + tag + '_' + (fp.desde || fp.hasta ? (fp.desde || 'inicio') + '_a_' + (fp.hasta || 'hoy') : hoy()) + '.pdf');
     U.aviso('PDF descargado', 'ok');
   }
+  // Elegir qué personas o empresas salen en Pendientes (pantalla, PDF, Excel y texto). Lista con los pendientes que hay hoy.
+  function elegirQuienes(campo, alAplicar) {
+    const clave = campo === 'persona' ? 'selPer' : 'selCli', sinDato = campo === 'persona' ? 'Sin responsable' : 'Sin cliente';
+    const base = pendientes().filter((x) => (!fp.origen || x.origen === fp.origen) && pendEnRango(x));
+    const cuenta = {}; base.forEach((x) => { const k = x[campo] || '__SIN__'; cuenta[k] = (cuenta[k] || 0) + 1; });
+    (fp[clave] || []).forEach((k) => { if (!(k in cuenta)) cuenta[k] = 0; });
+    const vals = Object.keys(cuenta).sort((a, b) => (a === '__SIN__') - (b === '__SIN__') || a.localeCompare(b, 'es'));
+    const marc = new Set(fp[clave] || vals);
+    U.modal(campo === 'persona' ? 'Personas en el reporte' : 'Empresas en el reporte',
+      '<div class="tar-quien"><input type="search" id="qQ" placeholder="Buscar…"><div class="tar-quien-bt"><button type="button" class="ic-btn sec chico" id="qTodas">Todas</button><button type="button" class="ic-btn sec chico" id="qNinguna">Ninguna</button></div>' +
+      '<div class="tar-quien-lista">' + vals.map((v) => '<label data-n="' + esc(U.norm(v === '__SIN__' ? sinDato : v)) + '"><input type="checkbox" value="' + esc(v) + '"' + (marc.has(v) ? ' checked' : '') + '><span>' + esc(v === '__SIN__' ? sinDato : v) + '</span><small>' + cuenta[v] + '</small></label>').join('') + '</div>' +
+      '<p class="sec" style="margin:8px 0 0">El número es cuántos pendientes tiene hoy con el tipo y las fechas elegidos.</p>' +
+      '<div class="ic-acciones"><button type="button" class="ic-btn sec" id="qNo">Cancelar</button><button type="button" class="ic-btn" id="qOk">Aplicar</button></div></div>', (m) => {
+      const cajas = () => Array.from(m.querySelectorAll('.tar-quien-lista input'));
+      m.querySelector('#qQ').oninput = (e) => { const q = U.norm(e.target.value); m.querySelectorAll('.tar-quien-lista label').forEach((l) => { l.hidden = !!q && l.dataset.n.indexOf(q) < 0; }); };
+      m.querySelector('#qTodas').onclick = () => cajas().forEach((x) => { if (!x.closest('label').hidden) x.checked = true; });
+      m.querySelector('#qNinguna').onclick = () => cajas().forEach((x) => { if (!x.closest('label').hidden) x.checked = false; });
+      m.querySelector('#qNo').onclick = U.cerrarModal;
+      m.querySelector('#qOk').onclick = () => {
+        const L2 = cajas().filter((x) => x.checked).map((x) => x.value);
+        if (!L2.length) { U.aviso('Elige al menos una', 'warn'); return; }
+        fp[clave] = L2.length === vals.length ? null : L2;
+        U.cerrarModal(); alAplicar();
+      };
+    });
+  }
   function vistaPendientes(c) {
     const sel = (id, op, v) => '<select id="' + id + '">' + U.opcionesHTML(op, v) + '</select>';
     const ops = U.opcionesPersonal(App.personal).map((o) => [o[1].replace(/ — inactivo$/, ''), o[1], o[2]]);
@@ -410,8 +439,7 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
       '<button class="ic-btn sec" id="bCopiar">Copiar texto</button><button class="ic-btn sec" id="bExcelP">⬇ Excel</button><button class="ic-btn" id="bPdfP">⬇ PDF</button></div>' +
       '<div class="ic-filtros"><div class="ic-chips" id="chPor"><button data-p="persona">Por persona</button><button data-p="cliente">Por cliente</button></div>' +
         sel('pOri', [['', 'Tareas y Agenda (combinado)'], ['TAR', 'Solo Tareas (Gestión Cliente)'], ['PRG', 'Solo Agenda (Programación)']], fp.origen) +
-        '<select id="pPer"></select>' +
-        '<input id="pCli" list="dlPendCli" placeholder="Cliente (cualquier parte del nombre)" value="' + esc(fp.cliente) + '" style="min-width:220px"><datalist id="dlPendCli">' + clientes.map((n) => '<option value="' + esc(n) + '">').join('') + '</datalist>' +
+        '<button type="button" class="ic-btn sec" id="bSelPer"></button><button type="button" class="ic-btn sec" id="bSelCli"></button>' +
         '<input type="search" id="pQ" placeholder="Buscar…" value="' + esc(fp.q) + '" style="flex:1;min-width:160px">' +
         '<span class="tar-rango"><label>Desde <input type="date" id="pDesde" value="' + esc(fp.desde) + '"></label><label>Hasta <input type="date" id="pHasta" value="' + esc(fp.hasta) + '"></label>' +
         '<button type="button" class="ic-btn sec chico" data-prng="sem">Esta semana</button><button type="button" class="ic-btn sec chico" data-prng="mes">Este mes</button><button type="button" class="ic-btn sec chico" data-prng="">Quitar fechas</button></span>' +
@@ -419,8 +447,10 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
     fijarCabecera(c);
     const pintar = () => {
       const todos = pendientes(), L = pendFiltrados(), G2 = agrupar(L);
-      const extras = Array.from(new Set(todos.map((x) => x.persona).filter((n) => n && !ops.some((o) => o[0] === n)))).sort();
-      c.querySelector('#pPer').innerHTML = U.opcionesHTML([['', 'Todas las personas']].concat(ops).concat(extras.map((n) => [n, n, 'Valor anterior'])).concat([['__SIN__', 'Sin responsable']]), fp.persona);
+      const txtSel = (L2, todas, una) => !L2 ? todas : L2.length === 1 ? una + ': ' + (L2[0] === '__SIN__' ? 'sin dato' : L2[0]) : una + ': ' + L2.length + ' elegidas';
+      c.querySelector('#bSelPer').textContent = '👤 ' + txtSel(fp.selPer, 'Todas las personas', 'Personas') + ' ▾';
+      c.querySelector('#bSelCli').textContent = '🏢 ' + txtSel(fp.selCli, 'Todas las empresas', 'Empresas') + ' ▾';
+      c.querySelector('#bSelPer').classList.toggle('on', !!fp.selPer); c.querySelector('#bSelCli').classList.toggle('on', !!fp.selCli);
       c.querySelectorAll('#chPor button').forEach((b) => b.classList.toggle('activo', b.dataset.p === fp.por));
       const nP = L.filter((x) => x.origen === 'PRG').length, nT = L.length - nP, nA = L.filter((x) => x.atraso).length;
       const nSinF = (fp.desde || fp.hasta) ? todos.filter((x) => !x.fecha && (!fp.origen || x.origen === fp.origen)).length : 0;
@@ -436,8 +466,8 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
     };
     c.querySelectorAll('#chPor button').forEach((b) => { b.onclick = () => { fp.por = b.dataset.p; pintar(); }; });
     c.querySelector('#pOri').onchange = (e) => { fp.origen = e.target.value; pintar(); };
-    c.querySelector('#pPer').onchange = (e) => { fp.persona = e.target.value; pintar(); };
-    const cli = c.querySelector('#pCli'); cli.oninput = cli.onchange = () => { fp.cliente = cli.value; pintar(); };
+    c.querySelector('#bSelPer').onclick = () => elegirQuienes('persona', pintar);
+    c.querySelector('#bSelCli').onclick = () => elegirQuienes('cliente', pintar);
     c.querySelector('#pQ').oninput = (e) => { fp.q = e.target.value; pintar(); };
     c.querySelector('#pDesde').onchange = (e) => { fp.desde = e.target.value; pintar(); };
     c.querySelector('#pHasta').onchange = (e) => { fp.hasta = e.target.value; pintar(); };
