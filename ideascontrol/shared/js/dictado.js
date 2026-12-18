@@ -2,7 +2,8 @@
    IDEAS CONTROL · Dictado por voz para comentarios y bitácoras
    shared/js/dictado.js — agrega «🎙 Dictar» junto a los cuadros de comentario.
    - Usa el reconocimiento de voz del navegador (Chrome, Edge, Android; Safari con límites). Sin costo.
-     El navegador envía la voz a su servicio (Google o Apple) para reconocerla. Donde no existe, no aparece el botón.
+     El navegador envía la voz a su servicio (Google o Apple) para reconocerla. Donde no existe (Firefox), el botón
+     aparece igual y al pulsarlo explica que hay que usar Chrome o Edge.
    - Máximo 30 segundos por nota (se corta sola). El texto se agrega al cuadro: la persona lo revisa antes de guardar.
    - Uso: IC.dictado.auto(['#segTexto', 'textarea[name=comentario]']) — encuentra los cuadros aunque se creen después.
    ===================================================================== */
@@ -26,7 +27,7 @@
   }
 
   function agregar(ta) {
-    if (!SR || !ta || ta.dataset.dictado) return;
+    if (!ta || ta.dataset.dictado) return;
     ta.dataset.dictado = '1'; estilos();
     const caja = document.createElement('div'); caja.className = 'ic-dicta';
     caja.innerHTML = '<button type="button" title="Dictar el comentario (máximo ' + MAX + ' segundos)">🎙 Dictar</button><span class="est"></span>';
@@ -40,6 +41,7 @@
       est.textContent = msg || ''; if (activo === parar) activo = null;
     }
     b.addEventListener('click', () => {
+      if (!SR) { est.textContent = 'Este navegador no permite dictar. Usa Chrome o Edge (en iPhone, Safari).'; return; }
       if (rec && b.classList.contains('on')) { parar('Listo: revisa el texto antes de agregarlo.'); return; }
       if (activo) activo();
       rec = new SR(); rec.lang = 'es-CO'; rec.continuous = true; rec.interimResults = true;
@@ -74,7 +76,6 @@
     disponible: !!SR,
     agregar,
     auto(selectores) {
-      if (!SR) return;
       const sel = [].concat(selectores).join(',');
       const revisar = (raiz) => { if (raiz.querySelectorAll) raiz.querySelectorAll(sel).forEach(agregar); if (raiz.matches && raiz.matches(sel)) agregar(raiz); };
       const iniciar = () => {
