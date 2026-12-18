@@ -320,7 +320,7 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
     });
     (actsPend || []).filter((a) => PEND_AG.indexOf(a.estado) >= 0 && !a.pry_id && !a.tar_id && a.tipo !== 'AUS' && a.tipo !== 'OFI').forEach((a) => {
       const tipo = (App.tipos.find((x) => x.Title === a.tipo) || {}).nombre || a.tipo || 'Actividad', p = persona(a.tecnico_id);
-      const det = [a.sede || a.sitio, a.equipos ? a.equipos + ' equipo' + (a.equipos == 1 ? '' : 's') : '', resumir(a.observaciones, 90)].filter(Boolean).join(' · ');
+      const det = [a.sede || a.sitio, a.equipos ? a.equipos + ' equipo' + (a.equipos == 1 ? '' : 's') : ''].filter(Boolean).join(' · ');   // sin observaciones: la bitácora no va en el reporte
       const d = a.fecha ? difDias(a.fecha, hoy()) : null;
       L.push({ origen: 'PRG', id: a.Title, persona: p ? p.nombre : (a.tecnico_id || ''), cliente: a.cliente || '', texto: tipo + (det ? ' — ' + det : ''),
         estado: ESTADOS_AG[a.estado] || a.estado, fecha: a.fecha, etqFecha: 'Agendada', atraso: d !== null && d < 0 && !esEsperaAg(a.estado) ? -d : 0, extra: '' });

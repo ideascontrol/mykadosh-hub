@@ -419,3 +419,4 @@ INSTALACIÓN:
 - «⬇ PDF» descarga el listado como se ve (filtros, agrupado por persona o por cliente), en carta horizontal, con logo,
   filtros aplicados, quién lo generó y páginas numeradas. Usa jsPDF 2.5.1 y jspdf-autotable 3.8.2 (cdn.jsdelivr), que
   se cargan solo al pulsar el botón. «Copiar texto» y «Excel» también respetan el rango.
+- v0.3.5: Pendientes (pantalla, PDF, Excel y texto) ya no muestra las observaciones/bitácora de la agenda.
