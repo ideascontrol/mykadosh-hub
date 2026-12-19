@@ -29,7 +29,7 @@ body.conapp{font-size:14px}
 .marco{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
 .nav{background:#0d69a8;color:#fff;display:flex;flex-direction:column;padding:16px 12px;position:sticky;top:0;height:100vh}
 .nav-logo{background:#fff;border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;margin-bottom:18px}
-.nav-logo img{height:26px}.nav-logo b{display:block;color:var(--azul);font-size:14px;line-height:1.1}.nav-logo span{font-size:9.5px;letter-spacing:1.4px;color:#159090;font-weight:700}
+.nav-logo img{height:26px}.nav-logo b{display:block;color:var(--azul);font-size:14px;line-height:1.1}.nav-logo span{display:block;font-size:8px;letter-spacing:.8px;color:#159090;font-weight:700;white-space:nowrap}
 .nav-sec{font-size:11px;letter-spacing:1.6px;font-weight:700;color:#bcd8ee;margin:6px 10px 6px}
 .nav a{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none;padding:9px 10px;border-radius:9px;font-weight:500;font-size:14.5px}
 .nav a i{font-size:20px;opacity:.95}.nav a:hover{background:rgba(255,255,255,.1)}
@@ -188,3 +188,4 @@ body.sin-scroll{overflow:hidden}
 .sem.ok{color:#1f6f43}.sem.bajo{color:#8a5a00}
 .ind-tabla td{vertical-align:middle}.ind-tabla tbody tr{cursor:default}.ind-tabla tbody tr.clic{cursor:pointer}
 .pagin{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px}
+.bh li.bh-tot{border-top:1px solid var(--linea);margin-top:4px;padding-top:7px;font-weight:700}

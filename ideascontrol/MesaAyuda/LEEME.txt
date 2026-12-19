@@ -122,3 +122,5 @@ PENDIENTE AL 13 DIC 2026 (se retoma el 14)
   paginada con búsqueda, estado y dentro/fuera del SLA). Clic en un técnico o cliente filtra el tablero.
   Administrador, Director y Gerencia ven todo; un técnico ve solo sus casos (2312-MAN-OPE §5).
 - Pendiente: exportar a Excel con registro en auditoría (2312-MAN-OPE §10.3) y el reporte para Bonos.
+- v0.4.1: «SOPORTE TÉCNICO» del menú en una línea y más pequeño; sin la frase bajo «Indicadores»; CSAT de clientes
+  con 2 decimales; total en «Por categoría»; resolución promedio por técnico en horas con 1 decimal.

@@ -432,6 +432,7 @@ window.MesaApp = (function () {
   const horas = (m) => (m == null ? '—' : m >= 60 ? (m / 60).toLocaleString('es-CO', { maximumFractionDigits: 1 }) + ' h' : Math.round(m) + ' min');
   const pctTxt = (v) => (v == null ? '—' : Number(v).toLocaleString('es-CO', { maximumFractionDigits: 1 }) + ' %');
   const num = (v) => (v == null ? '—' : Number(v).toLocaleString('es-CO'));
+  const dec = (v, n) => (v == null ? '—' : Number(v).toLocaleString('es-CO', { minimumFractionDigits: n, maximumFractionDigits: n }));
   const mesTxt = (d) => new Date(d + 'T12:00:00').toLocaleDateString('es-CO', { month: 'short', year: '2-digit' }).replace('.', '');
   const hoyISO = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
 
@@ -459,8 +460,7 @@ window.MesaApp = (function () {
     }
     const op = I.op;
     pg.innerHTML =
-      '<div class="tit"><div><h1>Indicadores</h1><p class="sub">Indicadores de 2300-MAN-OPE §19 con las metas de 2312-MAN-OPE. Tiempos en horas hábiles (horario de soporte).' +
-      (veTodo() ? '' : ' · <span class="chip gris">Ves solo tus casos</span>') + '</p></div>' +
+      '<div class="tit"><div><h1>Indicadores</h1>' + (veTodo() ? '' : '<p class="sub"><span class="chip gris">Ves solo tus casos</span></p>') + '</div>' +
       '<label class="fuente">Datos <select id="iFuente"><option value="demo"' + (I.fuente === 'demo' ? ' selected' : '') + '>Histórico ficticio (demo)</option><option value="real"' + (I.fuente === 'real' ? ' selected' : '') + '>Casos reales</option></select></label></div>' +
       (I.fuente === 'demo' ? '<div class="aviso amb-f demo-aviso"><i class="ti ti-flask"></i> Estás viendo <b>datos inventados</b> para probar los reportes: empresas, contactos, casos y encuestas ficticios. No son clientes ni casos reales.</div>' : '') +
       '<div class="tabs"><a href="#/indicadores" class="' + (tab === 'tablero' ? 'act' : '') + '">Tablero</a><a href="#/indicadores/casos" class="' + (tab === 'casos' ? 'act' : '') + '">Casos</a></div>' +
@@ -528,11 +528,11 @@ window.MesaApp = (function () {
       '<div class="card ind-card"><h2>Por prioridad</h2>' + tabla(['Prioridad', 'Casos', 'Cerrados', 'SLA respuesta', 'SLA resolución', 'Resolución promedio'],
         d.por_prioridad.map((x) => [chipPrio(x.k), num(x.n), num(x.cerrados), semaforo(x.cumple_resp), semaforo(x.cumple_resol), horas(x.prom_resol)])) + '</div>' +
       '<div class="card ind-card"><h2>Por técnico</h2>' + tabla(['Técnico', 'Casos', 'Cerrados', 'SLA resolución', 'Resolución promedio', 'Resueltos en N1', 'CSAT'],
-        d.por_tecnico.map((x) => ['<button type="button" class="lnk" data-ag="' + esc(x.id || '') + '">' + esc(x.k) + '</button>', num(x.n), num(x.cerrados), semaforo(x.cumple_resol), horas(x.prom_resol), pctTxt(x.n1), x.csat == null ? '—' : Number(x.csat).toLocaleString('es-CO')])) + '</div>' +
+        d.por_tecnico.map((x) => ['<button type="button" class="lnk" data-ag="' + esc(x.id || '') + '">' + esc(x.k) + '</button>', num(x.n), num(x.cerrados), semaforo(x.cumple_resol), x.prom_resol == null ? '—' : dec(x.prom_resol / 60, 1) + ' h', pctTxt(x.n1), x.csat == null ? '—' : Number(x.csat).toLocaleString('es-CO')])) + '</div>' +
       '<div class="card ind-card"><h2>Clientes con más casos</h2>' + tabla(['Empresa', 'Casos', 'SLA resolución', 'CSAT'],
-        d.por_cliente.map((x) => ['<button type="button" class="lnk" data-emp="' + esc(x.id) + '">' + esc(x.k) + '</button>', num(x.n), semaforo(x.cumple_resol), x.csat == null ? '—' : Number(x.csat).toLocaleString('es-CO')])) + '</div>' +
+        d.por_cliente.map((x) => ['<button type="button" class="lnk" data-emp="' + esc(x.id) + '">' + esc(x.k) + '</button>', num(x.n), semaforo(x.cumple_resol), dec(x.csat, 2)])) + '</div>' +
       '<div class="ind-g2">' +
-      '<div class="card ind-card"><h2>Por categoría</h2>' + barrasH(d.por_categoria.map((x) => ({ k: (A.cats.find((c2) => c2.codigo === x.k) || {}).nombre || x.k, n: x.n }))) + '</div>' +
+      '<div class="card ind-card"><h2>Por categoría</h2>' + barrasH(d.por_categoria.map((x) => ({ k: (A.cats.find((c2) => c2.codigo === x.k) || {}).nombre || x.k, n: x.n })), true) + '</div>' +
       '<div class="card ind-card"><h2>Subcategorías con más casos</h2>' + barrasH(d.por_subcategoria) + '</div>' +
       '<div class="card ind-card"><h2>Tipologías con más casos</h2>' + barrasH(d.por_tipologia) + '</div>' +
       '<div class="card ind-card"><h2>Distribución de la satisfacción</h2>' + barrasH([5, 4, 3, 2, 1].map((v) => ({ k: v + (v === 1 ? ' · Muy insatisfecho' : v === 5 ? ' · Muy satisfecho' : ''), n: (d.csat_dist.find((x) => x.k === v) || {}).n || 0 }))) + '</div>' +
@@ -569,11 +569,12 @@ window.MesaApp = (function () {
     if (meta) svg += '<line x1="0" x2="' + W + '" y1="' + y(meta) + '" y2="' + y(meta) + '" class="meta"/><text x="' + W + '" y="' + (y(meta) - 4) + '" text-anchor="end" class="eje meta-t">Meta ' + meta + ' %</text>';
     return svg + '</svg>';
   }
-  function barrasH(lst) {
+  function barrasH(lst, conTotal) {
     if (!lst || !lst.length) return '<p class="peq">Sin datos.</p>';
     const max = Math.max(1, ...lst.map((x) => x.n)), tot = lst.reduce((s2, x) => s2 + x.n, 0);
     return '<ul class="bh">' + lst.map((x) => '<li title="' + esc(x.k + ': ' + num(x.n) + ' (' + pctTxt(tot ? 100 * x.n / tot : 0) + ')') + '"><span class="bh-k">' + esc(x.k) + '</span>' +
-      '<span class="bh-b"><i style="width:' + (100 * x.n / max).toFixed(1) + '%"></i></span><span class="bh-n">' + num(x.n) + '</span></li>').join('') + '</ul>';
+      '<span class="bh-b"><i style="width:' + (100 * x.n / max).toFixed(1) + '%"></i></span><span class="bh-n">' + num(x.n) + '</span></li>').join('') +
+      (conTotal ? '<li class="bh-tot"><span class="bh-k">Total</span><span></span><span class="bh-n">' + num(tot) + '</span></li>' : '') + '</ul>';
   }
 
   async function cargarCasos() {
