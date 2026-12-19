@@ -128,3 +128,11 @@ PENDIENTE AL 13 DIC 2026 (se retoma el 14)
   Generales verde agua; también en subcategorías y tipologías, con leyenda); cumplimiento por mes en verde si cumple
   la meta y naranja si está debajo; satisfacción de azul (5) a rojo (1) con gris en 3; causa raíz violeta y tipo de
   solución magenta. Los tres colores de categoría son los primeros de la paleta validada para daltonismo.
+
+PENDIENTE AL 18 DIC 2026 (se retoma el 19)
+- Sincronización automática Portal → Mesa (decisión de Martín): empresas, sedes, contactos y técnicos desde las listas
+  de SharePoint (MAE_Empresas, MAE_Sucursales, MAE_Contactos, OPE_Tecnicos). Requiere un segundo registro en Entra ID
+  con permiso de aplicación de solo lectura en SharePoint; Martín pega el secreto directo en Supabase (nunca en el chat
+  ni en el repositorio). Hasta entonces el formulario público solo encuentra las empresas de prueba.
+- Después: cargar técnicos (Andrés, David, Juan Pablo, Leonardo), correos de confirmación y avisos, «Ver mis casos»,
+  exportar indicadores a Excel, permisos en la base para Gerencia (solo consulta).
