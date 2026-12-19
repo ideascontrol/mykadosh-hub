@@ -108,5 +108,17 @@ PENDIENTE AL 13 DIC 2026 (se retoma el 14)
   1.948 casos del 18 jun al 18 dic 2026 (15,1 por día hábil, entre 10 y 20; 1,6 en fines de semana y festivos),
   catálogo, matriz de prioridad y SLA reales; 88,2 % de respuestas y 78,6 % de resoluciones dentro del SLA;
   1.764 cerrados, 86 cancelados, 98 activos o resueltos. 1.764 encuestas enviadas, 449 respondidas (25,5 %),
-  satisfacción promedio 4,22 (80,6 % con 4 o 5). Misma semilla = mismos datos.
+  satisfacción promedio 4,17 (78,8 % con 4 o 5). Misma semilla = mismos datos.
 - NO son datos reales. Se borra todo con «drop schema demo cascade» (pedir autorización).
+
+18 de diciembre de 2026 · v0.4.0 · Indicadores
+- Se quitó «+ Nueva» de la clasificación del caso (el catálogo se maneja solo en Configuración › Tipologías).
+- 0011_indicadores.sql (aplicada y probada): public.ind_base, public.indicadores y public.indicadores_casos.
+  Calculan en la base los indicadores de 2312-MAN-OPE §10.1 (2300-MAN-OPE §19) con filtros por periodo, empresa,
+  línea, técnico y prioridad, sobre el histórico ficticio (fuente demo) o los casos reales (fuente real).
+- Menú Seguimiento › Indicadores: aviso visible cuando son datos ficticios; pestaña Tablero (tarjetas con meta:
+  SLA ≥ 95 %, N1 ≥ 70 %, CSAT ≥ 4,5; casos y cumplimiento por mes; por prioridad, técnico y cliente; categoría,
+  subcategoría, tipología, causa raíz, tipo de solución y distribución de la satisfacción) y pestaña Casos (lista
+  paginada con búsqueda, estado y dentro/fuera del SLA). Clic en un técnico o cliente filtra el tablero.
+  Administrador, Director y Gerencia ven todo; un técnico ve solo sus casos (2312-MAN-OPE §5).
+- Pendiente: exportar a Excel con registro en auditoría (2312-MAN-OPE §10.3) y el reporte para Bonos.

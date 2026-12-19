@@ -8,7 +8,7 @@
 -- Se puede volver a generar: borra y llena de nuevo las tablas de demo (misma semilla = mismos datos).
 
 truncate demo.encuesta_respuestas, demo.encuesta_envios, demo.tickets, demo.contactos, demo.empresas, demo.agentes;
-select setseed(0.1842);
+select setseed(0.1842);   -- las respuestas de la encuesta se generaron con setseed(0.2718) tras una corrección
 
 insert into demo.agentes (id, nombre, rol) values
   ('MM', 'Martín Molina', 'ADMIN'), ('AN', 'Andrés', 'AGENTE'), ('DA', 'David', 'AGENTE'), ('JP', 'Juan Pablo', 'AGENTE'), ('LE', 'Leonardo', 'AGENTE');
@@ -140,6 +140,10 @@ update demo.tickets set estado = 'RESUELTO', cerrado_en = null, razon_cierre = n
 update demo.tickets set cerrado_en = null where estado = 'CANCELADO' and cerrado_en > now();
 update demo.tickets set estado = 'ABIERTO', asignado_a = null where estado = 'EN_PROGRESO' and creado_en > now() - interval '3 hours' and random() < 0.4;
 
+-- Los casos que no han tenido primera respuesta o solución no llevan esos tiempos
+update demo.tickets set min_respuesta = null where primera_respuesta_en is null;
+update demo.tickets set min_resolucion = null where resuelto_en is null;
+
 -- Encuesta CSAT v1 (2308-FOR-OPE) a los casos cerrados; responde ~25 %
 insert into demo.encuesta_envios (id, ticket_id, contacto_id, enviado_en, vence_en, respondido_en)
 select row_number() over (order by t.cerrado_en), t.id, t.contacto_id, t.cerrado_en, t.cerrado_en + interval '5 days',
@@ -153,8 +157,9 @@ select e.id, q.pid, q.num, q.txt
   join demo.tickets t on t.id = e.ticket_id
   cross join lateral (select case when t.cumple_resolucion then
                                    (array[5,5,5,5,5,5,5,5,5,5,5,4,4,4,4,4,4,3,3,2])[1 + floor(random() * 20)::int]
-                                 else (array[5,5,5,5,5,4,4,4,4,4,4,3,3,3,3,3,2,2,1,1])[1 + floor(random() * 20)::int] end as b) s
-  cross join lateral (values
+                                 else (array[5,5,5,5,5,4,4,4,4,4,4,3,3,3,3,3,2,2,1,1])[1 + floor(random() * 20)::int] end as b
+                       where e.id is not null) s      -- e.id evita que Postgres reutilice el valor aleatorio entre filas
+  cross join lateral (select * from (values
     (7,  s.b, null::text),
     (8,  null, case when s.b >= 4 then (array['Atención rápida y amable','El técnico resolvió el problema en la primera visita','Buena comunicación durante el caso','Solucionaron sin afectar la operación','Explicaron claramente la causa'])[1 + floor(random() * 5)::int]
                     when s.b = 3 then (array['Se resolvió, pero tardó más de lo esperado','Tuvimos que insistir para tener respuesta','La solución fue parcial'])[1 + floor(random() * 3)::int]
@@ -169,5 +174,5 @@ select e.id, q.pid, q.num, q.txt
                     else (array['Sí','Sí','Parcialmente','Parcialmente','No','No'])[1 + floor(random() * 6)::int] end),
     (15, null, case when (s.b <= 2 and random() < 0.7) or random() < 0.08 then 'Sí' else 'No' end),
     (16, null, case when random() < 0.4 then (array['Avisar por WhatsApp el avance del caso','Mantener al mismo técnico','Dar un tiempo estimado de solución','Capacitar a más personas de nuestro equipo','Seguir así'])[1 + floor(random() * 5)::int] end)
-  ) as q(pid, num, txt)
+  ) v(pid, num, txt) where e.id is not null) as q
  where e.respondido_en is not null and (q.num is not null or q.txt is not null);

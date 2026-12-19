@@ -92,6 +92,8 @@ window.MesaApp = (function () {
       '<a href="#/tickets/mios" data-n="mios"><i class="ti ti-user-check"></i>Míos<em id="nMios"></em></a>' +
       '<a href="#/tickets/por-asignar" data-n="por-asignar"><i class="ti ti-inbox"></i>Por asignar<em id="nPorAsignar" class="alerta"></em></a>' +
       '<a href="#/tickets/cerrados" data-n="cerrados"><i class="ti ti-archive"></i>Cerrados</a>' +
+      '<div class="nav-sec">SEGUIMIENTO</div>' +
+      '<a href="#/indicadores" data-n="indicadores"><i class="ti ti-chart-bar"></i>Indicadores</a>' +
       '<div class="nav-sec">CONFIGURACIÓN</div>' +
       '<a href="#/tipologias" data-n="tipologias"><i class="ti ti-category"></i>Tipologías</a>' +
       '<div class="nav-pie"><span class="avatar">' + esc(ini) + '</span><div><b>' + esc(p.nombre) + '</b><span>' + esc(rolTxt(p)) + '</span></div></div>' +
@@ -121,6 +123,7 @@ window.MesaApp = (function () {
     const m = h.match(/^#\/caso\/(\d+)/);
     document.querySelectorAll('.nav a').forEach((a) => a.classList.remove('act'));
     if (m) return verCaso(Number(m[1]));
+    if (/^#\/indicadores/.test(h)) { const t = document.querySelector('.nav a[data-n="indicadores"]'); if (t) t.classList.add('act'); return verIndicadores(/casos/.test(h) ? 'casos' : 'tablero'); }
     if (/^#\/tipologias/.test(h)) { const t = document.querySelector('.nav a[data-n="tipologias"]'); if (t) t.classList.add('act'); return verTipologias(); }
     const v = (h.match(/^#\/tickets\/([a-z-]+)/) || [])[1] || 'activos';
     const a = document.querySelector('.nav a[data-n="' + v + '"]'); if (a) a.classList.add('act');
@@ -292,8 +295,8 @@ window.MesaApp = (function () {
       '<div class="g2"><label>Tipo<select id="kTipo">' + ops(TIPOS, t.tipo) + '</select></label>' +
       '<label>Nivel<select id="kNivel">' + ops({ N1: 'N1', N2: 'N2', N3: 'N3 · fabricante' }, t.nivel) + '</select></label></div>' +
       '<label>Categoría<select id="kCat"><option value="">Elige…</option>' + A.cats.map((x) => '<option value="' + esc(x.codigo) + '"' + (x.codigo === t.categoria ? ' selected' : '') + '>' + esc(x.nombre) + '</option>').join('') + '</select></label>' +
-      '<label><span class="lbl-fila">Subcategoría' + (esAdmin() ? '<button type="button" class="lnk chico" data-nueva="sub">+ Nueva</button>' : '') + '</span><select id="kSub"><option value="">Elige…</option>' + subs.map((x) => '<option value="' + esc(x.codigo) + '"' + (x.codigo === t.subcategoria ? ' selected' : '') + '>' + esc(x.codigo + ' · ' + x.nombre) + '</option>').join('') + '</select></label>' +
-      '<label><span class="lbl-fila">Tipología' + (esAdmin() ? '<button type="button" class="lnk chico" data-nueva="tip">+ Nueva</button>' : '') + '</span><select id="kTip"><option value="">Elige…</option>' + tips.map((x) => '<option value="' + x.id + '"' + (x.id === t.tipologia_id ? ' selected' : '') + '>' + esc(x.nombre) + '</option>').join('') + '</select></label>' +
+      '<label>Subcategoría<select id="kSub"><option value="">Elige…</option>' + subs.map((x) => '<option value="' + esc(x.codigo) + '"' + (x.codigo === t.subcategoria ? ' selected' : '') + '>' + esc(x.codigo + ' · ' + x.nombre) + '</option>').join('') + '</select></label>' +
+      '<label>Tipología<select id="kTip"><option value="">Elige…</option>' + tips.map((x) => '<option value="' + x.id + '"' + (x.id === t.tipologia_id ? ' selected' : '') + '>' + esc(x.nombre) + '</option>').join('') + '</select></label>' +
       '<div class="g2"><label>Impacto<select id="kImp">' + ops(IMPACTOS, t.impacto, 'Elige…') + '</select></label>' +
       '<label>Urgencia<select id="kUrg">' + ops(URGENCIAS, t.urgencia, 'Elige…') + '</select></label></div>' +
       '<p class="peq" id="kPrio"></p>' +
@@ -406,16 +409,6 @@ window.MesaApp = (function () {
     kSub.onchange = () => {
       kTip.innerHTML = '<option value="">Elige…</option>' + A.tips.filter((x) => x.subcategoria === kSub.value).map((x) => '<option value="' + x.id + '">' + esc(x.nombre) + '</option>').join('');
     };
-    document.querySelectorAll('[data-nueva]').forEach((b) => {
-      b.onclick = (ev) => {
-        ev.preventDefault();
-        abrirClasif({ cat: kCat.value, sub: kSub.value }, (r) => {
-          kCat.innerHTML = '<option value="">Elige…</option>' + A.cats.map((x) => '<option value="' + esc(x.codigo) + '">' + esc(x.nombre) + '</option>').join('');
-          kCat.value = r.cat; kCat.onchange(); kSub.value = r.sub; kSub.onchange(); kTip.value = String(r.tip);
-          $('#kErr').textContent = ''; alertar('Quedó elegida en la clasificación: falta «Guardar clasificación».');
-        });
-      };
-    });
     const prio = () => {
       const i = $('#kImp').value, u = $('#kUrg').value;
       $('#kPrio').innerHTML = i && u ? 'La prioridad la calcula la matriz de 2300-MAN-OPE al guardar.' : 'Con impacto y urgencia se calcula la prioridad y empieza a correr el SLA.';
@@ -428,6 +421,188 @@ window.MesaApp = (function () {
       impacto: $('#kImp').value || null, urgencia: $('#kUrg').value || null,
       caso_fabricante: $('#kFab').value.trim() || null, incidente_mayor: $('#kMayor').checked
     }, '#kErr', ev.currentTarget);
+  }
+
+  // ---------- Indicadores (2312-MAN-OPE §10.1; cálculo en la base: public.indicadores, 0011) ----------
+  // Fuente «demo»: histórico ficticio del esquema demo. Fuente «real»: tickets reales.
+  // Administrador y Gerencia ven todo; un técnico ve solo los suyos (2312-MAN-OPE §5, «Ver indicadores»).
+  const METAS = { cumple: 95, n1: 70, csat: 4.5 };
+  const I = { fuente: 'demo', f: { desde: '', hasta: '', empresa: '', linea: '', agente: '', prioridad: '' }, casos: { q: '', estado: '', cumple: '', desde_fila: 0 } };
+  const veTodo = () => !!(A.yo && (A.yo.rol === 'ADMIN' || A.yo.es_gerencia || A.yo.es_director));
+  const horas = (m) => (m == null ? '—' : m >= 60 ? (m / 60).toLocaleString('es-CO', { maximumFractionDigits: 1 }) + ' h' : Math.round(m) + ' min');
+  const pctTxt = (v) => (v == null ? '—' : Number(v).toLocaleString('es-CO', { maximumFractionDigits: 1 }) + ' %');
+  const num = (v) => (v == null ? '—' : Number(v).toLocaleString('es-CO'));
+  const mesTxt = (d) => new Date(d + 'T12:00:00').toLocaleDateString('es-CO', { month: 'short', year: '2-digit' }).replace('.', '');
+  const hoyISO = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+
+  function filtroAgente(op) {
+    if (veTodo()) return I.f.agente;
+    // Técnico: solo sus casos. En la demo se reconoce por el primer nombre; en datos reales, por su registro.
+    if (I.fuente === 'real') return A.yo ? A.yo.id : '__nadie';
+    const pn = sinTilde(String(A.perfil.nombre || '').split(' ')[0]);
+    const a = (op.agentes || []).find((x) => sinTilde(String(x.k).split(' ')[0]) === pn);
+    return a ? a.id : '__nadie';
+  }
+  function params(extra) {
+    return Object.assign({ fuente: I.fuente }, I.f, { agente: filtroAgente(I.op || {}) }, extra || {});
+  }
+
+  async function verIndicadores(tab) {
+    $('#migas').innerHTML = '<b>Seguimiento</b> / Indicadores';
+    const pg = $('#pagina');
+    if (!I.op || I.opFuente !== I.fuente) {
+      pg.innerHTML = '<p class="cargando">Calculando indicadores…</p>';
+      const r = await A.sb.rpc('indicadores', { p: { fuente: I.fuente } });
+      if (r.error) { pg.innerHTML = '<div class="aviso err-gen">No se pudieron calcular los indicadores: ' + esc(r.error.message) + '</div>'; return; }
+      I.op = r.data.opciones; I.opFuente = I.fuente;
+      if (!I.f.desde && I.op.rango) { I.f.desde = I.op.rango.desde || ''; I.f.hasta = I.op.rango.hasta || ''; }
+    }
+    const op = I.op;
+    pg.innerHTML =
+      '<div class="tit"><div><h1>Indicadores</h1><p class="sub">Indicadores de 2300-MAN-OPE §19 con las metas de 2312-MAN-OPE. Tiempos en horas hábiles (horario de soporte).' +
+      (veTodo() ? '' : ' · <span class="chip gris">Ves solo tus casos</span>') + '</p></div>' +
+      '<label class="fuente">Datos <select id="iFuente"><option value="demo"' + (I.fuente === 'demo' ? ' selected' : '') + '>Histórico ficticio (demo)</option><option value="real"' + (I.fuente === 'real' ? ' selected' : '') + '>Casos reales</option></select></label></div>' +
+      (I.fuente === 'demo' ? '<div class="aviso amb-f demo-aviso"><i class="ti ti-flask"></i> Estás viendo <b>datos inventados</b> para probar los reportes: empresas, contactos, casos y encuestas ficticios. No son clientes ni casos reales.</div>' : '') +
+      '<div class="tabs"><a href="#/indicadores" class="' + (tab === 'tablero' ? 'act' : '') + '">Tablero</a><a href="#/indicadores/casos" class="' + (tab === 'casos' ? 'act' : '') + '">Casos</a></div>' +
+      '<div class="filtros ind-filtros">' +
+      '<label>Desde<input type="date" id="iDesde" value="' + esc(I.f.desde) + '"></label><label>Hasta<input type="date" id="iHasta" value="' + esc(I.f.hasta) + '"></label>' +
+      '<span class="presets"><button type="button" class="lnk chico" data-pre="30">Últimos 30 días</button><button type="button" class="lnk chico" data-pre="mes">Este mes</button><button type="button" class="lnk chico" data-pre="todo">Todo</button></span>' +
+      '<select id="iEmp"><option value="">Todas las empresas</option>' + (op.empresas || []).map((x) => '<option value="' + esc(x.id) + '"' + (I.f.empresa === x.id ? ' selected' : '') + '>' + esc(x.k) + '</option>').join('') + '</select>' +
+      '<select id="iLinea">' + ops({ Hardware: 'Hardware', Software: 'Software', Otro: 'Otro' }, I.f.linea, 'Todas las líneas') + '</select>' +
+      (veTodo() ? '<select id="iAg"><option value="">Todos los técnicos</option>' + (op.agentes || []).map((x) => '<option value="' + esc(x.id) + '"' + (I.f.agente === x.id ? ' selected' : '') + '>' + esc(x.k) + '</option>').join('') + '</select>' : '') +
+      '<select id="iPrio">' + ops(PRIORIDADES, I.f.prioridad, 'Todas las prioridades') + '</select>' +
+      '<button type="button" class="lnk chico" id="iLimpiar">Quitar filtros</button></div>' +
+      '<div id="iCuerpo"><p class="cargando">Calculando…</p></div>';
+    $('#iFuente').onchange = (e) => { I.fuente = e.target.value; I.f = { desde: '', hasta: '', empresa: '', linea: '', agente: '', prioridad: '' }; I.casos.desde_fila = 0; verIndicadores(tab); };
+    const cambiar = () => {
+      I.f.desde = $('#iDesde').value; I.f.hasta = $('#iHasta').value; I.f.empresa = $('#iEmp').value; I.f.linea = $('#iLinea').value;
+      I.f.agente = $('#iAg') ? $('#iAg').value : ''; I.f.prioridad = $('#iPrio').value; I.casos.desde_fila = 0;
+      cargarInd(tab);
+    };
+    ['#iDesde', '#iHasta', '#iEmp', '#iLinea', '#iAg', '#iPrio'].forEach((sel) => { const el = $(sel); if (el) el.onchange = cambiar; });
+    document.querySelectorAll('[data-pre]').forEach((b) => {
+      b.onclick = () => {
+        const hoy = hoyISO(), p = b.dataset.pre;
+        if (p === 'todo') { $('#iDesde').value = op.rango.desde || ''; $('#iHasta').value = op.rango.hasta || ''; }
+        if (p === 'mes') { $('#iDesde').value = hoy.slice(0, 8) + '01'; $('#iHasta').value = hoy; }
+        if (p === '30') { const d = new Date(hoy + 'T12:00:00'); d.setDate(d.getDate() - 29); $('#iDesde').value = d.toISOString().slice(0, 10); $('#iHasta').value = hoy; }
+        cambiar();
+      };
+    });
+    $('#iLimpiar').onclick = () => { I.f = { desde: op.rango.desde || '', hasta: op.rango.hasta || '', empresa: '', linea: '', agente: '', prioridad: '' }; verIndicadores(tab); };
+    cargarInd(tab);
+  }
+
+  async function cargarInd(tab) {
+    const c = $('#iCuerpo'); if (!c) return;
+    c.innerHTML = '<p class="cargando">Calculando…</p>';
+    if (tab === 'casos') return cargarCasos();
+    const r = await A.sb.rpc('indicadores', { p: params() });
+    if (r.error) { c.innerHTML = '<div class="aviso err-gen">' + esc(r.error.message) + '</div>'; return; }
+    const d = r.data, k = d.kpis;
+    if (!k.total) { c.innerHTML = '<p class="vacio">No hay casos con estos filtros.</p>'; return; }
+    const tarjeta = (tit, val, meta, ok, pie) => '<div class="kpi' + (ok === true ? ' ok' : ok === false ? ' bajo' : '') + '"><span class="kpi-t">' + esc(tit) + '</span><b>' + val + '</b>' +
+      (meta ? '<span class="kpi-m">' + (ok === true ? '<i class="ti ti-circle-check"></i>' : ok === false ? '<i class="ti ti-alert-triangle"></i>' : '') + esc(meta) + '</span>' : '') +
+      (pie ? '<span class="kpi-p">' + pie + '</span>' : '') + '</div>';
+    const cumpleOk = (v) => (v == null ? null : v >= METAS.cumple);
+    c.innerHTML =
+      '<div class="kpis">' +
+      tarjeta('Cumplimiento SLA de resolución', pctTxt(k.cumple_resol), 'Meta ≥ 95 %', cumpleOk(k.cumple_resol), num(k.cerrados) + ' cerrados') +
+      tarjeta('Cumplimiento SLA de respuesta', pctTxt(k.cumple_resp), 'Meta ≥ 95 %', cumpleOk(k.cumple_resp), 'Primera respuesta a tiempo') +
+      tarjeta('Tiempo promedio de respuesta', horas(k.prom_resp_min), 'Dentro del SLA vigente', null, 'Horas hábiles') +
+      tarjeta('Tiempo promedio de resolución', horas(k.prom_resol_min), 'Dentro del SLA vigente', null, 'Sin el tiempo en pausa') +
+      tarjeta('Resolución en Nivel 1', pctTxt(k.n1), 'Meta ≥ 70 %', k.n1 == null ? null : k.n1 >= METAS.n1, 'De los cerrados') +
+      tarjeta('Satisfacción (CSAT)', k.csat == null ? '—' : Number(k.csat).toLocaleString('es-CO') + ' / 5', 'Meta ≥ 4,5', k.csat == null ? null : k.csat >= METAS.csat, num(k.respondidas) + ' respuestas') +
+      tarjeta('Clientes satisfechos', pctTxt(k.satisfechos), 'Tendencia', null, 'Respuestas con 4 o 5') +
+      tarjeta('Respuesta a la encuesta', pctTxt(k.tasa_encuesta), 'Tendencia', null, num(k.respondidas) + ' de ' + num(k.encuestas) + ' enviadas') +
+      tarjeta('Tickets reabiertos', pctTxt(k.reabiertos), 'Minimizar', null, 'De los cerrados') +
+      tarjeta('Cerrados por falta de respuesta', pctTxt(k.falta_respuesta), 'Tendencia', null, 'Del cliente') +
+      tarjeta('Tiempo en espera del cliente', horas(k.prom_espera_min), 'Tendencia', null, 'Promedio por caso') +
+      tarjeta('Escalados al fabricante (N3)', num(k.n3), 'Tendencia', null, 'Casos') +
+      tarjeta('Casos del periodo', num(k.total), '', null, num(k.cerrados) + ' cerrados · ' + num(k.activos) + ' activos · ' + num(k.cancelados) + ' cancelados') +
+      '</div>' +
+      '<div class="ind-g2">' +
+      '<div class="card ind-card"><h2>Casos por mes</h2>' + barrasMes(d.por_mes, 'creados', (v) => num(v) + ' casos') + '</div>' +
+      '<div class="card ind-card"><h2>Cumplimiento del SLA de resolución por mes</h2>' + barrasMes(d.por_mes, 'cumple', (v) => pctTxt(v), 100, METAS.cumple) + '</div>' +
+      '</div>' +
+      '<div class="card ind-card"><h2>Por prioridad</h2>' + tabla(['Prioridad', 'Casos', 'Cerrados', 'SLA respuesta', 'SLA resolución', 'Resolución promedio'],
+        d.por_prioridad.map((x) => [chipPrio(x.k), num(x.n), num(x.cerrados), semaforo(x.cumple_resp), semaforo(x.cumple_resol), horas(x.prom_resol)])) + '</div>' +
+      '<div class="card ind-card"><h2>Por técnico</h2>' + tabla(['Técnico', 'Casos', 'Cerrados', 'SLA resolución', 'Resolución promedio', 'Resueltos en N1', 'CSAT'],
+        d.por_tecnico.map((x) => ['<button type="button" class="lnk" data-ag="' + esc(x.id || '') + '">' + esc(x.k) + '</button>', num(x.n), num(x.cerrados), semaforo(x.cumple_resol), horas(x.prom_resol), pctTxt(x.n1), x.csat == null ? '—' : Number(x.csat).toLocaleString('es-CO')])) + '</div>' +
+      '<div class="card ind-card"><h2>Clientes con más casos</h2>' + tabla(['Empresa', 'Casos', 'SLA resolución', 'CSAT'],
+        d.por_cliente.map((x) => ['<button type="button" class="lnk" data-emp="' + esc(x.id) + '">' + esc(x.k) + '</button>', num(x.n), semaforo(x.cumple_resol), x.csat == null ? '—' : Number(x.csat).toLocaleString('es-CO')])) + '</div>' +
+      '<div class="ind-g2">' +
+      '<div class="card ind-card"><h2>Por categoría</h2>' + barrasH(d.por_categoria.map((x) => ({ k: (A.cats.find((c2) => c2.codigo === x.k) || {}).nombre || x.k, n: x.n }))) + '</div>' +
+      '<div class="card ind-card"><h2>Subcategorías con más casos</h2>' + barrasH(d.por_subcategoria) + '</div>' +
+      '<div class="card ind-card"><h2>Tipologías con más casos</h2>' + barrasH(d.por_tipologia) + '</div>' +
+      '<div class="card ind-card"><h2>Distribución de la satisfacción</h2>' + barrasH([5, 4, 3, 2, 1].map((v) => ({ k: v + (v === 1 ? ' · Muy insatisfecho' : v === 5 ? ' · Muy satisfecho' : ''), n: (d.csat_dist.find((x) => x.k === v) || {}).n || 0 }))) + '</div>' +
+      '<div class="card ind-card"><h2>Causa raíz</h2>' + barrasH(d.causa_raiz) + '</div>' +
+      '<div class="card ind-card"><h2>Tipo de solución</h2>' + barrasH(d.tipo_solucion) + '</div>' +
+      '</div>';
+    c.querySelectorAll('[data-ag]').forEach((b) => { if (veTodo() && b.dataset.ag) b.onclick = () => { I.f.agente = b.dataset.ag; verIndicadores('tablero'); }; });
+    c.querySelectorAll('[data-emp]').forEach((b) => { b.onclick = () => { I.f.empresa = b.dataset.emp; verIndicadores('tablero'); }; });
+  }
+  function semaforo(v) {
+    if (v == null) return '—';
+    const ok = v >= METAS.cumple;
+    return '<span class="sem ' + (ok ? 'ok' : 'bajo') + '"><i class="ti ' + (ok ? 'ti-circle-check' : 'ti-alert-triangle') + '"></i>' + pctTxt(v) + '</span>';
+  }
+  function tabla(cab, filas) {
+    return '<div class="tabla-caja"><table class="tabla ind-tabla"><thead><tr>' + cab.map((h) => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' +
+      (filas.length ? filas.map((f) => '<tr>' + f.map((v) => '<td>' + v + '</td>').join('') + '</tr>').join('') : '<tr><td colspan="' + cab.length + '" class="vacio">Sin datos.</td></tr>') + '</tbody></table></div>';
+  }
+  // Barras verticales por mes (un solo color; línea punteada de meta si aplica). Pasar el mouse muestra el valor.
+  function barrasMes(serie, campo, fmt, maxFijo, meta) {
+    if (!serie.length) return '<p class="peq">Sin datos.</p>';
+    const max = maxFijo || Math.max(1, ...serie.map((x) => x[campo] || 0));
+    const W = 560, H = 190, base = 160, top = 14, paso = W / serie.length, ancho = Math.min(46, paso * 0.6);
+    const y = (v) => base - ((v || 0) / max) * (base - top);
+    let svg = '<svg class="graf" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Gráfico por mes">';
+    [0.5, 1].forEach((f) => { svg += '<line x1="0" x2="' + W + '" y1="' + y(max * f) + '" y2="' + y(max * f) + '" class="grid"/><text x="0" y="' + (y(max * f) - 3) + '" class="eje">' + esc(fmt(max * f)) + '</text>'; });
+    serie.forEach((x, i) => {
+      const v = x[campo], cx = i * paso + paso / 2, h = base - y(v);
+      svg += '<g class="bar"><title>' + esc(mesTxt(x.mes) + ': ' + fmt(v)) + '</title><rect x="' + (i * paso) + '" y="' + top + '" width="' + paso + '" height="' + (base - top) + '" fill="transparent"/>' +
+        (v == null ? '' : '<path d="M' + (cx - ancho / 2) + ',' + base + ' v' + -(Math.max(h, 0) - 4) + ' q0,-4 4,-4 h' + (ancho - 8) + ' q4,0 4,4 v' + (Math.max(h, 0) - 4) + ' z" class="barra"/>') +
+        '<text x="' + cx + '" y="' + (base + 16) + '" text-anchor="middle" class="eje">' + esc(mesTxt(x.mes)) + '</text>' +
+        (v == null ? '' : '<text x="' + cx + '" y="' + (y(v) - 5) + '" text-anchor="middle" class="val">' + esc(fmt(v)) + '</text>') + '</g>';
+    });
+    if (meta) svg += '<line x1="0" x2="' + W + '" y1="' + y(meta) + '" y2="' + y(meta) + '" class="meta"/><text x="' + W + '" y="' + (y(meta) - 4) + '" text-anchor="end" class="eje meta-t">Meta ' + meta + ' %</text>';
+    return svg + '</svg>';
+  }
+  function barrasH(lst) {
+    if (!lst || !lst.length) return '<p class="peq">Sin datos.</p>';
+    const max = Math.max(1, ...lst.map((x) => x.n)), tot = lst.reduce((s2, x) => s2 + x.n, 0);
+    return '<ul class="bh">' + lst.map((x) => '<li title="' + esc(x.k + ': ' + num(x.n) + ' (' + pctTxt(tot ? 100 * x.n / tot : 0) + ')') + '"><span class="bh-k">' + esc(x.k) + '</span>' +
+      '<span class="bh-b"><i style="width:' + (100 * x.n / max).toFixed(1) + '%"></i></span><span class="bh-n">' + num(x.n) + '</span></li>').join('') + '</ul>';
+  }
+
+  async function cargarCasos() {
+    const c = $('#iCuerpo'), K = I.casos;
+    const r = await A.sb.rpc('indicadores_casos', { p: params({ q: K.q, estado: K.estado, cumple: K.cumple, desde_fila: K.desde_fila, limite: 50 }) });
+    if (r.error) { c.innerHTML = '<div class="aviso err-gen">' + esc(r.error.message) + '</div>'; return; }
+    const d = r.data, ini = K.desde_fila;
+    c.innerHTML = '<div class="filtros"><input type="text" id="cBus" class="ancho" placeholder="Buscar N°, empresa, tipología o técnico…" value="' + esc(K.q) + '">' +
+      '<select id="cEst"><option value="">Todos los estados</option>' + Object.keys(ESTADOS).map((e) => '<option value="' + e + '"' + (K.estado === e ? ' selected' : '') + '>' + ESTADOS[e] + '</option>').join('') + '</select>' +
+      '<select id="cCum">' + ops({ true: 'Dentro del SLA', false: 'Fuera del SLA' }, K.cumple, 'SLA de resolución: todos') + '</select>' +
+      '<span class="cuenta">' + num(d.total) + ' casos</span></div>' +
+      '<div class="tabla-caja"><table class="tabla ind-tabla"><thead><tr><th>N°</th><th>Creado</th><th>Empresa</th><th>Tipología</th><th>Prioridad</th><th>Técnico</th><th>Estado</th><th>Respuesta</th><th>Resolución</th><th>CSAT</th></tr></thead><tbody>' +
+      (d.filas.length ? d.filas.map((x) => '<tr' + (I.fuente === 'real' ? ' data-id="' + x.id + '" class="clic"' : '') + '><td class="num">' + x.id + '</td><td class="peq">' + esc(fecha(x.creado_en)) + '</td><td>' + esc(x.empresa) + '</td>' +
+        '<td>' + esc(x.tipologia || '—') + '<div class="peq">' + esc(x.subcategoria || '') + ' · ' + esc(x.nivel) + '</div></td><td>' + chipPrio(x.prioridad) + '</td><td>' + esc(x.agente || 'Por asignar') + '</td><td>' + chipEstado(x.estado) + '</td>' +
+        '<td>' + tiempo(x.min_resp, x.cumple_resp) + '</td><td>' + tiempo(x.min_resol, x.cumple_resol) + '</td><td>' + (x.csat == null ? (x.respondida ? '—' : '<span class="peq">—</span>') : '<b>' + x.csat + '</b>') + '</td></tr>').join('')
+        : '<tr><td colspan="10" class="vacio">No hay casos con estos filtros.</td></tr>') + '</tbody></table></div>' +
+      '<div class="pagin"><button type="button" class="btn sec chico" id="cAnt"' + (ini <= 0 ? ' disabled' : '') + '>← Anteriores</button><span class="peq">' + (d.total ? (ini + 1) + '–' + Math.min(ini + 50, d.total) + ' de ' + num(d.total) : '') + '</span>' +
+      '<button type="button" class="btn sec chico" id="cSig"' + (ini + 50 >= d.total ? ' disabled' : '') + '>Siguientes →</button></div>';
+    let tmr;
+    $('#cBus').oninput = (e) => { clearTimeout(tmr); tmr = setTimeout(() => { K.q = e.target.value; K.desde_fila = 0; cargarCasos().then(() => { const b = $('#cBus'); b.focus(); b.setSelectionRange(b.value.length, b.value.length); }); }, 350); };
+    $('#cEst').onchange = (e) => { K.estado = e.target.value; K.desde_fila = 0; cargarCasos(); };
+    $('#cCum').onchange = (e) => { K.cumple = e.target.value; K.desde_fila = 0; cargarCasos(); };
+    $('#cAnt').onclick = () => { K.desde_fila = Math.max(0, ini - 50); cargarCasos(); };
+    $('#cSig').onclick = () => { K.desde_fila = ini + 50; cargarCasos(); };
+    c.querySelectorAll('tr[data-id]').forEach((tr) => { tr.onclick = () => { location.hash = '#/caso/' + tr.dataset.id; }; });
+  }
+  function tiempo(m, ok) {
+    if (m == null) return '<span class="peq">—</span>';
+    return '<span class="sem ' + (ok === false ? 'bajo' : ok === true ? 'ok' : '') + '">' + (ok === false ? '<i class="ti ti-alert-triangle"></i>' : '') + horas(m) + '</span>';
   }
 
   // ---------- Catálogo de clasificación: categorías › subcategorías › tipologías (2313-CAT-OPE) ----------
