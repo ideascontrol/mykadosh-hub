@@ -178,14 +178,15 @@ body.sin-scroll{overflow:hidden}
 .ind-card h2{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--gris);margin:0 0 10px}
 .graf{width:100%;height:auto;display:block}
 .graf .grid{stroke:#e8edf1;stroke-width:1}.graf .eje{font-size:11px;fill:#5B6770}.graf .val{font-size:11px;fill:#1D2B36;font-weight:600;opacity:0}
-.graf .barra{fill:#0E76BC}.graf .bar:hover .barra{fill:#0A5A90}.graf .bar:hover .val{opacity:1}
+.graf .barra{fill:#257de0}.graf .bar:hover .barra{opacity:.8}.graf .bar:hover .val{opacity:1}
 .graf .meta{stroke:#1f6f43;stroke-width:1.5;stroke-dasharray:5 4}.graf .meta-t{fill:#1f6f43;font-weight:600}
 .bh{list-style:none;margin:0;padding:0}.bh li{display:grid;grid-template-columns:minmax(120px,42%) 1fr 54px;gap:10px;align-items:center;padding:4px 0;font-size:13px}
 .bh-k{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bh-b{background:#eef2f5;border-radius:4px;height:12px;overflow:hidden}
-.bh-b i{display:block;height:100%;background:#0E76BC;border-radius:0 4px 4px 0}.bh li:hover .bh-b i{background:#0A5A90}
+.bh-b i{display:block;height:100%;background:#257de0;border-radius:0 4px 4px 0}.bh li:hover .bh-b i{opacity:.8}
 .bh-n{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .sem{display:inline-flex;align-items:center;gap:4px;font-weight:600;font-variant-numeric:tabular-nums}.sem i{font-size:14px}
 .sem.ok{color:#1f6f43}.sem.bajo{color:#8a5a00}
 .ind-tabla td{vertical-align:middle}.ind-tabla tbody tr{cursor:default}.ind-tabla tbody tr.clic{cursor:pointer}
 .pagin{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px}
 .bh li.bh-tot{border-top:1px solid var(--linea);margin-top:4px;padding-top:7px;font-weight:700}
+.ley{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--gris);margin:-4px 0 8px}.ley span{display:inline-flex;align-items:center;gap:5px}.ley i{width:10px;height:10px;border-radius:3px;display:inline-block}

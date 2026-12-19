@@ -427,6 +427,14 @@ window.MesaApp = (function () {
   // Fuente «demo»: histórico ficticio del esquema demo. Fuente «real»: tickets reales.
   // Administrador y Gerencia ven todo; un técnico ve solo los suyos (2312-MAN-OPE §5, «Ver indicadores»).
   const METAS = { cumple: 95, n1: 70, csat: 4.5 };
+  // Colores por función (guía dataviz): categoría = identidad (3 primeros tonos validados para daltonismo);
+  // satisfacción = escala divergente azul ↔ rojo con gris al centro; cumplimiento = estado frente a la meta.
+  const COL_CAT = { SW: '#257de0', BIO: '#f47230', GEN: '#00b894' };
+  const COL_CSAT = { 5: '#257de0', 4: '#8fbdf0', 3: '#c4c4c4', 2: '#f3a3a3', 1: '#ec4647' };
+  const COL = { volumen: '#257de0', cumple: '#0aac23', bajo: '#f18a59', causa: '#6a4ce2', solucion: '#e24d8b' };
+  const catDeSub = (cod) => String(cod || '').split('-')[0];
+  const catDeTip = (nombre) => { const t = A.tips.find((x) => x.nombre === nombre); return t ? catDeSub(t.subcategoria) : ''; };
+  const leyendaCat = () => '<div class="ley">' + Object.keys(COL_CAT).map((k) => '<span><i style="background:' + COL_CAT[k] + '"></i>' + esc(((A.cats.find((c2) => c2.codigo === k) || {}).nombre || k).replace(/^\w+ - /, '')) + '</span>').join('') + '</div>';
   const I = { fuente: 'demo', f: { desde: '', hasta: '', empresa: '', linea: '', agente: '', prioridad: '' }, casos: { q: '', estado: '', cumple: '', desde_fila: 0 } };
   const veTodo = () => !!(A.yo && (A.yo.rol === 'ADMIN' || A.yo.es_gerencia || A.yo.es_director));
   const horas = (m) => (m == null ? '—' : m >= 60 ? (m / 60).toLocaleString('es-CO', { maximumFractionDigits: 1 }) + ' h' : Math.round(m) + ' min');
@@ -522,8 +530,9 @@ window.MesaApp = (function () {
       tarjeta('Casos del periodo', num(k.total), '', null, num(k.cerrados) + ' cerrados · ' + num(k.activos) + ' activos · ' + num(k.cancelados) + ' cancelados') +
       '</div>' +
       '<div class="ind-g2">' +
-      '<div class="card ind-card"><h2>Casos por mes</h2>' + barrasMes(d.por_mes, 'creados', (v) => num(v) + ' casos') + '</div>' +
-      '<div class="card ind-card"><h2>Cumplimiento del SLA de resolución por mes</h2>' + barrasMes(d.por_mes, 'cumple', (v) => pctTxt(v), 100, METAS.cumple) + '</div>' +
+      '<div class="card ind-card"><h2>Casos por mes</h2>' + barrasMes(d.por_mes, 'creados', (v) => num(v) + ' casos', null, null, () => COL.volumen) + '</div>' +
+      '<div class="card ind-card"><h2>Cumplimiento del SLA de resolución por mes</h2>' + '<div class="ley"><span><i style="background:' + COL.cumple + '"></i>Cumple la meta</span><span><i style="background:' + COL.bajo + '"></i>Debajo de la meta</span></div>' +
+        barrasMes(d.por_mes, 'cumple', (v) => pctTxt(v), 100, METAS.cumple, (v) => (v >= METAS.cumple ? COL.cumple : COL.bajo)) + '</div>' +
       '</div>' +
       '<div class="card ind-card"><h2>Por prioridad</h2>' + tabla(['Prioridad', 'Casos', 'Cerrados', 'SLA respuesta', 'SLA resolución', 'Resolución promedio'],
         d.por_prioridad.map((x) => [chipPrio(x.k), num(x.n), num(x.cerrados), semaforo(x.cumple_resp), semaforo(x.cumple_resol), horas(x.prom_resol)])) + '</div>' +
@@ -532,12 +541,12 @@ window.MesaApp = (function () {
       '<div class="card ind-card"><h2>Clientes con más casos</h2>' + tabla(['Empresa', 'Casos', 'SLA resolución', 'CSAT'],
         d.por_cliente.map((x) => ['<button type="button" class="lnk" data-emp="' + esc(x.id) + '">' + esc(x.k) + '</button>', num(x.n), semaforo(x.cumple_resol), dec(x.csat, 2)])) + '</div>' +
       '<div class="ind-g2">' +
-      '<div class="card ind-card"><h2>Por categoría</h2>' + barrasH(d.por_categoria.map((x) => ({ k: (A.cats.find((c2) => c2.codigo === x.k) || {}).nombre || x.k, n: x.n })), true) + '</div>' +
-      '<div class="card ind-card"><h2>Subcategorías con más casos</h2>' + barrasH(d.por_subcategoria) + '</div>' +
-      '<div class="card ind-card"><h2>Tipologías con más casos</h2>' + barrasH(d.por_tipologia) + '</div>' +
-      '<div class="card ind-card"><h2>Distribución de la satisfacción</h2>' + barrasH([5, 4, 3, 2, 1].map((v) => ({ k: v + (v === 1 ? ' · Muy insatisfecho' : v === 5 ? ' · Muy satisfecho' : ''), n: (d.csat_dist.find((x) => x.k === v) || {}).n || 0 }))) + '</div>' +
-      '<div class="card ind-card"><h2>Causa raíz</h2>' + barrasH(d.causa_raiz) + '</div>' +
-      '<div class="card ind-card"><h2>Tipo de solución</h2>' + barrasH(d.tipo_solucion) + '</div>' +
+      '<div class="card ind-card"><h2>Por categoría</h2>' + barrasH(d.por_categoria.map((x) => ({ k: (A.cats.find((c2) => c2.codigo === x.k) || {}).nombre || x.k, n: x.n, c: COL_CAT[x.k] || '#8a96a0' })), true) + '</div>' +
+      '<div class="card ind-card"><h2>Subcategorías con más casos</h2>' + leyendaCat() + barrasH(d.por_subcategoria.map((x) => Object.assign({ c: COL_CAT[catDeSub(x.k)] || '#8a96a0' }, x))) + '</div>' +
+      '<div class="card ind-card"><h2>Tipologías con más casos</h2>' + leyendaCat() + barrasH(d.por_tipologia.map((x) => Object.assign({ c: COL_CAT[catDeTip(x.k)] || '#8a96a0' }, x))) + '</div>' +
+      '<div class="card ind-card"><h2>Distribución de la satisfacción</h2>' + barrasH([5, 4, 3, 2, 1].map((v) => ({ k: v + (v === 1 ? ' · Muy insatisfecho' : v === 5 ? ' · Muy satisfecho' : ''), n: (d.csat_dist.find((x) => x.k === v) || {}).n || 0, c: COL_CSAT[v] }))) + '</div>' +
+      '<div class="card ind-card"><h2>Causa raíz</h2>' + barrasH(d.causa_raiz.map((x) => Object.assign({ c: COL.causa }, x))) + '</div>' +
+      '<div class="card ind-card"><h2>Tipo de solución</h2>' + barrasH(d.tipo_solucion.map((x) => Object.assign({ c: COL.solucion }, x))) + '</div>' +
       '</div>';
     c.querySelectorAll('[data-ag]').forEach((b) => { if (veTodo() && b.dataset.ag) b.onclick = () => { I.f.agente = b.dataset.ag; verIndicadores('tablero'); }; });
     c.querySelectorAll('[data-emp]').forEach((b) => { b.onclick = () => { I.f.empresa = b.dataset.emp; verIndicadores('tablero'); }; });
@@ -552,7 +561,7 @@ window.MesaApp = (function () {
       (filas.length ? filas.map((f) => '<tr>' + f.map((v) => '<td>' + v + '</td>').join('') + '</tr>').join('') : '<tr><td colspan="' + cab.length + '" class="vacio">Sin datos.</td></tr>') + '</tbody></table></div>';
   }
   // Barras verticales por mes (un solo color; línea punteada de meta si aplica). Pasar el mouse muestra el valor.
-  function barrasMes(serie, campo, fmt, maxFijo, meta) {
+  function barrasMes(serie, campo, fmt, maxFijo, meta, color) {
     if (!serie.length) return '<p class="peq">Sin datos.</p>';
     const max = maxFijo || Math.max(1, ...serie.map((x) => x[campo] || 0));
     const W = 560, H = 190, base = 160, top = 14, paso = W / serie.length, ancho = Math.min(46, paso * 0.6);
@@ -562,7 +571,7 @@ window.MesaApp = (function () {
     serie.forEach((x, i) => {
       const v = x[campo], cx = i * paso + paso / 2, h = base - y(v);
       svg += '<g class="bar"><title>' + esc(mesTxt(x.mes) + ': ' + fmt(v)) + '</title><rect x="' + (i * paso) + '" y="' + top + '" width="' + paso + '" height="' + (base - top) + '" fill="transparent"/>' +
-        (v == null ? '' : '<path d="M' + (cx - ancho / 2) + ',' + base + ' v' + -(Math.max(h, 0) - 4) + ' q0,-4 4,-4 h' + (ancho - 8) + ' q4,0 4,4 v' + (Math.max(h, 0) - 4) + ' z" class="barra"/>') +
+        (v == null ? '' : '<path d="M' + (cx - ancho / 2) + ',' + base + ' v' + -(Math.max(h, 0) - 4) + ' q0,-4 4,-4 h' + (ancho - 8) + ' q4,0 4,4 v' + (Math.max(h, 0) - 4) + ' z" class="barra" style="fill:' + (color ? color(v) : COL.volumen) + '"/>') +
         '<text x="' + cx + '" y="' + (base + 16) + '" text-anchor="middle" class="eje">' + esc(mesTxt(x.mes)) + '</text>' +
         (v == null ? '' : '<text x="' + cx + '" y="' + (y(v) - 5) + '" text-anchor="middle" class="val">' + esc(fmt(v)) + '</text>') + '</g>';
     });
@@ -573,7 +582,7 @@ window.MesaApp = (function () {
     if (!lst || !lst.length) return '<p class="peq">Sin datos.</p>';
     const max = Math.max(1, ...lst.map((x) => x.n)), tot = lst.reduce((s2, x) => s2 + x.n, 0);
     return '<ul class="bh">' + lst.map((x) => '<li title="' + esc(x.k + ': ' + num(x.n) + ' (' + pctTxt(tot ? 100 * x.n / tot : 0) + ')') + '"><span class="bh-k">' + esc(x.k) + '</span>' +
-      '<span class="bh-b"><i style="width:' + (100 * x.n / max).toFixed(1) + '%"></i></span><span class="bh-n">' + num(x.n) + '</span></li>').join('') +
+      '<span class="bh-b"><i style="width:' + (100 * x.n / max).toFixed(1) + '%' + (x.c ? ';background:' + x.c : '') + '"></i></span><span class="bh-n">' + num(x.n) + '</span></li>').join('') +
       (conTotal ? '<li class="bh-tot"><span class="bh-k">Total</span><span></span><span class="bh-n">' + num(tot) + '</span></li>' : '') + '</ul>';
   }
 

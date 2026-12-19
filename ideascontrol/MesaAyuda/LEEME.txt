@@ -124,3 +124,7 @@ PENDIENTE AL 13 DIC 2026 (se retoma el 14)
 - Pendiente: exportar a Excel con registro en auditoría (2312-MAN-OPE §10.3) y el reporte para Bonos.
 - v0.4.1: «SOPORTE TÉCNICO» del menú en una línea y más pequeño; sin la frase bajo «Indicadores»; CSAT de clientes
   con 2 decimales; total en «Por categoría»; resolución promedio por técnico en horas con 1 decimal.
+- v0.4.2: colores de las gráficas por función: categoría con un color propio (Software azul, Biométrico naranja,
+  Generales verde agua; también en subcategorías y tipologías, con leyenda); cumplimiento por mes en verde si cumple
+  la meta y naranja si está debajo; satisfacción de azul (5) a rojo (1) con gris en 3; causa raíz violeta y tipo de
+  solución magenta. Los tres colores de categoría son los primeros de la paleta validada para daltonismo.
