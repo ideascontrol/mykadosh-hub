@@ -48,7 +48,17 @@ IC.auth = (function () {
     }
   }
 
+  // Token sin salir de la página: si falta el consentimiento, NO redirige; lanza un error con sinConsentimiento = true.
+  // Para funciones automáticas (p. ej. Outlook después de guardar) que no deben llevar a la persona a la pantalla de Microsoft.
+  async function tokenSilencioso(scopes) {
+    try { return (await app.acquireTokenSilent({ scopes, account: cuenta })).accessToken; }
+    catch (e) {
+      if (e instanceof msal.InteractionRequiredAuthError) { const er = new Error('Falta el consentimiento de Microsoft para: ' + scopes.join(', ')); er.sinConsentimiento = true; er.original = e; throw er; }
+      throw e;
+    }
+  }
+
   function volverA() { const h = sessionStorage.getItem('ic_volver_a'); sessionStorage.removeItem('ic_volver_a'); return h; }
 
-  return { iniciar, entrar, salir, token, tokenPara, volverA, cuenta: () => cuenta };
+  return { iniciar, entrar, salir, token, tokenPara, tokenSilencioso, volverA, cuenta: () => cuenta };
 })();

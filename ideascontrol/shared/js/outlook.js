@@ -32,9 +32,22 @@ IC.outlook = (function () {
   const p2 = (n) => String(n).padStart(2, '0');
   const lit = (s) => String(s == null ? '' : s).replace(/'/g, "''");
 
+  // Sin el consentimiento de administrador (Entra ID) para Calendars.ReadWrite / Mail.ReadBasic, Outlook queda apagado
+  // en esta sesión y se avisa una sola vez: nunca se manda a la persona a la pantalla de aprobación de Microsoft.
+  const MSG_CONSENT = 'Outlook aún no está autorizado para el portal: un administrador de Microsoft 365 debe abrir la aplicación del portal en Entra ID › Permisos de API y «Conceder consentimiento de administrador» para Calendars.ReadWrite y Mail.ReadBasic. El portal sigue funcionando; solo no se publican citas ni se leen correos.';
+  const apagado = {};
+  async function token(scopes) {
+    const k = scopes.join(',');
+    if (apagado[k]) throw apagado[k];
+    try { return IC.auth.tokenSilencioso ? await IC.auth.tokenSilencioso(scopes) : await IC.auth.tokenPara(scopes); }
+    catch (e) {
+      if (e.sinConsentimiento) { const er = new Error(MSG_CONSENT); er.sinConsentimiento = true; apagado[k] = er; throw er; }
+      throw e;
+    }
+  }
   async function llamar(method, path, body, scopes) {
     for (let i = 1; i <= 5; i++) {
-      const tk = await IC.auth.tokenPara(scopes);
+      const tk = await token(scopes);
       const res = await fetch(path.startsWith('http') ? path : BASE + path, { method, headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json', Prefer: 'outlook.timezone="' + ZONA + '"' }, body: body ? JSON.stringify(body) : undefined });
       if (res.status === 429 || res.status === 503 || res.status === 504) { await espera(1000 * Number(res.headers.get('Retry-After') || i * 2)); continue; }
       const txt = await res.text(); const data = txt ? JSON.parse(txt) : {};
@@ -137,7 +150,7 @@ IC.outlook = (function () {
 
   // Después de guardar en el portal: pone al día las citas de esas actividades sin detener a la persona.
   // Avisa solo lo que vale la pena saber (invitación enviada, cancelada o un error).
-  let avisoColumnas = false;
+  let avisoColumnas = false, avisoConsent = false;
   function publicar(ids) {
     const lista = Array.from(new Set([].concat(ids || []).filter(Boolean)));
     if (!lista.length || !IC.auth || !IC.auth.tokenPara) return Promise.resolve([]);
@@ -155,6 +168,7 @@ IC.outlook = (function () {
         } catch (e) {
           out.push([id, 'error']);
           if (e.columnas) { if (!avisoColumnas) { avisoColumnas = true; IC.ui.aviso(MSG_COLS, 'warn', 10000); } }
+          else if (e.sinConsentimiento) { if (!avisoConsent) { avisoConsent = true; IC.ui.aviso(MSG_CONSENT, 'warn', 12000); } break; }
           else IC.ui.aviso('No se pudo actualizar Outlook para ' + id + ': ' + (IC.ui.mensajeError ? IC.ui.mensajeError(e) : e.message), 'warn', 9000);
         }
       }
@@ -175,7 +189,11 @@ IC.outlook = (function () {
     const cambiadas = [];
     for (const a of pendientes) {
       try { const r = await sincronizar(a); if (['creada', 'actualizada', 'cancelada'].indexOf(r) >= 0) cambiadas.push(a.Title); }
-      catch (e) { if (e.columnas) { if (!avisoColumnas) { avisoColumnas = true; IC.ui.aviso(MSG_COLS, 'warn', 10000); } break; } console.warn('Outlook', a.Title, e); }
+      catch (e) {
+        if (e.columnas) { if (!avisoColumnas) { avisoColumnas = true; IC.ui.aviso(MSG_COLS, 'warn', 10000); } break; }
+        if (e.sinConsentimiento) { if (!avisoConsent) { avisoConsent = true; IC.ui.aviso(MSG_CONSENT, 'warn', 12000); } break; }
+        console.warn('Outlook', a.Title, e);
+      }
     }
     const hechas = cambiadas.length;
     if (hechas) IC.ui.aviso(hechas + ' cita' + (hechas === 1 ? '' : 's') + ' de Outlook puesta' + (hechas === 1 ? '' : 's') + ' al día', 'ok', 5000);
@@ -230,7 +248,7 @@ IC.outlook = (function () {
     async function cargar(reiniciar) {
       if (reiniciar) { L = []; sig = null; ul.innerHTML = '<li class="ic-vacio">Cargando correos…</li>'; }
       try { const r = await correos(sel.value, reiniciar ? null : sig); L = L.concat(r.mensajes); sig = r.siguiente; pintar(); }
-      catch (e) { ul.innerHTML = '<li class="ic-alerta chica">No se pudieron leer los correos: ' + esc(U.mensajeError ? U.mensajeError(e) : e.message) + (/consent|AADSTS65001|Access is denied|403/i.test(e.message || '') ? ' Falta el permiso Mail.ReadBasic aprobado para la aplicación del portal.' : '') + '</li>'; }
+      catch (e) { ul.innerHTML = '<li class="ic-alerta chica">' + (e.sinConsentimiento ? esc(MSG_CONSENT) : 'No se pudieron leer los correos: ' + esc(U.mensajeError ? U.mensajeError(e) : e.message) + (/consent|AADSTS65001|Access is denied|403/i.test(e.message || '') ? ' Falta el permiso Mail.ReadBasic aprobado para la aplicación del portal.' : '')) + '</li>'; }
     }
     sel.onchange = () => cargar(true); bus.oninput = pintar; mas.onclick = () => cargar(false);
     ul.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const li = b.closest('.ol-item'); const m = L.find((x) => x.id === li.dataset.id); if (m) op.alElegir(m, sel.value); });
