@@ -162,6 +162,7 @@
             await PRY.bitacora(p.Title, t.tarea_id, [{ campo: 'Programada en Operaciones', antes: '', despues: fila.Title + ' · ' + v.tipo + ' · ' + nombreTec(v.tecnico_id) + ' · ' + PRY.textoFecha(v.fecha, true) }], v.observaciones, '', App.usuario.nombre);
           });
           U.cerrarModal(); U.aviso(t.tarea_id + ' agendada: ' + creada.Title + ' para ' + nombreTec(v.tecnico_id), 'ok', 6000); if (alGuardar) alGuardar();
+          if (window.IC && IC.outlook) IC.outlook.publicar([creada.Title]);   // Outlook: invitación al calendario de la persona
         } catch (e2) { U.aviso(U.mensajeError(e2), 'err', 9000); }
       };
     });

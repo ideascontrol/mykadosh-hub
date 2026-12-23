@@ -77,7 +77,16 @@ window.Ope = (function () {
     const desde = clave + '-01T00:00:00Z', hasta = finDeMes(y, m) + 'T23:59:59Z';
     const r = await G.items('OPE_Actividades', { filtro: "fields/fecha ge '" + desde + "' and fields/fecha le '" + hasta + "'", top: 999 });
     D.meses[clave] = r.map(normalizar);
+    // Outlook: al cargar el mes actual o uno futuro, se ponen al día las citas que organiza esta persona (sin esperar)
+    if (window.IC && IC.outlook && clave >= ym(hoy())) IC.outlook.revisar(D.meses[clave]).then((x) => (x.cambiadas || []).forEach((id) => refrescar(id).catch(() => {}))).catch(() => {});
     return D.meses[clave];
+  }
+  // ---------- Outlook (shared/js/outlook.js): la cita de la actividad en el calendario del técnico ----------
+  // Se lee otra vez la actividad para que la memoria tenga la versión nueva (si no, el siguiente guardado choca con el cambio de Outlook)
+  async function refrescar(id) { const n = (await G.items('OPE_Actividades', { filtro: "fields/Title eq '" + String(id).replace(/'/g, "''") + "'", top: 1 }))[0]; if (n) recordar(n); return n; }
+  function aOutlook(ids) {
+    if (!(window.IC && IC.outlook)) return;
+    IC.outlook.publicar(ids).then((out) => out.forEach((x) => { if (['creada', 'actualizada', 'cancelada'].indexOf(x[1]) >= 0) refrescar(x[0]).catch(() => {}); })).catch(() => {});
   }
   async function cargarRango(desde, hasta, forzar) {
     const claves = []; let s = desde.slice(0, 7) + '-01';
@@ -321,6 +330,7 @@ window.Ope = (function () {
     recordar(it);
     await auditar('ACTIVIDAD', it.Title, 'CREAR', null, campos);
     if (campos.tar_id) await sincronizarTarea(Object.assign({}, campos, { fecha: dia(campos.fecha) }), null);
+    aOutlook([it.Title]);
     return it;
   }
   // Carga masiva: cuando la fila no trae tarea, primero se crea la tarea en Gestión de Clientes (TAR_Tareas)
@@ -358,6 +368,7 @@ window.Ope = (function () {
       try { const t = await completarTareaProyecto(nuevo); if (t) IC.ui.aviso('Tarea ' + t.tarea_id + ' del proyecto ' + (nuevo.pry_id || '') + ' marcada como completada', 'ok', 6000); }
       catch (e) { console.warn(e); IC.ui.aviso('La actividad quedó ejecutada, pero no se pudo actualizar la tarea del proyecto (' + IC.ui.mensajeError(e) + '). Se actualizará cuando el líder abra el proyecto.', 'warn', 9000); }
     }
+    aOutlook([actual.Title]);
     return nuevo;
   }
 

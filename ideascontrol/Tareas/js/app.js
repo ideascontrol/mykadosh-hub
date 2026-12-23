@@ -151,7 +151,7 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
       return { cl, total: ts.length, activas: a.length, venc: ts.filter((t) => semaforo(t) === 'VENCIDA').length, prox: ts.filter((t) => semaforo(t) === 'PROXIMA').length, av: ts.length ? Math.round(r * 100 / ts.length) : 0 };
     }).sort((a, b) => b.venc - a.venc || b.activas - a.activas);
     const urgentes = act.filter((t) => ['VENCIDA', 'PROXIMA'].indexOf(semaforo(t)) >= 0).sort((a, b) => a.fecha_limite.localeCompare(b.fecha_limite)).slice(0, 12);
-    c.innerHTML = '<div class="ic-barra"><div><h1 class="ic-titulo">Resumen</h1><p class="ic-subtitulo" style="margin:0">Tareas y pendientes de todos los clientes, al ' + esc(textoFecha(hoy())) + '.</p></div><span class="espacio"></span><button class="ic-btn" id="bNueva">+ Nueva tarea</button></div>' +
+    c.innerHTML = '<div class="ic-barra"><div><h1 class="ic-titulo">Resumen</h1><p class="ic-subtitulo" style="margin:0">Tareas y pendientes de todos los clientes, al ' + esc(textoFecha(hoy())) + '.</p></div><span class="espacio"></span><button class="ic-btn sec" id="bCorreo" title="Crear una tarea a partir de un correo de su Outlook">✉ Desde correo</button><button class="ic-btn" id="bNueva">+ Nueva tarea</button></div>' +
       '<div class="ic-kpis tar-kpis">' + kpi(T.length, 'Tareas registradas', '', 'TODAS') + kpi(act.length, 'Pendientes activas', '', 'ACTIVAS') + kpi(venc, 'Vencidas', 'rojo', 'VENCIDA') +
         kpi(prox, 'Vencen en ' + CFG.diasAviso + ' días o menos', 'amarillo', 'PROXIMA') + kpi(avance + ' %', 'Avance (finalizadas)', 'verde', 'CERRADAS') + '</div>' +
       '<div class="tar-dos"><section class="ic-bloque"><div class="cab"><h2>Por cliente</h2></div><div class="cuerpo">' +
@@ -162,6 +162,7 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
         (urgentes.length ? urgentes.map((t) => '<div class="tar-urg" data-id="' + esc(t.Title) + '">' + chipSem(t) + '<div><b>' + esc(resumir(t.item, 90)) + '</b><span class="sec">' + esc(t.cliente_nombre) + ' · ' + esc(textoFecha(t.fecha_limite)) + ' · ' + esc(textoDias(t)) + '</span></div></div>').join('') : '<p class="ic-conteo">✔ Nada vencido ni por vencer.</p>') + '</div></section></div>' +
       '<p class="ic-conteo"><a href="#reportes">Ver reportes detallados: tareas por estado, prioridad, categoría y persona →</a></p>';
     c.querySelector('#bNueva').onclick = () => formTarea(null, () => vistaResumen(c));
+    c.querySelector('#bCorreo').onclick = () => desdeCorreo(() => vistaResumen(c));
     c.querySelectorAll('[data-ir]').forEach((a) => { a.onclick = () => { const v = a.dataset.ir; Object.assign(App.filtro, { cliente: '', prioridad: '', categoria: '', responsable: '', q: '', estado: ['VENCIDA', 'PROXIMA'].indexOf(v) >= 0 ? 'ACTIVAS' : v, semaforo: ['VENCIDA', 'PROXIMA'].indexOf(v) >= 0 ? v : '' }); }; });
     c.querySelectorAll('tr[data-cli]').forEach((tr) => { tr.onclick = () => { Object.assign(App.filtro, { cliente: tr.dataset.cli, estado: 'ACTIVAS', semaforo: '', prioridad: '', categoria: '', responsable: '', q: '' }); location.hash = 'tareas'; }; });
     c.querySelectorAll('.tar-urg').forEach((d) => { d.onclick = () => formTarea(App.tareas.find((t) => t.Title === d.dataset.id), () => vistaResumen(c)); });
@@ -261,7 +262,7 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
       return ops.concat(otros.map((n) => [n, n, 'Valor anterior']));
     };
     c.innerHTML = '<div class="tar-fija"><div class="ic-barra"><div><h1 class="ic-titulo">Tareas</h1><p class="ic-subtitulo" style="margin:0">Haga clic en una tarea para actualizarla o agregar una anotación a la bitácora.</p></div><span class="espacio"></span>' +
-      '<button class="ic-btn sec" id="bExcel">⬇ Excel</button><button class="ic-btn" id="bNueva">+ Nueva tarea</button></div>' +
+      '<button class="ic-btn sec" id="bExcel">⬇ Excel</button><button class="ic-btn sec" id="bCorreo" title="Crear una tarea a partir de un correo de su Outlook">✉ Desde correo</button><button class="ic-btn" id="bNueva">+ Nueva tarea</button></div>' +
       '<div class="ic-filtros">' + sel('fCli', [['', 'Todos los clientes']].concat(clientesConTareas().map((x) => [x.id, x.nombre])), f.cliente) +
         sel('fEst', [['ACTIVAS', 'Pendientes activas'], ['TODAS', 'Todos los estados'], ['CERRADAS', 'Cerrada']].concat(CFG.estados.map((e) => [e, e])), f.estado) +
         sel('fSem', [['', 'Todo semáforo'], ['VENCIDA', 'Vencidas'], ['PROXIMA', 'Próximas a vencer'], ['A_TIEMPO', 'A tiempo'], ['SIN_FECHA', 'Sin fecha']], f.semaforo) +
@@ -285,6 +286,7 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
     [['fCli', 'cliente'], ['fEst', 'estado'], ['fSem', 'semaforo'], ['fPri', 'prioridad'], ['fCat', 'categoria'], ['fRes', 'responsable']].forEach(([id, k]) => { c.querySelector('#' + id).onchange = (e) => { f[k] = e.target.value; pintar(); }; });
     c.querySelector('#fQ').oninput = (e) => { f.q = e.target.value; pintar(); };
     c.querySelector('#bNueva').onclick = () => formTarea(null, pintar);
+    c.querySelector('#bCorreo').onclick = () => desdeCorreo(pintar);
     c.querySelector('#bExcel').onclick = () => exportar(filtradas()).catch((e) => U.aviso(e.message, 'err'));
     pintar();
     // #tareas/T-0003 abre la tarea (enlace desde la Programación) · #tareas/nueva abre una tarea nueva:
@@ -520,7 +522,8 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
       (nueva ? '' : '<button type="button" class="ic-btn sec chico tb-ampliar" id="tbAmpliar" title="Ver la bitácora en pantalla completa">⤢ Ampliar</button>') + '</div>' +
       '<div class="tb-nuevo"><textarea name="nota" id="tbTexto" rows="4" placeholder="' + (nueva ? 'Primera anotación (opcional): se guarda con la tarea.' : 'Escriba el comentario (avance, novedad, llamada, pendiente…). Ctrl + Enter para agregarlo.') + '"></textarea>' +
       '<div class="tb-nuevo-pie"><label>Tipo de nota <select name="tipo_nota" id="tbTipo">' + ops + '</select></label>' +
-      (nueva ? '' : '<button type="button" class="ic-btn" id="tbAgregar">Agregar comentario</button>') + '</div></div>' +
+      (nueva ? '' : '<button type="button" class="ic-btn sec" id="tbCorreo" title="Dejar en la bitácora un correo de su Outlook (remitente, asunto, fecha y enlace)">✉ Vincular correo</button><button type="button" class="ic-btn" id="tbAgregar">Agregar comentario</button>') + '</div>' +
+      (nueva ? '' : '<div class="tb-correo" id="tbCorreoSel" hidden></div>') + '</div>' +
       (nueva ? '' : '<div class="tb-hist"><span id="tbCuenta" class="tb-cuenta"></span><select id="tbFiltro" aria-label="Filtrar por tipo"><option value="">Todos los tipos</option>' + ops + '<option value="__SIN">Sin tipo (anteriores y automáticas)</option></select></div>' +
         '<ul class="tb-lista" id="tbLista"></ul>') +
       '<details class="tb-editar"' + (nueva ? ' hidden' : '') + '><summary>Corregir el resumen de texto de la tarea (notas anteriores y automáticas)</summary><textarea name="bitacora" id="tbRaw" rows="8">' + esc(v0.bitacora || '') + '</textarea>' +
@@ -574,11 +577,38 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
         } catch (e) { U.aviso('No se agregó el comentario: ' + (e.message || U.mensajeError(e)), 'err', 9000); }
       });
     }
+    // ✉ Vincular correo: elegir un correo de Outlook y dejarlo en la bitácora (nota «Correo» con el enlace al mensaje)
+    const bCo = panel.querySelector('#tbCorreo'), selCo = panel.querySelector('#tbCorreoSel');
+    if (bCo && selCo) bCo.onclick = () => {
+      if (!selCo.hidden) { selCo.hidden = true; selCo.innerHTML = ''; bCo.textContent = '✉ Vincular correo'; return; }
+      selCo.hidden = false; bCo.textContent = '✕ Cerrar correos';
+      IC.outlook.selector(selCo, { boton: 'Vincular', alElegir: async (m, carpeta) => {
+        const tx = IC.outlook.textoNota(m, carpeta);
+        try {
+          await IC.bitacora.agregar({ tarea_id: t.Title, texto: tx, origen: 'Correo', enlace: m.webLink || '', cliente: t.cliente_nombre || '' });
+          try { const r = await IC.bitacora.anotarEnTarea(t.Title, lineaBit('', tx)); if (r && raw.value === String(t.bitacora || '')) raw.value = r.bitacora; if (r) { t.bitacora = r.bitacora; t._etag = r.etag; } } catch (e) { /* queda en la bitácora; el resumen se pone al día con el próximo comentario */ }
+          selCo.hidden = true; selCo.innerHTML = ''; bCo.textContent = '✉ Vincular correo';
+          U.aviso('Correo vinculado a ' + t.Title, 'ok'); await cargarNotas();
+        } catch (e) { U.aviso('No se vinculó el correo: ' + e.message, 'err', 9000); }
+      } });
+    };
     bAdd.onclick = agregar;
     texto.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); agregar(); } });
   }
-  function formTarea(t, alGuardar) {
-    const nueva = !t, v0 = t || { cliente_id: App.filtro.cliente || '', estado: 'Abierta', prioridad: 'Media', fecha_apertura: hoy(), progreso: 0 };
+  // ✉ Desde correo: elegir un correo de Outlook y abrir una tarea nueva con su asunto. Si el remitente es un contacto
+  // registrado en Comercial (MAE_Contactos), la tarea toma su empresa como cliente.
+  function desdeCorreo(alGuardar) {
+    U.modal('Crear tarea desde un correo', '<div id="olSel"></div>', (cu) => IC.outlook.selector(cu.querySelector('#olSel'), { boton: 'Crear tarea', alElegir: async (m, carpeta) => {
+      const q = IC.outlook.quien(m, carpeta); let emp = '';
+      if (q.email) { try { const ct = (await G.items('MAE_Contactos', { filtro: "fields/email eq '" + q.email.replace(/'/g, "''") + "'", top: 1 }))[0]; if (ct && ct.empresa_id) emp = ct.empresa_id; } catch (e) { /* sin contactos: se elige el cliente a mano */ } }
+      U.cerrarModal();
+      formTarea(null, alGuardar, { item: m.subject || '', cliente_id: emp, correo: { m, carpeta } });
+    } }));
+  }
+  // pre (opcional, tarea nueva): { item, cliente_id, correo: { m, carpeta } } cuando la tarea nace de un correo de Outlook
+  function formTarea(t, alGuardar, pre) {
+    pre = (!t && pre) || {};
+    const nueva = !t, v0 = t || { cliente_id: pre.cliente_id || App.filtro.cliente || '', item: pre.item || '', estado: 'Abierta', prioridad: 'Media', fecha_apertura: hoy(), progreso: 0 };
     const planes = Array.from(new Set(App.tareas.map((x) => x.plan).filter(Boolean)));
     U.modal(nueva ? 'Nueva tarea' : v0.Title + ' · ' + resumir(v0.cliente_nombre, 40), '<form class="ic-form" id="fTar" autocomplete="off"><div class="ic-campos">' +
       U.campo({ name: 'cliente_id', label: 'Cliente', t: 'select', op: opcionesClientes(v0.cliente_id), valor: v0.cliente_id, req: true, c: 'c6' }) +
@@ -599,7 +629,7 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
       U.campo({ name: 'fecha_limite', label: 'Fecha límite', t: 'date', valor: v0.fecha_limite, c: 'c3', ayuda: 'Para el semáforo y el correo diario' }) +
       U.campo({ name: 'fecha_cierre', label: 'Cierre', t: 'date', valor: v0.fecha_cierre, c: 'c3' }) +
       U.campo({ name: 'oc', label: 'OC del cliente', valor: v0.oc, c: 'c3', ph: 'Si aplica' }) +
-      '</div>' + bitacoraHtml(v0, nueva) + seccionAgenda(t) + '<div class="ic-acciones">' + (nueva || !esAdmin() ? '' : '<button type="button" class="ic-btn peligro" id="tDel" style="margin-right:auto">Eliminar</button>') +
+      '</div>' + (pre.correo ? '<p class="ic-alerta chica tb-del-correo">✉ Al guardar, la bitácora de la tarea queda con el correo: <b>' + esc(IC.outlook.textoNota(pre.correo.m, pre.correo.carpeta)) + '</b></p>' : '') + bitacoraHtml(v0, nueva) + seccionAgenda(t) + '<div class="ic-acciones">' + (nueva || !esAdmin() ? '' : '<button type="button" class="ic-btn peligro" id="tDel" style="margin-right:auto">Eliminar</button>') +
       '<button type="button" class="ic-btn sec" id="tNo">Cancelar</button>' + (cerrada(v0) ? '' : '<button type="button" class="ic-btn sec" id="tAg">' + 'Guardar y agendar' + '</button>') + '<button class="ic-btn" id="tOk">Guardar</button></div></form>', (cu) => {
       const f = cu.querySelector('#fTar');
       const sem = () => { const v = U.leerForm(f); cu.querySelector('#semF').innerHTML = chipSem({ estado: v.estado, fecha_limite: v.fecha_limite }) + (textoDias({ estado: v.estado, fecha_limite: v.fecha_limite }) ? ' <small>' + esc(textoDias({ estado: v.estado, fecha_limite: v.fecha_limite })) + '</small>' : ''); };
@@ -633,6 +663,8 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
         if (Object.keys(errores).length) { U.marcarErrores(f, errores); return; }
         let bit = String(v.bitacora || '').trim();
         if (String(v.nota || '').trim()) bit = lineaBit(v.tipo_nota, v.nota) + (bit ? '\n' + bit : '');   // comentario escrito y no agregado: entra al guardar
+        const notaCorreo = pre.correo ? IC.outlook.textoNota(pre.correo.m, pre.correo.carpeta) : '';
+        if (notaCorreo) bit = lineaBit('', notaCorreo) + (bit ? '\n' + bit : '');
         const resp = v.responsable_id === '__ANTES__' ? { nombre: v0.responsable, Title: '' } : persona(v.responsable_id);
         const campos = { cliente_id: v.cliente_id, cliente_nombre: nombreCliente(v.cliente_id), plan: v.plan, item: v.item.trim(), categoria: v.categoria, responsable: resp ? resp.nombre : '', responsable_id: resp ? resp.Title : '',
           prioridad: v.prioridad, estado: v.estado, progreso: Math.max(0, Math.min(100, Number(v.progreso) || 0)), fecha_apertura: v.fecha_apertura, fecha_inicio: v.fecha_inicio,
@@ -661,6 +693,7 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
                 cambiosAg.motivo_cambio = 'Cambio desde la tarea ' + t.Title;
                 try { await G.actualizar('OPE_Actividades', agV._id, cambiosAg); }
                 catch (e) { throw new Error('No se pudo actualizar la actividad ' + agV.Title + ' de la Programación: ' + U.mensajeError(e)); }
+                if (window.IC && IC.outlook) IC.outlook.publicar([agV.Title]);   // Outlook: la cita toma la nueva persona, fecha o estado
                 const d = new Date();
                 campos.bitacora = pad(d.getDate(), 2) + '/' + pad(d.getMonth() + 1, 2) + '/' + String(d.getFullYear()).slice(2) + '. Agenda ' + agV.Title + ' actualizada: ' + notas.join('; ') + '.' + (campos.bitacora ? '\n' + campos.bitacora : '');
               }
@@ -670,6 +703,11 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
             if (String(v.nota || '').trim()) {
               try { await IC.bitacora.agregar({ tarea_id: id, tipo: v.tipo_nota, texto: v.nota, origen: 'Tarea', cliente: campos.cliente_nombre || '' }); }
               catch (e) { U.aviso('La tarea se guardó y el comentario quedó en su resumen, pero no en la bitácora única: ' + e.message, 'warn', 9000); }
+            }
+            // Tarea creada desde un correo: nota «Correo» con el enlace que abre el mensaje en Outlook
+            if (notaCorreo) {
+              try { await IC.bitacora.agregar({ tarea_id: id, texto: notaCorreo, origen: 'Correo', enlace: pre.correo.m.webLink || '', cliente: campos.cliente_nombre || '' }); }
+              catch (e) { U.aviso('La tarea se creó, pero el enlace al correo no quedó en la bitácora: ' + e.message, 'warn', 9000); }
             }
           });
           U.cerrarModal(); U.aviso(nueva ? 'Tarea creada' : 'Tarea actualizada', 'ok');
@@ -750,6 +788,7 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
             await guardarSeguro(() => G.actualizar('TAR_Tareas', t._id, campos), campos);
           });
           U.cerrarModal(); U.aviso('Reprogramada: ' + nueva.Title + ' para ' + tc.nombre + ' el ' + textoFecha(v.fecha), 'ok', 7000);
+          if (window.IC && IC.outlook) IC.outlook.publicar([a.Title, nueva.Title]);   // Outlook: se cancela la cita anterior y se invita a la nueva
           await Promise.all([cargar(), cargarAgenda()]); alGuardar();
         } catch (err2) { U.aviso(U.mensajeError(err2), 'err', 9000); }
       };
@@ -821,6 +860,7 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
             await guardarSeguro(() => G.actualizar('TAR_Tareas', t._id, campos), campos);
           });
           U.cerrarModal(); U.aviso(t.Title + ' agendada: ' + fila.Title + ' para ' + persona(v.tecnico_id).nombre + ' el ' + textoFecha(v.fecha), 'ok', 7000);
+          if (window.IC && IC.outlook) IC.outlook.publicar([fila.Title]);   // Outlook: invitación al calendario de la persona
           await Promise.all([cargar(), cargarAgenda()]); alGuardar();
         } catch (err2) { U.aviso(U.mensajeError(err2), 'err', 9000); }
       };
