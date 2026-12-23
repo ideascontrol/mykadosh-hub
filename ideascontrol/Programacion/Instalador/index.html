@@ -170,8 +170,9 @@ const LISTAS = [
     ['fecha_inicio', 'd', null, 1], ['fecha_fin', 'd'], ['hora_inicio', 't'], ['hora_fin', 't'], ['dias_habiles', 'n'], ['motivo', 'm'],
     ['estado', 'c', ['SOLICITADA', 'APROBADA', 'RECHAZADA', 'ANULADA'], 1], ['respuesta', 'm'], ['resuelto_por', 't'], ['fecha_respuesta', 'dt'],
     ['actividades', 'm'], ['solicitante', 't'], ['registrado_por', 't']] },
-  { n: 'OPE_Seguimiento', title: 'seguimiento_id', d: 'Bitácora de seguimiento por caso (ticket / OS o actividad): comentarios con fecha, hora y autor; no se editan, se acumulan', cols: [
-    ['caso', 't', null, 1], ['actividad_id', 't', null, 1], ['fecha_hora', 'dt', null, 1], ['autor', 't'], ['autor_email', 't'], ['tipo_nota', 't'], ['texto', 'm'], ['cliente', 't']] },
+  { n: 'OPE_Seguimiento', title: 'seguimiento_id', d: 'Bitácora única de cada tarea (Gestión de Clientes y Proyectos) y seguimiento por caso de las actividades anteriores: notas con fecha, hora, autor y origen; no se editan, se acumulan', cols: [
+    ['caso', 't', null, 1], ['actividad_id', 't', null, 1], ['fecha_hora', 'dt', null, 1], ['autor', 't'], ['autor_email', 't'], ['tipo_nota', 't'], ['texto', 'm'], ['cliente', 't'],
+    ['tarea_id', 't', null, 1], ['proyecto_id', 't', null, 1], ['origen', 't'], ['enlace', 'm']] },
   { n: 'NOV_Faltas', title: 'falta_id', d: 'Faltas del personal (confidencial: solo Dirección de Operaciones)', cols: [
     ['tecnico_id', 't', null, 1], ['fecha', 'd', null, 1],
     ['tipo_falta', 'c', ['RETARDO', 'INASISTENCIA', 'AUSENCIA_SIN_TRAMITE', 'PROCEDIMIENTO', 'PROGRAMACION', 'RECURSOS', 'TRATO', 'OTRA']],

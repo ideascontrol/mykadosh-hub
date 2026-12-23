@@ -24,10 +24,11 @@
     'No se programan actividades en festivos ni fines de semana, salvo autorización del Director de Operaciones (casilla «Autorizado» en la actividad).',
     'El inventario no es tarea del técnico de turno: se programa como tipo Inventario, con más de 1 técnico de Ideas Control el mismo día.',
     'Las ausencias (vacaciones, incapacidad, permiso) se registran como tipo Ausencia para que el técnico no quede programado.',
-    'La programación de la semana siguiente se publica cada viernes (módulo Programación semanal).'
+    'La programación de la semana siguiente se publica cada viernes (módulo Programación semanal).',
+    'Ninguna agenda se crea sin una tarea: primero se crea la tarea (Gestión de Clientes o Proyectos) y desde la tarea se agenda. Solo los turnos de oficina y las ausencias no llevan tarea.'
   ];
   const USO = [
-    ['Registrar', 'En Actividades (o con el botón + de un día en la Agenda) cree cada actividad: fecha, técnico, tipo, cliente, ciudad y, en instalaciones y mantenimientos, la cantidad de equipos.'],
+    ['Registrar', 'Toda actividad nace de una tarea. En Actividades (o con el botón + de un día en la Agenda) use «+ Nueva actividad»: elija la tarea abierta de Gestión de Clientes que va a agendar y complete fecha, técnico, tipo, ciudad y, en instalaciones y mantenimientos, la cantidad de equipos. Si la tarea no existe, créela primero en Gestión de Clientes y use «Guardar y agendar». En la carga masiva, cada fila lleva el ID de su tarea; si va vacío, la carga crea primero la tarea.'],
     ['Oficina', 'Solo se registra el técnico de turno con el tipo Oficina. Los técnicos sin asignación no se registran: la app los muestra en Rotación de oficina. Un turno de Oficina guardado sin técnico significa que ese día la oficina queda sin técnico a propósito: no se marca como conflicto ni se rellena automáticamente. «Completar rotación del mes» propone los turnos que faltan.'],
     ['Validación', 'La app valida mientras escribe: ⚠ es un conflicto que debe corregirse (habilidad, carga del día, combinación no permitida, festivo…); ℹ es un aviso para revisar (día no preferente, visitas en ciudades distintas).'],
     ['Agenda', 'Elija mes, tipo y técnico para ver la sábana-calendario. Los días hábiles en rojo no tienen técnico de oficina.'],

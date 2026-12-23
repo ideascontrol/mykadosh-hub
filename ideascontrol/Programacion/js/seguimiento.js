@@ -1,8 +1,12 @@
 /* =====================================================================
-   APP-106 · Programación — Seguimiento (bitácora) de cada caso
+   APP-106 · Programación — Bitácora de la tarea de cada actividad
+   La tarea es la unidad de seguimiento: si la actividad tiene tarea (Gestión de Clientes o Proyectos), este panel
+   muestra y escribe la bitácora única de esa tarea (librería común shared/js/bitacora.js). Cada nota queda con
+   «Visita PRG-…» como origen.
+   Actividades anteriores sin tarea: se conserva el seguimiento por caso de siempre (abajo).
    Cada comentario es un registro nuevo en OPE_Seguimiento: fecha y hora, autor, tipo de nota y texto.
    No se editan ni se borran: se acumulan como histórico.
-   El «caso» es el Ticket / OS de la actividad; si no tiene, el código de la actividad (PRG-…).
+   Sin tarea, el «caso» es el Ticket / OS de la actividad; si no tiene, el código de la actividad (PRG-…).
    Así, una visita, la instalación y el soporte posterior con el mismo Ticket / OS comparten un solo hilo.
    ===================================================================== */
 (function () {
@@ -35,6 +39,65 @@
       '<div class="seg-texto">' + esc(x.texto || '').replace(/\n/g, '<br>') + '</div></li>';
   }
 
+  // ---------- Actividad con tarea: la bitácora única de la tarea ----------
+  async function montarTarea(panel, a) {
+    const B = IC.bitacora, clave = a.tar_id || a.pry_tarea, esPry = !a.tar_id;
+    const [pryId, pryTa] = esPry ? String(clave).split('#') : ['', ''];
+    panel.querySelector('.seg-titulo h3').textContent = 'Bitácora de la tarea';
+    panel.querySelector('#segCaso').innerHTML = (esPry ? 'Tarea de proyecto <b>' + esc(pryTa || clave) + '</b> · ' + esc(pryId) : 'Tarea <b>' + esc(clave) + '</b>') +
+      ' <span class="sec">(la misma bitácora de ' + (esPry ? 'Proyectos' : 'Gestión de Clientes') + ': lo que escriba aquí queda en la tarea)</span>';
+    const lista = panel.querySelector('#segLista'), filtro = panel.querySelector('#segFiltro'), cuenta = panel.querySelector('#segCuenta');
+    let todos = [], aviso = '';
+    const mostrar = () => {
+      const l = todos.filter((x) => !filtro.value || x.tipo === filtro.value);
+      cuenta.textContent = todos.length ? todos.length + ' nota' + (todos.length === 1 ? '' : 's') + (filtro.value ? ' · ' + l.length + ' de tipo «' + filtro.value + '»' : '') : '';
+      lista.innerHTML = (aviso ? '<li class="ic-alerta chica">' + esc(aviso) + '</li>' : '') + (l.length ? l.map((x) => B.itemHtml(x, 'seg', { ocultarOrigen: (n) => n.origen === 'Visita ' + a.Title })).join('')
+        : '<li class="ic-vacio">' + (todos.length ? 'No hay notas de ese tipo.' : 'Aún no hay notas en esta tarea.') + '</li>');
+    };
+    filtro.onchange = mostrar;
+    ampliable(panel, '✕ Volver a la actividad');
+    async function pintar() {
+      try {
+        let texto = '', acts = [a.Title], extra = [];
+        if (esPry) { try { extra = await B.notasProyecto(pryId, pryTa); } catch (e) { /* sin acceso a Proyectos: solo la bitácora única */ } }
+        else {
+          const t = (await G.items('TAR_Tareas', { filtro: "fields/Title eq '" + lit(clave) + "'", top: 1 }))[0];
+          if (t) { texto = t.bitacora || ''; acts = acts.concat(String(t.agenda || '').split(/[;,\s]+/)); }
+        }
+        todos = await B.leer(clave, { actividades: acts, texto, extra }); aviso = todos.aviso || '';
+        mostrar();
+      } catch (e) { lista.innerHTML = '<li class="ic-alerta chica">' + esc(B.explicar(e)) + '</li>'; }
+    }
+    const btn = panel.querySelector('#segAgregar'), txt = panel.querySelector('#segTexto');
+    btn.onclick = () => {
+      const texto = txt.value.trim();
+      if (!texto) { U.aviso('Escriba el comentario.', 'warn'); txt.focus(); return; }
+      const tipo = panel.querySelector('#segTipo').value;
+      U.conCarga(btn, async () => {
+        try {
+          await B.agregar({ tarea_id: clave, tipo, texto, origen: 'Visita ' + a.Title, actividad_id: a.Title, caso: claveCaso(a), cliente: [a.cliente, a.sitio].filter(Boolean).join(' · ') });
+          txt.value = '';
+          U.aviso('Nota agregada a la bitácora de ' + (esPry ? pryTa : clave) + '.', 'ok');
+          if (!esPry) { try { await B.anotarEnTarea(clave, B.linea(tipo, texto)); } catch (e) { U.aviso('La nota quedó en la bitácora, pero no en el resumen de la tarea ' + clave + ': ' + U.mensajeError(e), 'warn', 9000); } }
+          await pintar();
+        } catch (e) { U.aviso(e.message || U.mensajeError(e), 'err', 9000); }
+      });
+    };
+    txt.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) btn.click(); });
+    await pintar();
+  }
+  // «Ampliar» la bitácora a pantalla completa (Esc para volver)
+  function ampliable(panel, textoVolver) {
+    const amp = panel.querySelector('#segAmpliar');
+    const salirGrande = (e) => { if (e.key === 'Escape' && panel.classList.contains('grande')) { e.stopPropagation(); alternar(); } };
+    function alternar() {
+      const g = panel.classList.toggle('grande');
+      amp.textContent = g ? textoVolver : '⤢ Ampliar';
+      if (g) { document.addEventListener('keydown', salirGrande, true); panel.querySelector('#segTexto').focus(); } else document.removeEventListener('keydown', salirGrande, true);
+    }
+    amp.onclick = alternar;
+  }
+
   // Panel dentro de la ventana de la actividad
   App.seguimiento = {
     claveCaso, leer,
@@ -49,6 +112,7 @@
 
     async montar(cuerpo, a) {
       const panel = cuerpo.querySelector('#segPanel'); if (!panel) return;
+      if (a.tar_id || a.pry_tarea) return montarTarea(panel, a);
       const caso = claveCaso(a);
       panel.querySelector('#segCaso').innerHTML = caso === a.Title ? 'Caso: <b>' + esc(caso) + '</b> <span class="sec">(sin Ticket / OS: el historial es de esta actividad)</span>'
         : 'Ticket / OS: <b>' + esc(caso) + '</b> <span class="sec">(incluye las otras actividades con el mismo Ticket / OS)</span>';
@@ -60,14 +124,7 @@
         lista.innerHTML = l.length ? l.map((x) => itemHtml(x, a)).join('') : '<li class="ic-vacio">' + (todos.length ? 'No hay comentarios de ese tipo.' : 'Aún no hay comentarios en este caso.') + '</li>';
       };
       filtro.onchange = mostrar;
-      const amp = panel.querySelector('#segAmpliar');
-      const salirGrande = (e) => { if (e.key === 'Escape' && panel.classList.contains('grande')) { e.stopPropagation(); alternar(); } };
-      function alternar() {
-        const g = panel.classList.toggle('grande');
-        amp.textContent = g ? '✕ Volver a la actividad' : '⤢ Ampliar';
-        if (g) { document.addEventListener('keydown', salirGrande, true); panel.querySelector('#segTexto').focus(); } else document.removeEventListener('keydown', salirGrande, true);
-      }
-      amp.onclick = alternar;
+      ampliable(panel, '✕ Volver a la actividad');
       async function pintar() {
         try {
           todos = await leer(a);

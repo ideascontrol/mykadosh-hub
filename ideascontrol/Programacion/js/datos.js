@@ -302,7 +302,13 @@ window.Ope = (function () {
   }
 
   const avisoDireccion = () => IC.ui.aviso('La actividad se guardó sin la dirección: falta actualizar la lista. Abra el Instalador IC Apps y haga clic en «Crear estructura».', 'warn', 9000);
+  // Regla: ninguna agenda se crea sin una tarea. Toda actividad nace de una tarea de Gestión de Clientes (tar_id)
+  // o de Proyectos (pry_tarea). Excepciones: turnos de oficina (OFI) y ausencias (AUS), que no son trabajo para un
+  // cliente, y la reprogramación de una actividad que ya existía (reprograma_de), que continúa la misma agenda.
+  const SIN_TAREA = ['OFI', 'AUS'];
+  const requiereTarea = (a) => SIN_TAREA.indexOf(a && a.tipo) < 0 && !(a && (a.tar_id || a.pry_tarea || a.reprograma_de));
   async function crearActividad(a) {
+    if (requiereTarea(a)) throw new Error('Ninguna agenda se crea sin una tarea. Agéndela desde una tarea de Gestión de Clientes o de Proyectos.');
     const n = await G.siguiente('PRG');
     const campos = Object.assign(soloCampos(a), { Title: 'PRG-' + pad(n, 6) });
     if (campos.equipos === '') delete campos.equipos;
@@ -317,6 +323,22 @@ window.Ope = (function () {
     if (campos.tar_id) await sincronizarTarea(Object.assign({}, campos, { fecha: dia(campos.fecha) }), null);
     return it;
   }
+  // Carga masiva: cuando la fila no trae tarea, primero se crea la tarea en Gestión de Clientes (TAR_Tareas)
+  // y después la actividad enlazada a ella. Devuelve el ID de la tarea (T-0000).
+  async function crearTareaCliente(p, nota) {
+    const n = await G.siguiente('TAR'), id = 'T-' + pad(n, 4), d = new Date();
+    const campos = { Title: id, orden: n, cliente_id: p.empresa_id || 'INTERNO', cliente_nombre: p.empresa_id ? p.cliente : 'Ideas Control (interno)',
+      item: nombreTipo(p.tipo) + (p.sitio ? ' · ' + p.sitio : '') + (p.observaciones ? ': ' + p.observaciones : ''),
+      responsable: p.tecnico_id ? nombreTec(p.tecnico_id) : '', responsable_id: p.tecnico_id || '', estado: 'Abierta', prioridad: 'Media',
+      fecha_apertura: hoy(), fecha_inicio: p.fecha, fecha_limite: p.fecha, progreso: 0, oc: p.oc || '',
+      bitacora: pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + String(d.getFullYear()).slice(2) + '. ' + (nota || 'Creada por la carga masiva de la Programación.') };
+    Object.keys(campos).forEach((k) => { if (campos[k] === '' || campos[k] == null) delete campos[k]; });
+    try { await G.crear('TAR_Tareas', campos); }
+    catch (e) { if (/responsable_id|\boc\b/i.test(e.message)) { delete campos.responsable_id; delete campos.oc; await G.crear('TAR_Tareas', campos); } else throw e; }
+    await auditar('TAREA', id, 'CREAR', null, campos);
+    return id;
+  }
+
   async function actualizarActividad(actual, cambios, accion) {
     const campos = soloCampos(cambios);
     if (campos.equipos === '') campos.equipos = null;
@@ -378,6 +400,6 @@ window.Ope = (function () {
     dia, pad, hoy, aFecha, sumar, dow, lunesDe, ym, finDeMes, esFestivo, esHabil, diasHabilesMes, textoFecha,
     cargarCatalogos, catalogosFrescos, tec, tipo, habilidades, puede, usaEquipos, diasPref, tecnicosActivos, tecnicosIC, nombreTec, nombreTipo, nombreEstado,
     cargarMes, cargarRango, delRango, delDia, activa, buscar, recordar, orden,
-    cargaDia, validar, etiqueta, resumenDia, empresas, sedes, sitiosConocidos, auditar, crearActividad, actualizarActividad, completarTareaProyecto, proveedores, enlaceProveedor
+    cargaDia, validar, etiqueta, resumenDia, empresas, sedes, sitiosConocidos, auditar, crearActividad, actualizarActividad, requiereTarea, crearTareaCliente, completarTareaProyecto, proveedores, enlaceProveedor
   };
 })();

@@ -3,15 +3,19 @@
    1) Descargar plantilla (hojas Actividades, Listas e Instrucciones)
    2) Subir el archivo diligenciado: se revisa fila por fila, se muestra
       la vista previa con errores y conflictos, y se programan las válidas.
+   Ninguna agenda sin tarea: cada fila trae el ID de su tarea de Gestión de
+   Clientes (columna «Tarea»). Si la deja vacía, al grabar se crea primero la
+   tarea y después la actividad enlazada a ella.
    Bloquean la fila: fecha o tipo vacíos/no válidos, responsable o estado
-   desconocidos, fecha festiva. Los conflictos de política (fin de semana,
+   desconocidos, fecha festiva, tarea inexistente o cerrada, cliente no
+   registrado en Comercial cuando hay que crear la tarea. Los conflictos de política (fin de semana,
    habilidad, doble asignación…) se pueden importar marcados con ⚠, igual
    que en el formulario.
    ===================================================================== */
 (function () {
   const U = IC.ui, esc = U.esc;
   const MAX_FILAS = 300;
-  const COLS = ['Fecha *', 'Responsable', 'Tipo *', 'Cliente (contrata y paga)', 'Sitio / cliente final', 'Sede (código)', 'Ciudad', 'Equipos', 'Hora inicio', 'Ticket / OS', 'Estado', 'Observaciones'];
+  const COLS = ['Tarea', 'Fecha *', 'Responsable', 'Tipo *', 'Cliente (contrata y paga)', 'Sitio / cliente final', 'Sede (código)', 'Ciudad', 'Equipos', 'Hora inicio', 'Ticket / OS', 'Estado', 'Observaciones'];
 
   function cargarXLSX() {
     if (window.XLSX) return Promise.resolve();
@@ -34,8 +38,8 @@
       const wb = XLSX.utils.book_new();
 
       const ws = XLSX.utils.aoa_to_sheet([COLS]);
-      ws['!cols'] = [12, 24, 10, 28, 28, 14, 14, 9, 11, 14, 13, 40].map((w) => ({ wch: w }));
-      ws['!autofilter'] = { ref: 'A1:L1' };
+      ws['!cols'] = [10, 12, 24, 10, 28, 28, 14, 14, 9, 11, 14, 13, 40].map((w) => ({ wch: w }));
+      ws['!autofilter'] = { ref: 'A1:M1' };
       XLSX.utils.book_append_sheet(wb, ws, 'Actividades');
 
       const tecs = Ope.D.personal.filter((t) => t.estado !== 'INACTIVO').map((t) => t.nombre).sort((a, b) => a.localeCompare(b, 'es'));
@@ -56,6 +60,7 @@
         ['Carga masiva de actividades · Programación de Operaciones · Ideas Control'], [''],
         ['1', 'Diligencie la hoja «Actividades»: una fila por actividad, desde la fila 2. No cambie los títulos de las columnas.'],
         ['2', 'Obligatorios: Fecha (dd/mm/aaaa) y Tipo (código o nombre de la hoja Listas).'],
+        ['2b', 'Tarea: ninguna agenda se crea sin una tarea. Escriba el ID de la tarea de Gestión de Clientes (T-0123). Si la deja vacía, la carga crea primero la tarea (con el cliente, el tipo y las observaciones de la fila) y después la actividad. Las tareas de proyectos se agendan desde Proyectos, no aquí.'],
         ['3', 'Responsable: el nombre tal como aparece en la hoja Listas. Vacío = sin asignar (se marca con ⚠).'],
         ['4', 'Cliente: quien contrata y paga. Si está en la app Comercial, escríbalo igual que en la hoja Listas para que quede enlazado.'],
         ['5', 'Sitio / cliente final: dónde se presta el servicio, si es distinto del cliente. Sede: código de la hoja Listas (opcional).'],
@@ -106,6 +111,9 @@
     if (filas.length > MAX_FILAS) throw new Error('El archivo tiene ' + filas.length + ' filas; el máximo es ' + MAX_FILAS + '. Divídalo en varios archivos.');
 
     await Ope.catalogosFrescos(5);
+    let tareas = [];
+    try { tareas = await IC.graph.items('TAR_Tareas', { top: 5000 }); }
+    catch (e) { throw new Error('No se pudieron leer las tareas de Gestión de Clientes: ' + U.mensajeError(e)); }
     const empresas = await Ope.empresas().catch(() => []);
     const sedes = await Ope.sedes().catch(() => []);
     const v = (x, c) => (idx[c] >= 0 ? x.r[idx[c]] : '');
@@ -134,7 +142,19 @@
       if (es) { const e = Ope.ESTADOS.find((y) => (y[0] === 'PROGRAMADO' || y[0] === 'CONFIRMADO') && (U.norm(y[0]) === es || U.norm(y[1]) === es)); if (!e) err.push('Estado: solo Programado o Confirmado'); else p.estado = e[0]; }
       const ob = t(x, 'Observaciones'); if (ob) p.observaciones = ob;
       if (p.fecha && Ope.esFestivo(p.fecha)) err.push('Festivo (' + Ope.D.festivos[p.fecha] + '): no se programa');
-      return { n: x.n, p, err, conf: [], avisos: [] };
+      // Tarea: existente y abierta; vacía = se crea antes de la actividad (el cliente debe estar en Comercial o vacío = interno)
+      const tid = t(x, 'Tarea').toUpperCase();
+      let crearTarea = false;
+      if (tid) {
+        const ta = tareas.find((y) => String(y.Title).toUpperCase() === tid);
+        if (!ta) err.push('La tarea «' + tid + '» no existe en Gestión de Clientes');
+        else if (['Finalizada', 'Cancelada'].indexOf(ta.estado) >= 0) err.push('La tarea ' + ta.Title + ' está ' + ta.estado.toLowerCase());
+        else { p.tar_id = ta.Title; if (!p.cliente && ta.cliente_id && ta.cliente_id !== 'INTERNO') { p.cliente = ta.cliente_nombre; p.empresa_id = ta.cliente_id; } }
+      } else {
+        crearTarea = true;
+        if (p.cliente && !p._enlazada) err.push('Para crear la tarea, el cliente debe estar registrado en Comercial (o escriba el ID de una tarea existente)');
+      }
+      return { n: x.n, p, err, conf: [], avisos: [], crearTarea };
     });
 
     // Conflictos de política con lo ya programado y con las demás filas del archivo
@@ -150,16 +170,17 @@
     return out;
   }
 
-  function vistaPrevia(out, alCambiar) {
+  function vistaPrevia(out, alCambiar, archivo) {
     const ok = out.filter((o) => !o.err.length && !o.conf.length), conf = out.filter((o) => !o.err.length && o.conf.length), mal = out.filter((o) => o.err.length);
-    const fila = (o) => '<tr class="' + (o.err.length ? 'ope-fila-err' : '') + '" style="cursor:default"><td>' + o.n + '</td><td>' + esc(o.p.fecha ? Ope.textoFecha(o.p.fecha) : '—') + '</td><td>' + esc(o.p.tecnico_id ? Ope.nombreTec(o.p.tecnico_id) : '—') + '</td><td>' + esc(o.p.tipo || '—') + '</td>' +
+    const fila = (o) => '<tr class="' + (o.err.length ? 'ope-fila-err' : '') + '" style="cursor:default"><td>' + o.n + '</td><td>' + (o.p.tar_id ? esc(o.p.tar_id) : o.crearTarea ? '<span class="sec">Se crea</span>' : '—') + '</td><td>' + esc(o.p.fecha ? Ope.textoFecha(o.p.fecha) : '—') + '</td><td>' + esc(o.p.tecnico_id ? Ope.nombreTec(o.p.tecnico_id) : '—') + '</td><td>' + esc(o.p.tipo || '—') + '</td>' +
       '<td>' + esc(o.p.sitio || o.p.cliente || '') + (o.p.sitio && o.p.cliente ? '<span class="sec">Cliente: ' + esc(o.p.cliente) + '</span>' : '') + '</td>' +
       '<td class="ope-col-val">' + (o.err.length ? '<span class="ope-val err">✖ ' + esc(o.err.join('; ')) + '</span>' : o.conf.length ? '<span class="ope-val warn">⚠ ' + esc(o.conf.join('; ')) + '</span>' : '<span class="ope-val ok">✔ OK</span>') +
       (o.avisos.length && !o.err.length ? '<span class="sec">ℹ ' + esc(o.avisos.join('; ')) + '</span>' : '') + '</td></tr>';
     U.modal('Revisión de la carga masiva', '<div class="ic-form">' +
       '<p style="margin-top:0"><b>' + out.length + '</b> filas · <span class="ope-val ok">✔ ' + ok.length + ' listas</span> · <span class="ope-val warn">⚠ ' + conf.length + ' con conflictos</span> · <span class="ope-val err">✖ ' + mal.length + ' con errores (no se cargan)</span></p>' +
-      '<div class="ic-tabla-caja" style="max-height:420px;overflow:auto"><table class="ic-tabla"><thead><tr><th>Fila</th><th>Fecha</th><th>Responsable</th><th>Tipo</th><th>Sitio / cliente</th><th>Revisión</th></tr></thead><tbody>' + out.map(fila).join('') + '</tbody></table></div>' +
+      '<div class="ic-tabla-caja" style="max-height:420px;overflow:auto"><table class="ic-tabla"><thead><tr><th>Fila</th><th>Tarea</th><th>Fecha</th><th>Responsable</th><th>Tipo</th><th>Sitio / cliente</th><th>Revisión</th></tr></thead><tbody>' + out.map(fila).join('') + '</tbody></table></div>' +
       (conf.length ? '<label class="ic-check" style="margin-top:10px"><input type="checkbox" id="cmConf"> <span>Cargar también ' + (conf.length === 1 ? 'la que tiene' : 'las ' + conf.length + ' que tienen') + ' conflictos (quedan marcadas con ⚠ hasta que se corrijan)</span></label>' : '') +
+(ok.concat(conf).filter((o) => o.crearTarea).length ? '<p class="ope-nota">Ninguna agenda sin tarea: para ' + ok.concat(conf).filter((o) => o.crearTarea).length + ' fila(s) sin tarea se creará primero la tarea en Gestión de Clientes y después la actividad.</p>' : '') +
       (mal.length ? '<p class="ope-nota">Las filas con ✖ no se cargan. Corríjalas y súbalas en un archivo aparte que tenga solo esas filas, para no duplicar las que ya se programaron.</p>' : '') +
       '<div class="ic-acciones"><button type="button" class="ic-btn sec" id="cmNo">Cancelar</button><button type="button" class="ic-btn" id="cmOk"' + (ok.length ? '' : ' disabled') + '>Programar ' + ok.length + ' actividades</button></div></div>', (m) => {
       const b = m.querySelector('#cmOk'), cc = m.querySelector('#cmConf');
@@ -174,7 +195,10 @@
           b.textContent = 'Programando ' + (hechas + fallos.length + 1) + ' de ' + lista.length + '…';
           const p = Object.assign({}, o.p); delete p.Title; delete p._enlazada;
           if (!p.empresa_id) delete p.empresa_id;
-          try { await Ope.crearActividad(p); hechas++; } catch (e) { fallos.push('Fila ' + o.n + ': ' + U.mensajeError(e)); }
+          try {
+            if (!p.tar_id) p.tar_id = await Ope.crearTareaCliente(p, 'Creada por la carga masiva de la Programación (fila ' + o.n + ' de ' + archivo + '); después se agendó.');
+            await Ope.crearActividad(p); hechas++;
+          } catch (e) { fallos.push('Fila ' + o.n + (p.tar_id ? ' (tarea ' + p.tar_id + ')' : '') + ': ' + U.mensajeError(e)); }
         }
         U.cerrarModal();
         if (fallos.length) U.modal('Carga masiva', '<div class="ic-form"><p style="margin-top:0">Se programaron <b>' + hechas + '</b> actividades. No se pudieron grabar:</p><ul>' + fallos.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul><div class="ic-acciones"><button class="ic-btn" id="cmF">Entendido</button></div></div>', (m2) => { m2.querySelector('#cmF').onclick = U.cerrarModal; });
@@ -189,7 +213,7 @@
     U.modal('Carga masiva de actividades', '<div class="ic-form">' +
       '<p style="margin-top:0">Para programar muchas actividades a la vez (por ejemplo, un plan de instalaciones o mantenimientos).</p>' +
       '<ol style="margin:0 0 12px;padding-left:20px;line-height:1.6"><li>Descargue la plantilla. Trae las listas vigentes de responsables, tipos, clientes y sedes.</li>' +
-      '<li>Diligencie la hoja «Actividades», una fila por actividad.</li>' +
+      '<li>Diligencie la hoja «Actividades», una fila por actividad, con el ID de su tarea (si la deja vacía, la carga crea primero la tarea).</li>' +
       '<li>Súbala aquí: verá la revisión fila por fila antes de grabar.</li></ol>' +
       '<div class="ic-acciones" style="justify-content:flex-start"><button type="button" class="ic-btn sec" id="cmPl">⬇ Descargar plantilla</button>' +
       '<button type="button" class="ic-btn" id="cmSu">⬆ Subir archivo diligenciado</button><input type="file" id="cmArch" accept=".xlsx,.xls" hidden></div></div>', (m) => {
@@ -199,7 +223,7 @@
       inp.onchange = async () => {
         const f = inp.files[0]; if (!f) return;
         bs.disabled = true; bs.textContent = 'Revisando…';
-        try { const out = await revisar(f); vistaPrevia(out, alCambiar); }
+        try { const out = await revisar(f); vistaPrevia(out, alCambiar, f.name); }
         catch (e) { U.aviso(U.mensajeError(e), 'err', 9000); bs.disabled = false; bs.textContent = '⬆ Subir archivo diligenciado'; inp.value = ''; }
       };
     });

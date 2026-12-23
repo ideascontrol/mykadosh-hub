@@ -18,26 +18,6 @@
     return '<span class="ope-val ok">✔ OK</span>';
   };
 
-  // ---------- De la agenda a una tarea de Gestión de Clientes (APP-109, lista TAR_Tareas) ----------
-  async function crearTarea(a, alCambiar) {
-    const G = IC.graph;
-    const nombre = Ope.nombreTec(a.tecnico_id), d = new Date(), p2 = (n) => String(n).padStart(2, '0');
-    const ok = await U.confirmar('Crear tarea de seguimiento', 'Se crea una tarea en Gestión de Clientes para ' + (a.cliente || 'el cliente') + ', responsable ' + nombre + ', con fecha ' + Ope.textoFecha(a.fecha) + ', enlazada con ' + a.Title + '.', 'Crear tarea');
-    if (!ok) return;
-    try {
-      const n = await G.siguiente('TAR'), id = 'T-' + String(n).padStart(4, '0');
-      const campos = { Title: id, orden: n, cliente_id: a.empresa_id || 'INTERNO', cliente_nombre: a.cliente || 'Ideas Control (interno)', item: Ope.nombreTipo(a.tipo) + (a.sitio ? ' · ' + a.sitio : '') + (a.observaciones ? ': ' + a.observaciones : ''),
-        responsable: nombre, responsable_id: a.tecnico_id || '', estado: 'Programada', prioridad: 'Media', fecha_apertura: Ope.hoy(), fecha_inicio: a.fecha, fecha_limite: a.fecha, progreso: 0, agenda: a.Title,
-        bitacora: p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + String(d.getFullYear()).slice(2) + '. Creada desde la Programación (' + a.Title + ').' };
-      Object.keys(campos).forEach((k) => { if (campos[k] === '' || campos[k] == null) delete campos[k]; });
-      try { await G.crear('TAR_Tareas', campos); }
-      catch (e) { if (/responsable_id|agenda/i.test(e.message)) { delete campos.responsable_id; delete campos.agenda; await G.crear('TAR_Tareas', campos); } else throw e; }
-      await Ope.actualizarActividad(a, { tar_id: id }, 'ENLAZAR_TAREA');
-      U.cerrarModal(); U.aviso('Tarea ' + id + ' creada en Gestión de Clientes', 'ok', 6000);
-      if (alCambiar) alCambiar();
-    } catch (e) { U.aviso('No se pudo crear la tarea: ' + U.mensajeError(e), 'err', 9000); }
-  }
-
   // ---------- Tabla reutilizable ----------
   App.tablaActividades = function (lista, conDia) {
     if (!lista.length) return '<div class="ic-tabla-caja"><div class="ic-vacio">No hay actividades con estos filtros.</div></div>';
@@ -64,9 +44,50 @@
   // =====================================================================
   // FORMULARIO (ventana)
   // =====================================================================
-  App.nuevaActividad = function (prefijo, alCambiar) {
-    App.abrirActividad(Object.assign({ fecha: Ope.hoy(), estado: 'PROGRAMADO', ciudad: 'Bogotá' }, prefijo || {}), alCambiar, true);
+  // Ninguna agenda se crea sin una tarea: «Nueva actividad» empieza eligiendo la tarea de Gestión de Clientes que se
+  // va a agendar. Si la tarea no existe, se crea primero en Gestión de Clientes («Guardar y agendar»). Las tareas de
+  // proyectos las agenda el líder desde Proyectos. Turnos de oficina: Rotación de oficina. Ausencias: Novedades.
+  App.nuevaActividad = async function (prefijo, alCambiar) {
+    prefijo = prefijo || {};
+    let tareas;
+    try { tareas = await IC.graph.items('TAR_Tareas', { top: 5000 }); }
+    catch (e) { U.aviso('No se pudieron leer las tareas de Gestión de Clientes: ' + U.mensajeError(e), 'err', 8000); return; }
+    const abiertas = tareas.filter((t) => ['Finalizada', 'Cancelada'].indexOf(t.estado) < 0)
+      .sort((x, y) => (Number(y.orden) || 0) - (Number(x.orden) || 0));
+    const fila = (t) => {
+      const ag = String(t.agenda || '').split(/[;,\s]+/).filter(Boolean);
+      return '<tr data-t="' + esc(t.Title) + '"><td><b>' + esc(t.Title) + '</b></td><td>' + esc(t.cliente_nombre || '') + '</td><td>' + esc(String(t.item || '').slice(0, 140)) + '</td>' +
+        '<td>' + esc(t.responsable || '—') + '</td><td>' + esc(t.estado || '') + (ag.length ? '<span class="sec">Ya agendada: ' + esc(ag[ag.length - 1]) + '</span>' : '') + '</td></tr>';
+    };
+    U.modal('Nueva actividad · ¿de qué tarea?', '<div class="ic-form">' +
+      '<p class="ope-nota" style="margin-top:0">Ninguna agenda se crea sin una tarea. Elija la tarea de Gestión de Clientes que va a agendar' +
+        (prefijo.fecha ? ' para el <b>' + esc(Ope.textoFecha(prefijo.fecha, true)) + '</b>' : '') + ', o créela primero.</p>' +
+      '<input id="ntQ" class="ic-buscar" placeholder="Buscar por ID, cliente, tarea o responsable" style="width:100%;margin-bottom:8px">' +
+      '<div class="ic-tabla-caja" style="max-height:360px;overflow:auto"><table class="ic-tabla"><thead><tr><th>Tarea</th><th>Cliente</th><th>Descripción</th><th>Responsable</th><th>Estado</th></tr></thead>' +
+        '<tbody id="ntL"></tbody></table></div>' +
+      '<p class="ope-nota">Las tareas de un proyecto se agendan desde la app Proyectos (las programa el líder del proyecto). Los turnos de oficina se programan en Rotación de oficina y las ausencias llegan de Novedades.</p>' +
+      '<div class="ic-acciones"><a class="ic-btn sec" href="/ideascontrol/Tareas/#tareas/nueva" target="ic_tareas">+ Crear la tarea en Gestión de Clientes</a>' +
+        '<span style="flex:1"></span><button type="button" class="ic-btn sec" id="ntNo">Cerrar</button></div></div>', (m) => {
+      const L = m.querySelector('#ntL'), q = m.querySelector('#ntQ');
+      const pintar = () => {
+        const k = U.norm(q.value);
+        const vis = abiertas.filter((t) => !k || U.norm([t.Title, t.cliente_nombre, t.item, t.responsable].join(' ')).indexOf(k) >= 0).slice(0, 200);
+        L.innerHTML = vis.length ? vis.map(fila).join('') : '<tr><td colspan="5"><div class="ic-vacio">' + (abiertas.length ? 'Ninguna tarea abierta coincide con la búsqueda.' : 'No hay tareas abiertas: cree la tarea en Gestión de Clientes.') + '</div></td></tr>';
+        L.querySelectorAll('tr[data-t]').forEach((tr) => { tr.onclick = () => { U.cerrarModal(); agendarTarea(abiertas.find((t) => t.Title === tr.dataset.t), prefijo, alCambiar); }; });
+      };
+      q.oninput = pintar; pintar(); q.focus();
+      m.querySelector('#ntNo').onclick = U.cerrarModal;
+    });
   };
+  // Formulario de la actividad ya enlazado con la tarea elegida (origen TAREA, tar_id)
+  function agendarTarea(t, prefijo, alCambiar) {
+    if (!t) return;
+    const ini = String(t.fecha_inicio || '').slice(0, 10);
+    App.abrirActividad(Object.assign({ fecha: ini && ini >= Ope.hoy() ? ini : Ope.hoy(), estado: 'PROGRAMADO', ciudad: 'Bogotá',
+      tecnico_id: t.responsable_id || '', cliente: t.cliente_id && t.cliente_id !== 'INTERNO' ? t.cliente_nombre : '',
+      observaciones: 'Tarea ' + t.Title + ': ' + String(t.item || '').slice(0, 300), oc: t.oc || '' },
+      prefijo, { origen: 'TAREA', tar_id: t.Title, _tarea: t }), alCambiar, true);
+  }
 
   App.abrirActividad = async function (a, alCambiar, nueva) {
     if (!a) { U.aviso('No se encontró la actividad.', 'err'); return; }
@@ -81,7 +102,7 @@
     // Misma lista y presentación que «Responsable» en Gestión de Clientes (IC.ui.opcionesPersonal, origen OPE_Tecnicos)
     const tecOps = U.opcionesPersonal(Ope.D.personal, a.tecnico_id);
     const tipoOps = Ope.D.tipos.filter((t) => t.estado !== 'INACTIVO' || t.Title === a.tipo).map((t) => [t.Title, t.nombre + ' (' + t.Title + ')']);
-    const titulo = nueva ? 'Nueva actividad' : a.Title + ' · ' + Ope.nombreTipo(a.tipo);
+    const titulo = nueva ? 'Agendar ' + (a.tar_id || 'tarea') : a.Title + ' · ' + Ope.nombreTipo(a.tipo);
 
     const html = '<form class="ic-form" id="fAct" autocomplete="off"><div class="ic-campos">' +
       U.campo({ name: 'fecha', label: 'Fecha', t: 'date', valor: a.fecha, req: true, c: 'c4' }) +
@@ -107,8 +128,9 @@
       '</div>' +
       (a.reprograma_de ? '<p class="ope-nota">Reprogramación de <b>' + esc(a.reprograma_de) + '</b>.</p>' : '') +
       (a.pry_tarea ? '<p class="ope-nota">Viene del proyecto <a href="/ideascontrol/Proyectos/#p/' + esc(a.pry_id || String(a.pry_tarea).split('#')[0]) + '/cronograma" target="ic_proyectos"><b>' + esc(String(a.pry_tarea).replace('#', ' · ')) + '</b></a>. Al marcarla ejecutada, la tarea del proyecto queda completada.</p>' : '') +
-      (a.tar_id ? '<p class="ope-nota">Enlazada con la tarea <a href="/ideascontrol/Tareas/#tareas/' + encodeURIComponent(a.tar_id) + '" target="ic_tareas"><b>' + esc(a.tar_id) + '</b></a> de Gestión de Clientes.</p>'
-        : (!nueva && edita && Ope.activa(a) ? '<p class="ope-nota"><button type="button" class="ic-btn sec chico" id="bTarea">+ Crear tarea en Gestión de Clientes</button> Para hacerle seguimiento como pendiente del cliente (queda enlazada con esta actividad).</p>' : '')) +
+      (a.tar_id ? '<p class="ope-nota">' + (nueva ? 'Agenda de la tarea ' : 'Viene de la tarea ') + '<a href="/ideascontrol/Tareas/#tareas/' + encodeURIComponent(a.tar_id) + '" target="ic_tareas"><b>' + esc(a.tar_id) + '</b></a> de Gestión de Clientes' +
+          (a._tarea ? ': ' + esc(String(a._tarea.item || '').slice(0, 120)) : '') + '. La tarea toma la persona, la fecha y el estado de esta actividad.</p>'
+        : (!nueva && !a.pry_tarea && Ope.requiereTarea(Object.assign({}, a, { reprograma_de: '' })) ? '<p class="ope-nota">Actividad sin tarea enlazada: se creó antes de la regla «ninguna agenda sin tarea».</p>' : '')) +
       (a.motivo_cambio ? '<p class="ope-nota">Motivo del cambio: ' + esc(a.motivo_cambio) + '</p>' : '') +
       '<div id="valPanel" class="ope-val-panel"></div>' +
       '<div id="diaPanel" class="ope-dia-panel"></div>' +
@@ -251,7 +273,6 @@
         } catch (e) { U.aviso(U.mensajeError(e), 'err', 7000); }
       };
       const bRep = cuerpo.querySelector('#bRep'); if (bRep) bRep.onclick = () => reprogramar(a, alCambiar);
-      const bTar = cuerpo.querySelector('#bTarea'); if (bTar) bTar.onclick = () => U.conCarga(bTar, () => crearTarea(a, alCambiar));
       const bCan = cuerpo.querySelector('#bCan'); if (bCan) bCan.onclick = () => cancelar(a, alCambiar);
     });
   };

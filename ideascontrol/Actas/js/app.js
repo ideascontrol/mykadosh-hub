@@ -637,8 +637,13 @@ window.App = { usuario: null, empresas: [], personal: [], tipos: [], tiposLista:
           act = act || (await G.items('OPE_Actividades', { filtro: "fields/Title eq '" + lit(F.actividad_id) + "'" }))[0];
           const caso = String((act && act.ticket_os) || '').trim().toUpperCase().replace(/\s+/g, ' ') || F.actividad_id;
           const n = await G.siguiente('SEG', 1);
-          await G.crear('OPE_Seguimiento', { Title: 'SEG-' + pad(n, 6), caso, actividad_id: F.actividad_id, fecha_hora: new Date().toISOString(), autor: App.usuario.nombre, autor_email: App.usuario.email,
-            tipo_nota: 'Cierre', texto: nota + enlacePdf, cliente: [F.cliente, F.sede].filter(Boolean).join(' · ') });
+          const reg = { Title: 'SEG-' + pad(n, 6), caso, actividad_id: F.actividad_id, fecha_hora: new Date().toISOString(), autor: App.usuario.nombre, autor_email: App.usuario.email,
+            tipo_nota: 'Cierre', texto: nota + enlacePdf, cliente: [F.cliente, F.sede].filter(Boolean).join(' · ') };
+          // Bitácora única: la nota queda en la tarea de la actividad (Gestión de Clientes o Proyectos)
+          const tareaId = F.tar_id || (act && (act.tar_id || act.pry_tarea)) || '';
+          const extra = tareaId ? { tarea_id: tareaId, proyecto_id: tareaId.indexOf('#') > 0 ? tareaId.split('#')[0] : '', origen: 'Acta ' + F.Title } : {};
+          try { await G.crear('OPE_Seguimiento', Object.assign({}, reg, extra)); }
+          catch (e3) { if (tareaId && /tarea_id|proyecto_id|origen/i.test(e3.message)) await G.crear('OPE_Seguimiento', reg); else throw e3; }   // lista sin las columnas nuevas
           S.seg = { ok: true }; paso('seg', 'ok', 'Caso ' + caso);
         } catch (e) { S.seg = { ok: false, msg: U.mensajeError(e) }; paso('seg', 'err', S.seg.msg); }
       } else paso('seg', 'ok', '');

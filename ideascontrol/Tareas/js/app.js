@@ -287,9 +287,11 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
     c.querySelector('#bNueva').onclick = () => formTarea(null, pintar);
     c.querySelector('#bExcel').onclick = () => exportar(filtradas()).catch((e) => U.aviso(e.message, 'err'));
     pintar();
-    // #tareas/T-0003 abre la tarea (enlace desde la Programación)
+    // #tareas/T-0003 abre la tarea (enlace desde la Programación) · #tareas/nueva abre una tarea nueva:
+    // en la Programación «+ Nueva actividad» manda aquí cuando la tarea aún no existe (ninguna agenda sin tarea)
     const idUrl = decodeURIComponent((location.hash.split('/')[1] || ''));
-    if (idUrl) { const t = App.tareas.find((x) => x.Title === idUrl); if (t) formTarea(t, pintar); history.replaceState(null, '', '#tareas'); }
+    if (idUrl === 'nueva') { formTarea(null, pintar); history.replaceState(null, '', '#tareas'); }
+    else if (idUrl) { const t = App.tareas.find((x) => x.Title === idUrl); if (t) formTarea(t, pintar); history.replaceState(null, '', '#tareas'); }
   }
 
 
@@ -505,28 +507,13 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
   // =====================================================================
   // FORMULARIO DE TAREA (crear / actualizar / bitácora)
   // =====================================================================
-  // ---------- Bitácora de la tarea (como el Seguimiento del caso de la Programación) ----------
-  // Se guarda en el mismo campo de texto «bitacora», una anotación por línea, la más reciente arriba:
-  //   «dd/mm/aa hh:mm · Tipo · Autor. texto»  (las anteriores: «dd/mm/aa. texto»). Las líneas sin fecha siguen a la anotación de arriba.
-  const TIPOS_NOTA = ['Avance', 'Novedad', 'Contacto con el cliente', 'Pendiente', 'Solución', 'Cierre'];
-  const COLOR_NOTA = { 'Avance': 'azul', 'Novedad': 'dorado', 'Contacto con el cliente': 'teal', 'Pendiente': 'rojo', 'Solución': 'verde', 'Cierre': 'gris' };
-  function lineaBit(tipo, texto) {
-    const d = new Date(), fecha = pad(d.getDate(), 2) + '/' + pad(d.getMonth() + 1, 2) + '/' + String(d.getFullYear()).slice(2) + ' ' + pad(d.getHours(), 2) + ':' + pad(d.getMinutes(), 2);
-    const autor = String((App.usuario && App.usuario.nombre) || '').replace(/[.·\n]/g, ' ').trim();
-    return fecha + (tipo ? ' · ' + tipo : '') + (autor ? ' · ' + autor : '') + '. ' + String(texto || '').trim().replace(/\r?\n/g, ' / ');
-  }
-  function leerBitacora(txt) {
-    const L = [];
-    String(txt || '').split('\n').forEach((lin) => {
-      const m = lin.match(/^\s*(\d{1,2}\/\d{1,2}\/\d{2,4})(?:\s+(\d{1,2}:\d{2}))?((?:\s*·\s*[^·.]+?)*)\.\s*(.*)$/);
-      if (m) {
-        const partes = m[3].split('·').map((x) => x.trim()).filter(Boolean);
-        const tipo = partes.find((x) => TIPOS_NOTA.indexOf(x) >= 0) || '';
-        L.push({ fecha: m[1], hora: m[2] || '', tipo, autor: partes.filter((x) => x !== tipo).join(' · '), texto: m[4] });
-      } else if (lin.trim()) { if (L.length) L[L.length - 1].texto += '\n' + lin.trim(); else L.push({ fecha: '', hora: '', tipo: '', autor: '', texto: lin.trim() }); }
-    });
-    return L;
-  }
+  // ---------- Bitácora única de la tarea (librería común shared/js/bitacora.js) ----------
+  // Cada comentario es una nota en OPE_Seguimiento (con la tarea, el autor, la fecha y desde dónde se escribió):
+  // la misma bitácora se ve y se escribe desde la Programación (actividad de la tarea) y queda con el acta firmada.
+  // El campo de texto «bitacora» de la tarea se sigue llenando como resumen (listado, búsqueda, Excel) y guarda
+  // las notas anteriores y las anotaciones automáticas (reprogramada, agenda actualizada…).
+  const TIPOS_NOTA = IC.bitacora.TIPOS;
+  const lineaBit = (tipo, texto) => IC.bitacora.linea(tipo, texto);
   function bitacoraHtml(v0, nueva) {
     const ops = TIPOS_NOTA.map((x) => '<option>' + esc(x) + '</option>').join('');
     return '<div class="tb-panel" id="tbPanel"><div class="tb-titulo"><h3>Bitácora</h3><span class="tb-nota">Cada comentario queda con su nombre, la fecha y la hora.</span>' +
@@ -536,22 +523,29 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
       (nueva ? '' : '<button type="button" class="ic-btn" id="tbAgregar">Agregar comentario</button>') + '</div></div>' +
       (nueva ? '' : '<div class="tb-hist"><span id="tbCuenta" class="tb-cuenta"></span><select id="tbFiltro" aria-label="Filtrar por tipo"><option value="">Todos los tipos</option>' + ops + '<option value="__SIN">Sin tipo (anteriores y automáticas)</option></select></div>' +
         '<ul class="tb-lista" id="tbLista"></ul>') +
-      '<details class="tb-editar"' + (nueva ? ' hidden' : '') + '><summary>Corregir el texto completo de la bitácora</summary><textarea name="bitacora" id="tbRaw" rows="8">' + esc(v0.bitacora || '') + '</textarea>' +
-        '<span class="ayuda">Los cambios aquí se guardan con «Guardar».</span></details></div>';
+      '<details class="tb-editar"' + (nueva ? ' hidden' : '') + '><summary>Corregir el resumen de texto de la tarea (notas anteriores y automáticas)</summary><textarea name="bitacora" id="tbRaw" rows="8">' + esc(v0.bitacora || '') + '</textarea>' +
+        '<span class="ayuda">Los cambios aquí se guardan con «Guardar». Las notas agregadas desde la Programación o con «Agregar comentario» quedan además en la bitácora única y no se borran desde aquí.</span></details></div>';
   }
   function montarBitacora(cu, f, t) {
     const panel = cu.querySelector('#tbPanel'); if (!panel || !t) return;
+    const B = IC.bitacora;
     const lista = panel.querySelector('#tbLista'), filtro = panel.querySelector('#tbFiltro'), cuenta = panel.querySelector('#tbCuenta'), raw = panel.querySelector('#tbRaw'), texto = panel.querySelector('#tbTexto');
-    const item = (x) => '<li class="tb-item"><span class="tb-punto ' + (COLOR_NOTA[x.tipo] || 'gris') + '"></span><div class="tb-cab">' +
-      (x.autor ? '<b>' + esc(x.autor) + '</b>' : '') + '<span>' + esc([x.fecha, x.hora].filter(Boolean).join(' ') || 'Sin fecha') + '</span>' +
-      (x.tipo ? '<span class="tb-tag ' + (COLOR_NOTA[x.tipo] || 'azul') + '">' + esc(x.tipo) + '</span>' : '') + '</div>' +
-      '<div class="tb-texto">' + esc(x.texto).replace(/\n/g, '<br>') + '</div></li>';
+    // Bitácora única de la tarea: notas de la lista (escritas aquí, en la Programación o en el acta) + el texto de la tarea
+    let notas = null, aviso = '';
+    const actsTarea = () => agendaDe(t).map((a) => a.Title).concat(String(t.agenda || '').split(/[;,\s]+/));
     const pintar = () => {
-      const todos = leerBitacora(raw.value), l = todos.filter((x) => !filtro.value || (filtro.value === '__SIN' ? !x.tipo : x.tipo === filtro.value));
+      if (!notas) { lista.innerHTML = '<li class="ic-vacio">Cargando la bitácora…</li>'; return; }
+      const todos = B.combinar(notas, raw.value), l = todos.filter((x) => !filtro.value || (filtro.value === '__SIN' ? !x.tipo : x.tipo === filtro.value));
       cuenta.textContent = todos.length ? todos.length + (todos.length === 1 ? ' anotación' : ' anotaciones') + (filtro.value ? ' · ' + l.length + ' con este filtro' : '') : '';
-      lista.innerHTML = l.length ? l.map(item).join('') : '<li class="ic-vacio">' + (todos.length ? 'No hay anotaciones con ese filtro.' : 'Aún no hay anotaciones en esta tarea.') + '</li>';
+      lista.innerHTML = (aviso ? '<li class="ic-alerta chica">' + esc(aviso) + '</li>' : '') + (l.length ? l.map((x) => B.itemHtml(x, 'tb', { ocultarOrigen: (n) => n.origen === 'Tarea' })).join('')
+        : '<li class="ic-vacio">' + (todos.length ? 'No hay anotaciones con ese filtro.' : 'Aún no hay anotaciones en esta tarea.') + '</li>');
     };
-    filtro.onchange = pintar; raw.addEventListener('input', pintar); pintar();
+    async function cargarNotas() {
+      try { const L = await B.leer(t.Title, { actividades: actsTarea() }); aviso = L.aviso || ''; notas = L; }
+      catch (e) { aviso = 'No se pudieron leer las notas de la Programación: ' + B.explicar(e); notas = []; }
+      pintar();
+    }
+    filtro.onchange = pintar; raw.addEventListener('input', pintar); pintar(); cargarNotas();
     const amp = panel.querySelector('#tbAmpliar');
     const esc2 = (e) => { if (e.key === 'Escape' && panel.classList.contains('grande')) { e.stopPropagation(); e.preventDefault(); alternar(); } };
     function alternar() {
@@ -560,27 +554,24 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
       if (g) { document.addEventListener('keydown', esc2, true); texto.focus(); } else document.removeEventListener('keydown', esc2, true);
     }
     amp.onclick = alternar;
-    // «Agregar comentario» guarda de una vez (sin cerrar la ventana). Se lee la tarea otra vez para no borrar anotaciones de otra persona.
+    // «Agregar comentario» guarda de una vez (sin cerrar la ventana): una nota en la bitácora única y su línea en el resumen de la tarea.
+    // Ya no se copia a las observaciones de la actividad: la Programación muestra esta misma bitácora.
     const bAdd = panel.querySelector('#tbAgregar');
     async function agregar() {
       const tx = texto.value.trim(); if (!tx) { texto.focus(); return; }
-      const lin = lineaBit(panel.querySelector('#tbTipo').value, tx);
+      const tipo = panel.querySelector('#tbTipo').value;
       await U.conCarga(bAdd, async () => {
         try {
-          let base = raw.value;
-          if (raw.value === String(t.bitacora || '')) { const fr = (await G.items('TAR_Tareas', { filtro: "fields/Title eq '" + String(t.Title).replace(/'/g, "''") + "'", top: 1 }))[0]; if (fr) base = fr.bitacora || ''; }
-          const nueva = lin + (base ? '\n' + base : '');
-          const r = await G.actualizar('TAR_Tareas', t._id, { bitacora: nueva });
-          t.bitacora = nueva; t._etag = (r && r['@odata.etag']) || undefined; raw.value = nueva; texto.value = '';
-          pintar(); U.aviso('Comentario agregado', 'ok');
-          // Si la tarea está en la agenda, el comentario también queda en las observaciones de la actividad (como al guardar)
-          const agV = agendaVigente(t);
-          if (agV && ['CANCELADO', 'REPROGRAMADO', 'EJECUTADO'].indexOf(agV.estado) < 0) {
-            const ln = 'Tarea ' + t.Title + ': ' + tx;
-            try { await G.actualizar('OPE_Actividades', agV._id, { observaciones: [agV.observaciones, ln].filter(Boolean).join('\n') }); agV.observaciones = [agV.observaciones, ln].filter(Boolean).join('\n'); }
-            catch (e) { U.aviso('El comentario quedó en la tarea, pero no en la actividad ' + agV.Title + ': ' + U.mensajeError(e), 'warn', 9000); }
-          }
-        } catch (e) { U.aviso('No se agregó el comentario: ' + U.mensajeError(e), 'err', 9000); }
+          await B.agregar({ tarea_id: t.Title, tipo, texto: tx, origen: 'Tarea', cliente: t.cliente_nombre || '' });
+          texto.value = ''; U.aviso('Comentario agregado', 'ok');
+          try {
+            const r = await B.anotarEnTarea(t.Title, B.linea(tipo, tx));
+            // Si la persona no estaba corrigiendo el texto a mano, se muestra el texto actualizado
+            if (r && raw.value === String(t.bitacora || '')) { raw.value = r.bitacora; }
+            if (r) { t.bitacora = r.bitacora; t._etag = r.etag; }
+          } catch (e) { U.aviso('El comentario quedó en la bitácora, pero no en el resumen de la tarea: ' + U.mensajeError(e), 'warn', 9000); }
+          await cargarNotas();
+        } catch (e) { U.aviso('No se agregó el comentario: ' + (e.message || U.mensajeError(e)), 'err', 9000); }
       });
     }
     bAdd.onclick = agregar;
@@ -665,9 +656,7 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
                 const est = v.estado === 'Finalizada' ? 'EJECUTADO' : v.estado === 'Cancelada' ? 'CANCELADO' : ESPERA_AG[v.estado] ? ESPERA_AG[v.estado] : esEsperaAg(agV.estado) ? 'PROGRAMADO' : '';
                 if (est && est !== agV.estado) { cambiosAg.estado = est; notas.push('estado ' + (ESTADOS_AG[agV.estado] || agV.estado) + ' → ' + ESTADOS_AG[est]); }
               }
-              // Nota nueva en la bitácora: también queda en las observaciones de la actividad
-              const lineaNota = 'Tarea ' + t.Title + ': ' + String(v.nota || '').trim();   // si un intento anterior ya la dejó (p. ej. falló el guardado de la tarea), no se repite
-              if (enAgenda && String(v.nota || '').trim() && String(agV.observaciones || '').indexOf(lineaNota) < 0) { cambiosAg.observaciones = [agV.observaciones, lineaNota].filter(Boolean).join('\n'); notas.push('nota agregada a las observaciones'); }
+              // La nota nueva ya no se copia a las observaciones de la actividad: la Programación muestra la bitácora de la tarea
               if (notas.length) {
                 cambiosAg.motivo_cambio = 'Cambio desde la tarea ' + t.Title;
                 try { await G.actualizar('OPE_Actividades', agV._id, cambiosAg); }
@@ -676,6 +665,11 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
                 campos.bitacora = pad(d.getDate(), 2) + '/' + pad(d.getMonth() + 1, 2) + '/' + String(d.getFullYear()).slice(2) + '. Agenda ' + agV.Title + ' actualizada: ' + notas.join('; ') + '.' + (campos.bitacora ? '\n' + campos.bitacora : '');
               }
               await guardarSeguro(() => G.actualizar('TAR_Tareas', t._id, campos, t._etag), campos);
+            }
+            // Comentario escrito y no agregado: además de la línea del resumen, queda como nota en la bitácora única
+            if (String(v.nota || '').trim()) {
+              try { await IC.bitacora.agregar({ tarea_id: id, tipo: v.tipo_nota, texto: v.nota, origen: 'Tarea', cliente: campos.cliente_nombre || '' }); }
+              catch (e) { U.aviso('La tarea se guardó y el comentario quedó en su resumen, pero no en la bitácora única: ' + e.message, 'warn', 9000); }
             }
           });
           U.cerrarModal(); U.aviso(nueva ? 'Tarea creada' : 'Tarea actualizada', 'ok');
@@ -708,7 +702,7 @@ const App = { usuario: null, cats: [], catsLista: false, tareas: [], clientes: [
     return '<div class="tar-agenda"><b>Agenda (Programación de Operaciones)</b>' +
       (L.length ? '<table class="ic-tabla tar-mini"><tbody>' + L.map((a) => '<tr><td><a href="/ideascontrol/Programacion/" target="ic_programacion">' + esc(a.Title) + '</a></td><td>' + esc(textoFecha(a.fecha)) + (a.hora_inicio ? ' · ' + esc(a.hora_inicio) : '') + '</td><td>' + esc((persona(a.tecnico_id) || {}).nombre || a.tecnico_id || '') + '</td><td>' + esc(a.tipo || '') + '</td><td>' + esc(ESTADOS_AG[a.estado] || a.estado) + '</td></tr>').join('') + '</tbody></table>'
         + (agendaVigente(t) && ['EJECUTADO', 'CANCELADO', 'REPROGRAMADO'].indexOf(agendaVigente(t).estado) < 0 ? '<div style="margin-top:8px"><button type="button" class="ic-btn sec chico" id="tRep">↻ Reprogramar</button></div>' : '')
-        : '<p class="sec" style="margin:4px 0 0">No está en la agenda. Solo se agenda lo que requiere una fecha y una persona en la Programación (visitas, instalaciones, soporte…): use «Guardar y agendar».</p>') + '</div>';
+        : '<p class="sec" style="margin:4px 0 0">No está en la agenda. Ninguna agenda se crea sin una tarea: lo que requiere una fecha y una persona en la Programación (visitas, instalaciones, soporte…) se agenda desde aquí con «Guardar y agendar».</p>') + '</div>';
   }
   // Reprogramar: ventana pequeña con nueva fecha, persona y razón. La actividad queda «Reprogramado», se crea la nueva
   // (misma trazabilidad que en la Programación) y la tarea se actualiza con la razón en la bitácora.

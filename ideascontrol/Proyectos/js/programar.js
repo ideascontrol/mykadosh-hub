@@ -1,6 +1,7 @@
 /* =====================================================================
    APP-114 · Proyectos — enlace con la Programación de Operaciones (APP-106)
-   - El líder del proyecto programa una tarea (visita, pruebas, instalación…) como actividad de Programación.
+   - Ninguna agenda se crea sin una tarea: la agenda nace de la tarea. El líder del proyecto agenda la tarea
+     (visita, pruebas, instalación…) como actividad de Programación desde la ficha de la tarea.
      La actividad queda en OPE_Actividades con origen PROYECTO, pry_id y pry_tarea (= clave de la tarea).
    - La tarea muestra sus actividades y el estado de cada una (programada, confirmada, reprogramada…).
    - Cuando la actividad queda EJECUTADA en Programación, la tarea se marca Completada con las notas de la visita.
@@ -73,15 +74,22 @@
   function seccion(t, puedeProgramar) {
     const L = deTarea(t.tarea_id);
     if (!L.length && !puedeProgramar) return '';
-    return '<div class="pry-prog"><div class="pry-prog-cab"><b>Programación de Operaciones</b>' +
-      (puedeProgramar && !cerrada(t) ? '<button type="button" class="ic-btn sec chico" id="bProg">' + (L.some(activa) ? '+ Programar otra visita' : 'Programar en Operaciones') + '</button>' : '') + '</div>' +
+    return '<div class="pry-prog"><div class="pry-prog-cab"><b>Agenda de esta tarea · Programación de Operaciones</b>' +
+      (puedeProgramar && !cerrada(t) ? '<button type="button" class="ic-btn sec chico" id="bProg">' + (L.some(activa) ? '+ Agendar otra visita' : 'Agendar esta tarea') + '</button>' : '') + '</div>' +
       (P.error ? '<p class="pry-nota err">No se pudo leer la Programación: ' + esc(P.error) + '</p>' : '') +
       (L.length ? '<table class="ic-tabla pry-mini"><tbody>' + L.map((a) => '<tr><td><a href="/ideascontrol/Programacion/" target="ic_programacion">' + esc(a.Title) + '</a></td><td>' + esc(PRY.textoFecha(a.fecha, true)) + (a.hora_inicio ? ' · ' + esc(a.hora_inicio) : '') + '</td><td>' + esc(nombreTec(a.tecnico_id)) + '</td><td>' + esc(a.tipo || '') + '</td><td><span class="pry-tag ' + (a.estado === 'EJECUTADO' ? 'verde' : activa(a) ? 'azul' : 'gris') + '">' + esc(ESTADOS[a.estado] || a.estado) + '</span></td></tr>').join('') + '</tbody></table>'
-        : '<p class="pry-nota">Sin actividades programadas. Al marcarla ejecutada en Programación, esta tarea queda completada.</p>') + '</div>';
+        : '<p class="pry-nota">Esta tarea aún no está agendada. La agenda se crea desde la tarea: use «Agendar esta tarea» cuando requiera una fecha y una persona. Al marcar la actividad ejecutada en Programación, esta tarea queda completada.</p>') + '</div>';
   }
   function montar(cu, t, proyecto, alGuardar) {
-    const b = cu.querySelector('#bProg');
-    if (b) b.onclick = () => { U.cerrarModal(); formulario(t, proyecto, alGuardar); };
+    const b = cu.querySelector('#bProg'), f = cu.querySelector('form');
+    const foto = () => (f ? JSON.stringify(U.leerForm(f)) : '');
+    let inicial = foto();
+    setTimeout(() => { inicial = foto(); }, 0);   // después de que la ficha termina de llenar sus listas
+    // Primero la tarea, luego la agenda: si la tarea tiene cambios sin guardar, se guardan antes de agendar
+    if (b) b.onclick = () => {
+      if (f && foto() !== inicial) { U.aviso('Guarde primero los cambios de la tarea y después agéndela.', 'warn', 6000); return; }
+      U.cerrarModal(); formulario(t, proyecto, alGuardar);
+    };
   }
 
   // ---------- Formulario «Programar en Operaciones» ----------
@@ -97,7 +105,7 @@
     const sitioSug = mS ? mS[1].trim() : '', ciudadSug = mS ? mS[2].trim() : '';
     const n0 = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const tipoSug = (tipos.find((x) => /^envio/.test(n0(t.actividad)) && /envio/.test(n0(x.nombre))) || tipos.find((x) => /^instalacion/.test(n0(t.actividad)) && x.Title === 'INS') || {}).Title || '';
-    U.modal('Programar ' + t.tarea_id + ' en Operaciones', '<form class="ic-form" id="fPg"><p class="pry-nota" style="margin-top:0">' + esc(p.Title + ' · ' + p.cliente + ' · ' + t.actividad) + '</p><div class="ic-campos">' +
+    U.modal('Agendar ' + t.tarea_id + ' en la Programación', '<form class="ic-form" id="fPg"><p class="pry-nota" style="margin-top:0">' + esc(p.Title + ' · ' + p.cliente + ' · ' + t.actividad) + '</p><div class="ic-campos">' +
       U.campo({ name: 'tipo', label: 'Tipo de actividad', t: 'select', op: tipos.map((x) => [x.Title, x.nombre + ' (' + x.Title + ')']), valor: tipoSug, req: true, c: 'c6' }) +
       U.campo({ name: 'tecnico_id', label: 'Responsable', t: 'select', op: U.opcionesPersonal(cat.tec, tecResp ? tecResp.Title : ''), valor: tecResp ? tecResp.Title : '', req: true, c: 'c6' }) +
       U.campo({ name: 'fecha', label: 'Fecha', t: 'date', valor: fecha, req: true, c: 'c4' }) +
@@ -107,8 +115,8 @@
       U.campo({ name: 'ciudad', label: 'Ciudad', valor: ciudadSug || (emp && emp.ciudad ? emp.ciudad : ''), req: true, c: 'c6' }) +
       U.campo({ name: 'ticket_os', label: 'Ticket / OS', valor: p.os_numero || '', c: 'c6' }) +
       U.campo({ name: 'observaciones', label: 'Observaciones para el técnico', t: 'textarea', filas: 2, valor: 'Proyecto ' + p.Title + ' · ' + t.tarea_id + ' ' + t.actividad + (t.criterio ? '. Criterio: ' + t.criterio : ''), c: 'c12' }) + '</div>' +
-      '<div id="pgVal"></div><p class="pry-nota">Queda en la Programación como «Programado», con el cliente del proyecto. Desde allá se confirma, reprograma o marca ejecutada; al quedar ejecutada, esta tarea se completa sola.</p>' +
-      '<div class="ic-acciones"><button type="button" class="ic-btn sec" id="pgNo">Cancelar</button><button class="ic-btn" id="pgOk">Programar</button></div></form>', (cu) => {
+      '<div id="pgVal"></div><p class="pry-nota">La actividad queda enlazada con la tarea ' + esc(t.tarea_id) + ' y en la Programación como «Programado», con el cliente del proyecto. Desde allá se confirma, reprograma o marca ejecutada; al quedar ejecutada, esta tarea se completa sola.</p>' +
+      '<div class="ic-acciones"><button type="button" class="ic-btn sec" id="pgNo">Cancelar</button><button class="ic-btn" id="pgOk">Agendar</button></div></form>', (cu) => {
       const f = cu.querySelector('#fPg');
       cu.querySelector('#pgNo').onclick = U.cerrarModal;
       // Avisos de la agenda del técnico ese día (la validación completa sigue en Programación)
@@ -153,7 +161,7 @@
             } catch (e3) { console.warn('Auditoría no registrada', e3); }
             await PRY.bitacora(p.Title, t.tarea_id, [{ campo: 'Programada en Operaciones', antes: '', despues: fila.Title + ' · ' + v.tipo + ' · ' + nombreTec(v.tecnico_id) + ' · ' + PRY.textoFecha(v.fecha, true) }], v.observaciones, '', App.usuario.nombre);
           });
-          U.cerrarModal(); U.aviso('Actividad ' + creada.Title + ' programada para ' + nombreTec(v.tecnico_id), 'ok', 6000); if (alGuardar) alGuardar();
+          U.cerrarModal(); U.aviso(t.tarea_id + ' agendada: ' + creada.Title + ' para ' + nombreTec(v.tecnico_id), 'ok', 6000); if (alGuardar) alGuardar();
         } catch (e2) { U.aviso(U.mensajeError(e2), 'err', 9000); }
       };
     });

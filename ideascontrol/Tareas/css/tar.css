@@ -96,6 +96,8 @@
 .tb-item{position:relative;padding:0 0 12px 22px;border-left:2px solid #e3e9ef;margin-left:6px}.tb-item:last-child{border-left-color:transparent}
 .tb-punto{position:absolute;left:-7px;top:3px;width:12px;height:12px;border-radius:50%;background:#0E76BC;border:2px solid #fff;box-shadow:0 0 0 1px #c9d6e2}
 .tb-cab{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:12.5px;color:var(--ic-gris,#5B6770)}.tb-cab b{color:var(--ic-tinta,#1D2B36);font-size:13px}
+.tb-ref{font-size:11px;padding:1px 6px;border-radius:6px;background:#f1f4f7;color:#5B6770}
+.tb-texto a{font-weight:600}
 .tb-tag{font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px;background:#e6f0f9;color:#0A5A90}
 .tb-texto{margin-top:3px;font-size:14px;line-height:1.45;word-break:break-word}
 .tb-punto.dorado{background:#C9A227}.tb-tag.dorado{background:#fbf3d9;color:#7a5f00}

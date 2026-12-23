@@ -302,16 +302,16 @@ window.IC_AYUDA = {
 </ul>
 <p><b class="bt">Recalcular fechas</b> (en el cronograma) vuelve a calcular todo desde el inicio del proyecto. Las tareas que cambian quedan resumidas en la bitácora.</p>` },
 
-  { id: 'programar', cat: 'cronograma', titulo: 'Programar una tarea en Operaciones', resumen: 'Agendar a un técnico desde la tarea; al ejecutarse, la tarea se completa sola.',
+  { id: 'programar', cat: 'cronograma', titulo: 'Agendar una tarea en Operaciones', resumen: 'Agendar a un técnico desde la tarea; al ejecutarse, la tarea se completa sola.',
     claves: 'programar programacion agendar tecnico visita instalacion pruebas operaciones agenda ejecutada completada sincronizar',
     html: `
 <p>Las tareas que hace un técnico en sitio (visita técnica, pruebas, instalación…) se agendan en la Programación de Operaciones sin salir de Proyectos. Lo hace el <b>líder del proyecto</b>.</p>
 <ol class="pasos">
-<li>Abra la tarea y, en el bloque <b>Programación de Operaciones</b>, presione <b class="bt">Programar en Operaciones</b>.</li>
+<li>Abra la tarea (la agenda siempre nace de una tarea: ninguna agenda se crea sin tarea) y, en el bloque <b>Agenda de esta tarea</b>, presione <b class="bt">Agendar esta tarea</b>. Si cambió algo de la tarea, guárdelo primero.</li>
 <li>Elija el <b>tipo de actividad</b> y el <b>técnico</b> (viene el responsable de la tarea, si es técnico).</li>
 <li>Revise la <b>fecha</b> (viene el inicio del plan), la hora, la ciudad, los equipos y las observaciones para el técnico.</li>
 <li>La app revisa la agenda del técnico ese día: ausencias, otras actividades, días no hábiles y si tiene la habilidad. Son avisos: puede programar de todas formas.</li>
-<li>Presione <b class="bt">Programar</b>. La actividad queda en la Programación como «Programado», con el cliente, la OS y el enlace a la tarea.</li>
+<li>Presione <b class="bt">Agendar</b>. La actividad queda en la Programación como «Programado», con el cliente, la OS y el enlace a la tarea.</li>
 </ol>
 <ul>
 <li>En el cronograma, la tarea muestra una etiqueta con el estado de su actividad: programada, confirmada, reprogramada o ejecutada, con la fecha y el técnico.</li>

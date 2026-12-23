@@ -255,7 +255,6 @@
       '<div class="pry-ficha"><span>' + esc(t.plantilla ? t.plantilla + ' v' + t.plantilla_version : 'Tarea propia') + ' · ' + esc(t.tipo) + (t.obligatoria === 'Sí' ? ' · obligatoria' : '') + '</span>' +
         (t.descripcion ? '<p>' + esc(t.descripcion) + '</p>' : '') + (t.criterio ? '<p><b>Criterio de cumplimiento:</b> ' + esc(t.criterio) + '</p>' : '') +
         (preds ? '<p><b>Predecesoras:</b><br>' + preds + '</p>' : '') + (b ? '<p><b>Línea base:</b> ' + esc(PRY.textoFecha(b.i, true) + ' → ' + PRY.textoFecha(b.f, true) + ' · ' + (b.d == null ? '—' : b.d) + ' días') + '</p>' : '') + '</div>' +
-      App.prog.seccion(t, editable()) +
       (!puede ? '<p class="pry-nota">Solo lectura: actualizan esta tarea el líder del proyecto, los administradores y su responsable.</p>' : '') +
       '<fieldset' + (puede ? '' : ' disabled') + '><div class="ic-campos">' +
       U.campo({ name: 'estado', label: 'Estado', t: 'select', op: CFG.estadosTarea.map((x) => [x, x]), valor: t.estado, vacio: false, c: 'c4' }) +
@@ -266,6 +265,7 @@
       U.campo({ name: 'inicio_real', label: 'Inicio real', t: 'date', valor: t.inicio_real, c: 'c3' }) + U.campo({ name: 'fin_real', label: 'Fin real', t: 'date', valor: t.fin_real, c: 'c3' }) +
       U.campo({ name: 'evidencia', label: 'Evidencia (enlace o referencia)', valor: t.evidencia, c: 'c6' }) +
       U.campo({ name: 'observaciones', label: 'Observaciones', t: 'textarea', filas: 2, valor: t.observaciones, c: 'c12' }) + '</div></fieldset>' +
+      App.prog.seccion(t, editable()) +
       (lider ? '<fieldset><legend>Planeación (líder del proyecto)</legend><div class="ic-campos">' +
         U.campo({ name: 'actividad', label: 'Actividad', valor: t.actividad, req: true, c: 'c8' }) +
         U.campo({ name: 'tipo', label: 'Tipo', t: 'select', op: CFG.tipos.filter((x) => x !== 'Fase').map((x) => [x, x]), valor: t.tipo, vacio: false, c: 'c4' }) +
@@ -282,7 +282,7 @@
         '<p class="pry-nota" style="grid-column:1 / -1;margin:0">Plan actual: <b>' + esc(PRY.textoFecha(t.inicio_plan, true) || '—') + ' → ' + esc(PRY.textoFecha(t.fin_plan, true) || '—') + '</b>. ' +
         'Al fijar un inicio o cambiar la duración, las tareas que dependen de esta se corren solas. Una tarea no puede empezar antes de que terminen sus predecesoras: para adelantarla, quite o cambie la predecesora.</p></div></fieldset>' : '') +
       '<div class="pry-com" id="tCom"><h4>Comentarios e historial de la tarea</h4><div class="ic-vacio">Cargando…</div></div>' +
-      (puede ? U.campo({ name: 'comentario', label: 'Nuevo comentario', t: 'textarea', filas: 2, c: 'c12', ph: 'Queda en el historial de esta tarea y en la bitácora del proyecto' }) : '') +
+      (puede ? U.campo({ name: 'comentario', label: 'Nuevo comentario', t: 'textarea', filas: 2, c: 'c12', ph: 'Queda en la bitácora de esta tarea (también se ve desde la actividad en la Programación)' }) : '') +
       '<div class="ic-acciones">' + (lider ? '<button type="button" class="ic-btn peligro" id="tDel">Eliminar tarea</button>' : '') + '<button type="button" class="ic-btn sec" id="tHis">Historial</button><span style="flex:1"></span><button type="button" class="ic-btn sec" id="tNo">Cerrar</button>' + (puede ? '<button class="ic-btn" id="tOk">Guardar</button>' : '') + '</div></form>', (cu) => {
       const f = cu.querySelector('#fT');
       App.prog.montar(cu, t, S.p, () => recargar(c));
@@ -356,15 +356,17 @@
         if (!Object.keys(campos).length && !(typeof mover !== 'undefined' && mover)) {
           // Solo un comentario: queda en el historial de la tarea sin cambiar campos
           if (!v.comentario) { U.cerrarModal(); return; }
-          try { await U.conCarga(cu.querySelector('#tOk'), () => PRY.bitacora(S.p.Title, t.tarea_id, [{ campo: 'Comentario', antes: '', despues: '' }], v.comentario, '', App.usuario.nombre)); U.cerrarModal(); U.aviso('Comentario agregado a ' + t.tarea_id, 'ok'); }
+          try { await U.conCarga(cu.querySelector('#tOk'), () => agregarNota(t, v.comentario)); U.cerrarModal(); U.aviso('Comentario agregado a ' + t.tarea_id, 'ok'); }
           catch (e3) { U.aviso(U.mensajeError(e3), 'err', 8000); }
           return;
         }
         try {
           await U.conCarga(cu.querySelector('#tOk'), async () => {
-            try { await guardarTareas([{ t, campos, antes }], v.comentario, v.evidencia); }
+            // Los cambios quedan en el registro del proyecto; el comentario, en la bitácora única de la tarea
+            try { await guardarTareas([{ t, campos, antes }], '', v.evidencia); }
             catch (eF) { if (campos.inicio_fijo !== undefined && /inicio_fijo|Field|campo/i.test(eF.message || '')) throw new Error('Para fijar inicios falta la columna «inicio_fijo» en PRY_Tareas: un administrador debe abrir el Instalador y dar clic en «Crear estructura».'); throw eF; }
             if (typeof mover !== 'undefined' && mover) await moverTarea(t, mover.fase, mover.pos, v.comentario);
+            if (String(v.comentario || '').trim()) { try { await agregarNota(t, v.comentario); } catch (eN) { U.aviso('Los cambios se guardaron, pero el comentario no: ' + eN.message, 'warn', 9000); } }
             if (replan) await reprogramar('Reprogramación por cambio en ' + t.tarea_id);
             await sincronizarProyecto();
           });
@@ -667,18 +669,34 @@
     return G2;
   }
   const textoCambio = (x) => '<b>' + esc(x.campo) + '</b>' + (x.anterior || x.nuevo ? ': ' + (x.anterior ? esc(x.anterior) + ' → ' : '') + esc(x.nuevo || '—') : '');
-  async function cargarBitacora(filtroExtra) {
-    const L = await G.items('PRY_Bitacora', { filtro: "fields/proyecto_id eq '" + S.p.Title + "'" + (filtroExtra || ''), top: 5000 });
+  // Notas de la bitácora única de las tareas del proyecto (OPE_Seguimiento): escritas en la ventana de la tarea,
+  // desde la actividad en la Programación (Visita PRG-…) o con el acta firmada. Se muestran como comentarios.
+  const litP = (s) => String(s == null ? '' : s).replace(/'/g, "''");
+  async function notasUnicas(tareaId) {
+    const f = "fields/proyecto_id eq '" + litP(S.p.Title) + "'" + (tareaId ? " and fields/tarea_id eq '" + litP(S.p.Title + '#' + tareaId) + "'" : '');
+    try {
+      return (await G.items('OPE_Seguimiento', { filtro: f, top: 5000 })).map((x) => ({ fecha_hora: x.fecha_hora || '', usuario: x.autor || x.autor_email || '', tarea_id: String(x.tarea_id || '').split('#')[1] || '',
+        comentario: (x.tipo_nota ? x.tipo_nota + ': ' : '') + (x.texto || ''), evidencia: x.enlace || '', cambios: [], origen: x.origen && x.origen !== 'Proyecto' ? x.origen : '' }));
+    } catch (e) { return []; }   // lista sin las columnas nuevas: solo el registro de cambios
+  }
+  async function cargarBitacora(tareaId) {
+    const [L, N] = await Promise.all([
+      G.items('PRY_Bitacora', { filtro: "fields/proyecto_id eq '" + S.p.Title + "'" + (tareaId ? " and fields/tarea_id eq '" + litP(tareaId) + "'" : ''), top: 5000 }),
+      notasUnicas(tareaId)]);
     L.sort((a, b) => String(b.fecha_hora).localeCompare(a.fecha_hora) || String(a.Title).localeCompare(b.Title));
-    return agrupar(L);
+    return agrupar(L).concat(N).sort((a, b) => String(b.fecha_hora).localeCompare(a.fecha_hora));
+  }
+  // Comentario de la tarea: va a la bitácora única de la tarea (la misma que ve la Programación)
+  function agregarNota(t, texto) {
+    return IC.bitacora.agregar({ tarea_id: S.p.Title + '#' + t.tarea_id, proyecto_id: S.p.Title, texto, origen: 'Proyecto', cliente: S.p.cliente || '' });
   }
   // Historial y comentarios de una tarea (dentro de la ventana de la tarea)
   async function historialTarea(caja, t) {
     if (!caja) return;
-    let L; try { L = await cargarBitacora(" and fields/tarea_id eq '" + String(t.tarea_id).replace(/'/g, "''") + "'"); } catch (e) { caja.querySelector('.ic-vacio').textContent = 'No se pudo cargar el historial.'; return; }
+    let L; try { L = await cargarBitacora(t.tarea_id); } catch (e) { caja.querySelector('.ic-vacio').textContent = 'No se pudo cargar el historial.'; return; }
     caja.innerHTML = '<h4>Comentarios e historial de la tarea <span class="sec">' + L.length + '</span></h4>' + (L.length ? '<ul>' + L.map((g) =>
-      '<li><span class="cuando">' + esc(U.fmt.fechaHora(g.fecha_hora)) + ' · ' + esc(g.usuario) + '</span>' + (g.comentario ? '<p>' + esc(g.comentario) + '</p>' : '') +
-      (g.cambios.length ? '<span class="cambios">' + g.cambios.map(textoCambio).join(' · ') + '</span>' : '') + (g.evidencia ? '<span class="cambios">Evidencia: ' + esc(g.evidencia) + '</span>' : '') + '</li>').join('') + '</ul>'
+      '<li><span class="cuando">' + esc(U.fmt.fechaHora(g.fecha_hora)) + ' · ' + esc(g.usuario) + (g.origen ? ' · ' + esc(g.origen) : '') + '</span>' + (g.comentario ? '<p>' + esc(g.comentario) + '</p>' : '') +
+      (g.cambios.length ? '<span class="cambios">' + g.cambios.map(textoCambio).join(' · ') + '</span>' : '') + (g.evidencia ? '<span class="cambios">' + (/^https:\/\//i.test(g.evidencia) && !g.cambios.length ? '<a href="' + esc(g.evidencia) + '" target="_blank" rel="noopener">Abrir enlace</a>' : 'Evidencia: ' + esc(g.evidencia)) + '</span>' : '') + '</li>').join('') + '</ul>'
       : '<div class="ic-vacio">Sin comentarios ni cambios todavía.</div>');
   }
 
@@ -699,7 +717,7 @@
       d.querySelector('#bL').innerHTML = V.length ? '<div class="ic-tabla-caja pry-scroll"><table class="ic-tabla pry-mini pry-bit"><thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Tarea</th><th>Cambios</th><th>Comentario / evidencia</th></tr></thead><tbody>' +
         V.map((x) => { const t = x.tarea_id && porId(x.tarea_id);
           return '<tr><td>' + esc(U.fmt.fechaHora(x.fecha_hora)) + '</td><td>' + esc(x.usuario) + '</td><td>' + (x.tarea_id ? '<b>' + esc(x.tarea_id) + '</b>' + (t ? '<span class="sec">' + esc(t.actividad) + '</span>' : '') : '—') + '</td><td>' +
-            (x.cambios.length ? x.cambios.map((c) => '<div>' + textoCambio(c) + '</div>').join('') : '<span class="sec">Comentario</span>') + '</td><td>' + esc(x.comentario) + (x.evidencia ? '<span class="sec">' + esc(x.evidencia) + '</span>' : '') + '</td></tr>'; }).join('') +
+            (x.cambios.length ? x.cambios.map((c) => '<div>' + textoCambio(c) + '</div>').join('') : '<span class="sec">Comentario</span>') + '</td><td>' + esc(x.comentario) + (x.origen ? '<span class="sec">' + esc(x.origen) + '</span>' : '') + (x.evidencia ? '<span class="sec">' + esc(x.evidencia) + '</span>' : '') + '</td></tr>'; }).join('') +
         '</tbody></table></div><p class="pry-nota">' + V.length + ' registro(s): un registro por guardado, con todos los campos que cambiaron. La bitácora no se edita ni se borra.</p>' : '<div class="ic-tabla-caja"><div class="ic-vacio">Sin registros.</div></div>';
     };
     d.querySelector('#bq').oninput = (e) => { fil.q = e.target.value; pintarB(); };
