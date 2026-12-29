@@ -199,7 +199,7 @@ window.MesaApp = (function () {
     pg.innerHTML = '<p class="cargando">Cargando el ticket…</p>';
     const sb = A.sb;
     const [tk, bd, ev, ad] = await Promise.all([
-      sb.from('tickets').select('*, empresas(razon_social,nit), sedes(nombre,ciudad), contactos(nombres,apellidos,email,telefono)').eq('id', id).maybeSingle(),
+      sb.from('tickets').select('*, empresas!tickets_empresa_id_fkey(razon_social,nit), sedes!tickets_sede_id_fkey(nombre,ciudad), contactos!tickets_contacto_id_fkey(nombres,apellidos,email,telefono)').eq('id', id).maybeSingle(),
       sb.from('bandeja_tickets').select('meta,vence,sla_min,restante_min,consumido,en_pausa,estado,prioridad').eq('id', id).maybeSingle(),
       sb.from('ticket_eventos').select('*').eq('ticket_id', id).order('id'),
       sb.from('adjuntos').select('*').eq('ticket_id', id).order('creado_en')
