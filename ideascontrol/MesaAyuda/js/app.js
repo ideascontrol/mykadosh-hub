@@ -87,7 +87,7 @@ window.MesaApp = (function () {
     if (pa.data && pa.data[0]) A.alerta = Number(pa.data[0].valor) || 0.75;
     A.responsable = re.error ? null : re.data;
     pintarMarco();
-    if (window.IC && IC.dictado) IC.dictado.auto(['#cTexto', '#xSol', '#xCau', '#xDet']);
+    if (window.IC && IC.dictado) IC.dictado.auto(['#cTexto', '#xSol', '#xCau', '#xDet', '#kDes']);
     window.addEventListener('hashchange', ruta);
     if (!location.hash || location.hash === '#/tickets') location.hash = '#/panel'; else ruta();
     if (esAdmin()) setTimeout(sincronizarAuto, 1500);   // clientes del Portal al día, sin oprimir nada (Configuración › Clientes)
