@@ -125,6 +125,7 @@ window.MesaApp = (function () {
       '<div class="marco">' +
       '<aside class="nav">' +
       encabezado() +
+      (puedeEditar() ? '<button type="button" class="nav-nuevo" id="btnNuevo"><i class="ti ti-plus"></i>Nuevo ticket</button>' : '') +
       sec('OPERACIÓN') + it('#/panel', 'panel', 'ti-layout-dashboard', 'Panel de control') +
       it('#/tickets', 'activos', 'ti-ticket', 'Tickets', 'nActivos') + it('#/tickets/mios', 'mios', 'ti-user-check', 'Mis tickets', 'nMios') +
       it('#/tickets/por-asignar', 'por-asignar', 'ti-inbox', 'Por asignar', 'nPorAsignar', 'alerta') + it('#/tickets/en-espera', 'en-espera', 'ti-clock', 'En espera', 'nEspera') +
@@ -142,6 +143,7 @@ window.MesaApp = (function () {
       '<label class="buscar"><i class="ti ti-search"></i><input id="buscar" type="search" placeholder="Buscar N°, cliente, asunto o quien reporta…"></label></div>' +
       '<div id="pagina" class="pagina"></div></section></div>';
     $('#btnSalir').onclick = A.salir;
+    if ($('#btnNuevo')) $('#btnNuevo').onclick = abrirNuevo;
     document.querySelectorAll('.nav .plegable').forEach((b) => {
       b.onclick = () => { const g = b.closest('.nav-grupo'); g.classList.toggle('cerrado'); b.setAttribute('aria-expanded', String(!g.classList.contains('cerrado'))); guardarGrupos(); };
     });
@@ -1024,6 +1026,86 @@ window.MesaApp = (function () {
       await verClientes();
       $('#cRes').innerHTML = '<div class="card izq"><h2>Sincronización aplicada</h2>' + resumenImport(r2.data) + '</div>';
     };
+  }
+
+  // ---------- Nuevo ticket (lo registra el técnico cuando el cliente reporta por correo, teléfono o WhatsApp) ----------
+  // Las reglas de la base aplican igual que en el formulario público: técnico por defecto del cliente, prioridad
+  // por impacto × urgencia, SLA y bitácora. «Asignármelo» se aplica después de crear, como «Tomarlo yo».
+  const CANALES = { CORREO: 'Correo', TELEFONO: 'Teléfono', WHATSAPP: 'WhatsApp' };
+  async function abrirNuevo() {
+    const f = document.createElement('div'); f.className = 'modal-fondo';
+    f.innerHTML = '<div class="modal" role="dialog" aria-modal="true"><div class="modal-cab"><h2>Nuevo ticket</h2><button type="button" class="lnk" data-x>✕</button></div><p class="cargando">Cargando clientes…</p></div>';
+    document.body.appendChild(f);
+    const cerrar = () => f.remove();
+    f.querySelectorAll('[data-x]').forEach((b) => { b.onclick = cerrar; });
+    const [em, se, co] = await Promise.all([
+      A.sb.from('empresas').select('id,razon_social').eq('estado', 'ACTIVO').order('razon_social'),
+      A.sb.from('sedes').select('id,empresa_id,nombre').eq('estado', 'ACTIVO').order('nombre'),
+      A.sb.from('contactos').select('id,empresa_id,nombres,apellidos,email,telefono').eq('estado', 'ACTIVO').order('nombres')
+    ]);
+    const er = em.error || se.error || co.error;
+    if (er) { f.querySelector('.modal').innerHTML += '<div class="aviso err-gen">' + esc(er.message) + '</div>'; return; }
+    const equipos = lista('EQUIPO_SERVICIO').length ? lista('EQUIPO_SERVICIO') : (window.MESA.equipos || []);
+    f.querySelector('.modal').innerHTML = '<div class="modal-cab"><h2>Nuevo ticket</h2><button type="button" class="lnk" data-x>✕</button></div>' +
+      '<fieldset><legend>Cliente</legend>' +
+      '<label>Empresa<input type="text" id="kEmpQ" list="kEmpL" placeholder="Escribe el nombre de la empresa…" autocomplete="off"></label>' +
+      '<datalist id="kEmpL">' + em.data.map((e) => '<option value="' + esc(e.razon_social) + '">').join('') + '</datalist>' +
+      '<div class="g3"><label>Sede<select id="kSede"><option value="">Sin sede</option></select></label>' +
+      '<label class="span2">Quién reporta<select id="kCont"><option value="">Elige la empresa primero</option></select></label></div>' +
+      '<div id="kOtro" class="g3" hidden><label>Nombre<input type="text" id="kRNom"></label><label>Correo<input type="email" id="kRCor"></label><label>Teléfono<input type="tel" id="kRTel"></label></div>' +
+      '</fieldset>' +
+      '<fieldset><legend>Caso</legend>' +
+      '<div class="g3"><label>Canal<select id="kCanal">' + ops(CANALES, 'CORREO') + '</select></label>' +
+      '<label>Tipo<select id="kTipo">' + ops(TIPOS, 'INCIDENTE') + '</select></label>' +
+      '<label>Equipo o servicio<select id="kEq"><option value="">—</option>' + equipos.map((x) => '<option>' + esc(x) + '</option>').join('') + '</select></label></div>' +
+      '<label>Asunto<input type="text" id="kAsu" maxlength="200"></label>' +
+      '<label>Descripción<textarea id="kDes" rows="4" placeholder="Lo que el cliente reportó, con los datos que dio"></textarea></label>' +
+      '<div class="g3"><label>Impacto<select id="kImp">' + ops(IMPACTOS, '', 'Sin definir') + '</select></label>' +
+      '<label>Urgencia<select id="kUrg">' + ops(URGENCIAS, '', 'Sin definir') + '</select></label>' +
+      '<label class="chk-l"><span>&nbsp;</span><span><input type="checkbox" id="kYo"> Asignármelo</span></label></div>' +
+      '<p class="peq">Con impacto y urgencia se calcula la prioridad y empieza el SLA. Si la empresa tiene técnico por defecto, el caso se le asigna solo.</p>' +
+      '</fieldset><div class="err" id="kErr"></div>' +
+      '<div class="modal-pie"><button type="button" class="btn sec" data-x>Cancelar</button><button type="button" class="btn" id="kOk"><i class="ti ti-check"></i>Crear ticket</button></div>';
+    f.querySelectorAll('[data-x]').forEach((b) => { b.onclick = cerrar; });
+    f.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrar(); });
+    const q = (x) => f.querySelector(x);
+    let empresa = null;
+    q('#kEmpQ').oninput = () => {
+      const v = sinTilde(q('#kEmpQ').value.trim());
+      empresa = em.data.find((e) => sinTilde(e.razon_social) === v) || null;
+      q('#kSede').innerHTML = '<option value="">Sin sede</option>' + (empresa ? se.data.filter((x) => x.empresa_id === empresa.id).map((x) => '<option value="' + esc(x.id) + '">' + esc(x.nombre) + '</option>').join('') : '');
+      q('#kCont').innerHTML = empresa ? '<option value="">Elige…</option>' + co.data.filter((x) => x.empresa_id === empresa.id).map((x) => '<option value="' + x.id + '">' + esc([x.nombres, x.apellidos].filter(Boolean).join(' ') + ' · ' + x.email) + '</option>').join('') +
+        '<option value="__otro">Otra persona (no registrada)</option>' : '<option value="">Elige la empresa primero</option>';
+      q('#kOtro').hidden = true;
+    };
+    q('#kCont').onchange = () => { q('#kOtro').hidden = q('#kCont').value !== '__otro'; };
+    q('#kOk').onclick = async (ev) => {
+      const err = q('#kErr'); err.textContent = '';
+      const asunto = q('#kAsu').value.trim(), desc = q('#kDes').value.trim(), cont = q('#kCont').value;
+      if (!empresa) { err.textContent = 'Elige una empresa de la lista. Si no aparece, créala en el Portal y sincroniza (Administración › Empresas y contactos).'; return; }
+      if (!cont) { err.textContent = 'Indica quién reporta.'; return; }
+      if (cont === '__otro' && (!q('#kRNom').value.trim() || !q('#kRCor').value.trim())) { err.textContent = 'Escribe el nombre y el correo de quien reporta.'; return; }
+      if (!asunto || !desc) { err.textContent = 'El asunto y la descripción son obligatorios.'; return; }
+      const fila = { empresa_id: empresa.id, sede_id: q('#kSede').value || null, canal: q('#kCanal').value, tipo: q('#kTipo').value, asunto, descripcion: desc,
+        equipo_servicio: q('#kEq').value || null, impacto: q('#kImp').value || null, urgencia: q('#kUrg').value || null };
+      if (cont === '__otro') Object.assign(fila, { contacto_no_registrado: true, reportante_nombre: q('#kRNom').value.trim(),
+        reportante_correo: q('#kRCor').value.trim().toLowerCase(), reportante_telefono: q('#kRTel').value.trim() || null });
+      else {
+        const c = co.data.find((x) => x.id === cont);
+        Object.assign(fila, { contacto_id: c.id, reportante_nombre: [c.nombres, c.apellidos].filter(Boolean).join(' '), reportante_correo: c.email, reportante_telefono: c.telefono || null });
+      }
+      ev.currentTarget.disabled = true;
+      const r = await A.sb.from('tickets').insert(fila).select('id,asignado_a').single();
+      if (r.error) { err.textContent = traducir(r.error.message); ev.currentTarget.disabled = false; return; }
+      if (q('#kYo').checked && A.yo && r.data.asignado_a !== A.yo.id) {
+        const u = await A.sb.from('tickets').update({ asignado_a: A.yo.id }).eq('id', r.data.id);
+        if (u.error) alertar('El ticket N° ' + r.data.id + ' se creó, pero no se pudo asignar: ' + traducir(u.error.message));
+      }
+      cerrar();
+      alertar('Ticket N° ' + r.data.id + ' creado.');
+      location.hash = '#/caso/' + r.data.id;
+    };
+    q('#kEmpQ').focus();
   }
 
   function alertar(m) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 4000); }

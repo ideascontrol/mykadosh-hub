@@ -53,7 +53,7 @@ body.conapp{font-size:14px}
 .btn i,.lnk i{font-size:17px}
 .btn.sec{height:36px;gap:6px}
 .filtros{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
-select,input[type=text],input[type=datetime-local],textarea{font:inherit;font-size:14px;color:var(--tinta);border:1px solid var(--linea);border-radius:9px;background:#fff;padding:8px 10px}
+select,input[type=text],input[type=email],input[type=tel],input[type=datetime-local],textarea{font:inherit;font-size:14px;color:var(--tinta);border:1px solid var(--linea);border-radius:9px;background:#fff;padding:8px 10px}
 textarea{width:100%;resize:vertical}
 select:focus,input:focus,textarea:focus{outline:none;border-color:var(--azul);box-shadow:0 0 0 3px rgba(14,118,188,.15)}
 .cuenta{margin-left:auto;color:var(--gris);font-size:13px}
@@ -201,3 +201,5 @@ body.sin-scroll{overflow:hidden}
 .ind-g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:16px}.ind-g3 .card{margin:0}
 .sec-t{font-size:17px;margin:8px 0 10px}
 .kpi-p .fuerte{font-weight:700}
+.nav-nuevo{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 0 6px;padding:9px 10px;border:0;border-radius:9px;background:var(--dorado);color:#3a2b00;font:inherit;font-weight:700;font-size:14px;cursor:pointer}.nav-nuevo:hover{filter:brightness(1.05)}
+.modal .chk-l{justify-content:flex-end}.modal .chk-l input{width:auto;margin-right:6px}
