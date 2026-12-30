@@ -136,3 +136,14 @@ PENDIENTE AL 18 DIC 2026 (se retoma el 19)
   ni en el repositorio). Hasta entonces el formulario público solo encuentra las empresas de prueba.
 - Después: cargar técnicos (Andrés, David, Juan Pablo, Leonardo), correos de confirmación y avisos, «Ver mis casos»,
   exportar indicadores a Excel, permisos en la base para Gerencia (solo consulta).
+
+29 de diciembre de 2026 · Fase 2A (multiorganización, paquete F2A-2026-12-29-r1) instalada en producción. Scripts fuera de este
+repositorio público (contienen datos de la organización); verificación 2A_08 19/19.
+
+29 de diciembre de 2026 · 0012_importar_clientes.sql (probada en el proyecto de pruebas, 9/9; pendiente de aplicar en producción)
+- Función public.importar_clientes(datos, simular): importa empresas (por código), sedes (por código) y contactos (por correo).
+  Origen PORTAL (sincronización) o CARGA_MASIVA (clientes de otras organizaciones, Fase 2B). Solo administradores.
+- Nada se borra. Con origen PORTAL y lista completa, una empresa que vino del Portal y deja de ser Cliente queda INACTIVA.
+  Un contacto cuyo correo ya está en otra empresa no se mueve: se informa. OPE_Tecnicos solo completa el código TEC de agentes existentes.
+- Pantalla nueva: Configuración › Clientes. «Sincronizar con el Portal» lee MAE_Empresas (tipo Cliente), MAE_Sucursales, MAE_Contactos
+  y OPE_Tecnicos con la cuenta Microsoft del administrador, muestra una vista previa y aplica.

@@ -95,6 +95,7 @@ window.MesaApp = (function () {
       '<div class="nav-sec">SEGUIMIENTO</div>' +
       '<a href="#/indicadores" data-n="indicadores"><i class="ti ti-chart-bar"></i>Indicadores</a>' +
       '<div class="nav-sec">CONFIGURACIÓN</div>' +
+      '<a href="#/clientes" data-n="clientes"><i class="ti ti-building"></i>Clientes</a>' +
       '<a href="#/tipologias" data-n="tipologias"><i class="ti ti-category"></i>Tipologías</a>' +
       '<div class="nav-pie"><span class="avatar">' + esc(ini) + '</span><div><b>' + esc(p.nombre) + '</b><span>' + esc(rolTxt(p)) + '</span></div></div>' +
       '<div class="nav-bot">' + (window.IC && IC.portal ? IC.portal.boton('nbtn') : '') + '<button type="button" class="nbtn" id="btnSalir">Salir</button></div>' +
@@ -124,6 +125,7 @@ window.MesaApp = (function () {
     document.querySelectorAll('.nav a').forEach((a) => a.classList.remove('act'));
     if (m) return verCaso(Number(m[1]));
     if (/^#\/indicadores/.test(h)) { const t = document.querySelector('.nav a[data-n="indicadores"]'); if (t) t.classList.add('act'); return verIndicadores(/casos/.test(h) ? 'casos' : 'tablero'); }
+    if (/^#\/clientes/.test(h)) { const t = document.querySelector('.nav a[data-n="clientes"]'); if (t) t.classList.add('act'); return verClientes(); }
     if (/^#\/tipologias/.test(h)) { const t = document.querySelector('.nav a[data-n="tipologias"]'); if (t) t.classList.add('act'); return verTipologias(); }
     const v = (h.match(/^#\/tickets\/([a-z-]+)/) || [])[1] || 'activos';
     const a = document.querySelector('.nav a[data-n="' + v + '"]'); if (a) a.classList.add('act');
@@ -756,6 +758,117 @@ window.MesaApp = (function () {
     if ($('#tNueva')) $('#tNueva').onclick = () => abrirClasif({}, () => verTipologias());
     pintar();
   }
+
+  // ---------- Configuración › Clientes (0012_importar_clientes) ----------
+  // Las empresas, sedes y contactos de IDEAS CONTROL vienen del Portal (MAE_Empresas con tipo Cliente, MAE_Sucursales, MAE_Contactos).
+  // Se leen con la cuenta Microsoft del administrador y se envían a importar_clientes(): primero una simulación y luego se aplican.
+  async function verClientes() {
+    $('#migas').innerHTML = '<b>Configuración</b> / Clientes';
+    const pg = $('#pagina'), adm = esAdmin();
+    pg.innerHTML = '<p class="cargando">Cargando clientes…</p>';
+    const [em, se, co] = await Promise.all([
+      A.sb.from('empresas').select('id,razon_social,nit,codigo_cliente,tecnico_default,estado,sincronizado_en').order('razon_social'),
+      A.sb.from('sedes').select('empresa_id,estado'),
+      A.sb.from('contactos').select('empresa_id,estado')
+    ]);
+    const err = em.error || se.error || co.error;
+    if (err) { pg.innerHTML = '<div class="aviso err-gen">' + esc(err.message) + '</div>'; return; }
+    const cuenta = (lst) => lst.reduce((m, x) => { if (x.estado === 'ACTIVO') m[x.empresa_id] = (m[x.empresa_id] || 0) + 1; return m; }, {});
+    const nS = cuenta(se.data), nC = cuenta(co.data), E = em.data;
+    const ult = E.reduce((m, e) => (e.sincronizado_en && (!m || e.sincronizado_en > m) ? e.sincronizado_en : m), null);
+    const tec = (t) => { const a = A.agentes.find((x) => x.tecnico_id === t); return t ? (a ? esc(a.nombre) : esc(t) + ' <span class="chip amb">sin agente</span>') : '<span class="peq">—</span>'; };
+    pg.innerHTML = '<div class="tit"><div><h1>Clientes</h1><p class="sub">' + E.filter((e) => e.estado === 'ACTIVO').length + ' empresas activas. ' +
+      (ult ? 'Última sincronización con el Portal: ' + esc(fecha(ult)) + '.' : 'Aún no se ha sincronizado con el Portal.') +
+      (adm ? '' : ' · <span class="chip gris">Solo el administrador sincroniza</span>') + '</p></div>' +
+      (adm ? '<button type="button" class="btn" id="cSinc"><i class="ti ti-refresh"></i>Sincronizar con el Portal</button>' : '') + '</div>' +
+      '<div id="cRes"></div>' +
+      '<div class="filtros"><input type="text" id="cBuscar" placeholder="Buscar empresa, código o NIT…" class="ancho">' +
+      '<label class="chk"><input type="checkbox" id="cInact"> Ver inactivas</label></div>' +
+      '<div class="tabla-caja"><table class="tabla"><thead><tr><th>Código</th><th>Razón social</th><th>NIT</th><th>Técnico por defecto</th><th>Sedes</th><th>Contactos</th><th>Origen</th><th>Estado</th></tr></thead><tbody id="cFilas"></tbody></table></div>';
+    const pintar = () => {
+      const qq = sinTilde($('#cBuscar').value.trim()), inact = $('#cInact').checked;
+      const f = E.filter((e) => (inact || e.estado === 'ACTIVO') && (!qq || sinTilde([e.id, e.razon_social, e.nit, e.codigo_cliente].join(' ')).includes(qq)));
+      $('#cFilas').innerHTML = f.length ? f.map((e) => '<tr><td><b>' + esc(e.id) + '</b>' + (e.codigo_cliente ? '<div class="peq">' + esc(e.codigo_cliente) + '</div>' : '') + '</td>' +
+        '<td>' + esc(e.razon_social) + '</td><td>' + esc(e.nit || '') + '</td><td>' + tec(e.tecnico_default) + '</td>' +
+        '<td>' + (nS[e.id] || 0) + '</td><td>' + (nC[e.id] ? nC[e.id] : '<span class="chip amb">0</span>') + '</td>' +
+        '<td>' + (e.sincronizado_en ? 'Portal' : '<span class="peq">Manual</span>') + '</td>' +
+        '<td>' + (e.estado === 'ACTIVO' ? 'Activa' : '<span class="chip gris">Inactiva</span>') + '</td></tr>').join('')
+        : '<tr><td colspan="8" class="vacio">No hay empresas con ese filtro.</td></tr>';
+    };
+    $('#cBuscar').oninput = pintar; $('#cInact').onchange = pintar;
+    pintar();
+    if ($('#cSinc')) $('#cSinc').onclick = (ev) => sincronizarPortal(ev.currentTarget);
+  }
+
+  // Lee las listas del Portal (SharePoint) con la cuenta Microsoft de quien sincroniza
+  async function leerPortal() {
+    const P = window.MESA.portal;
+    if (!window.msal || !window.IC || !IC.auth || !IC.graph) throw new Error('No se cargó el acceso a Microsoft. Recargue la página.');
+    const cuenta = await IC.auth.iniciar({ clientId: P.clientId, tenantId: P.tenantId, redirectPath: P.redirectPath, scopes: P.scopes });
+    if (!cuenta) {
+      try { sessionStorage.setItem('ic_volver_url', location.href); } catch (e) { /* sin almacenamiento */ }
+      await IC.auth.entrar();   // inicia sesión en el Portal y vuelve aquí
+      throw new Error('Iniciando sesión en Microsoft…');
+    }
+    await IC.auth.tokenPara(P.scopes);
+    await IC.graph.sitio(P.sitio.host, P.sitio.ruta);
+    const [emp, suc, con, tec] = await Promise.all([
+      IC.graph.items('MAE_Empresas', { top: 5000 }), IC.graph.items('MAE_Sucursales', { top: 5000 }),
+      IC.graph.items('MAE_Contactos', { top: 5000 }), IC.graph.items('OPE_Tecnicos', { top: 500 })
+    ]);
+    const clientes = emp.filter((e) => e.estado_comercial === 'CLIENTE' && e.Title);
+    const ids = new Set(clientes.map((e) => e.Title));
+    return {
+      origen: 'PORTAL', completo: true,
+      empresas: clientes.map((e) => ({ id: e.Title, razon_social: e.razon_social, nit: e.nit, codigo_cliente: e.codigo_cliente, tecnico_default: e.tecnico_default, estado: e.estado })),
+      sedes: suc.filter((s) => ids.has(s.empresa_id) && s.Title).map((s) => ({ id: s.Title, empresa_id: s.empresa_id, nombre: s.nombre, ciudad: s.ciudad, direccion: s.direccion, estado: s.estado })),
+      contactos: con.filter((c) => ids.has(c.empresa_id)).map((c) => ({ empresa_id: c.empresa_id, sede_id: c.sucursal_id, nombres: c.nombres, apellidos: c.apellidos,
+        email: c.email, telefono: c.celular || c.telefono, estado: c.estado })),
+      tecnicos: tec.filter((t) => t.Title && t.email).map((t) => ({ tecnico_id: t.Title, email: t.email }))
+    };
+  }
+
+  function resumenImport(r) {
+    const n = (o, k) => (o && o[k]) || 0;
+    const errores = [].concat(
+      (r.empresas.errores || []).map((x) => 'Empresa ' + (x.id || '(sin código)') + ': ' + x.motivo),
+      (r.sedes.errores || []).map((x) => 'Sede ' + (x.id || '(sin código)') + ': ' + x.motivo),
+      (r.contactos.errores || []).map((x) => 'Contacto ' + (x.email || '(sin correo)') + ' (' + (x.empresa || '') + '): ' + x.motivo),
+      (r.tecnicos.errores || []).map((x) => 'Técnico ' + x.tecnico_id + ': ' + x.motivo));
+    const sinAg = r.avisos.empresas_con_tecnico_sin_agente || [];
+    return '<div class="kpis">' +
+      '<div class="kpi"><span class="kpi-t">Empresas</span><b>' + (n(r.empresas, 'nuevas') + n(r.empresas, 'actualizadas')) + '</b><span class="peq">' + n(r.empresas, 'nuevas') + ' nuevas · ' + n(r.empresas, 'actualizadas') + ' con cambios · ' + n(r.empresas, 'sin_cambio') + ' iguales · ' + n(r.empresas, 'desactivadas') + ' desactivadas</span></div>' +
+      '<div class="kpi"><span class="kpi-t">Sedes</span><b>' + (n(r.sedes, 'nuevas') + n(r.sedes, 'actualizadas')) + '</b><span class="peq">' + n(r.sedes, 'nuevas') + ' nuevas · ' + n(r.sedes, 'actualizadas') + ' con cambios · ' + n(r.sedes, 'sin_cambio') + ' iguales</span></div>' +
+      '<div class="kpi"><span class="kpi-t">Contactos</span><b>' + (n(r.contactos, 'nuevos') + n(r.contactos, 'actualizados')) + '</b><span class="peq">' + n(r.contactos, 'nuevos') + ' nuevos · ' + n(r.contactos, 'actualizados') + ' con cambios · ' + n(r.contactos, 'sin_cambio') + ' iguales</span></div>' +
+      '<div class="kpi"><span class="kpi-t">Técnicos enlazados</span><b>' + n(r.tecnicos, 'enlazados') + '</b><span class="peq">código TEC en agentes existentes</span></div></div>' +
+      (sinAg.length ? '<div class="aviso err-gen"><b>' + sinAg.length + ' empresa(s) con técnico por defecto que no es agente de la Mesa:</b> ' + sinAg.map((x) => esc(x.empresa) + ' (' + esc(x.tecnico) + ')').join(', ') + '. Sus casos nuevos quedan sin asignar.</div>' : '') +
+      (r.avisos.empresas_activas_sin_contacto ? '<div class="aviso"><b>' + r.avisos.empresas_activas_sin_contacto + ' empresa(s) activas sin contactos.</b></div>' : '') +
+      (errores.length ? '<div class="aviso err-gen"><b>' + errores.length + ' registro(s) no se importaron:</b><ul>' + errores.slice(0, 60).map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' + (errores.length > 60 ? '<div>… y ' + (errores.length - 60) + ' más.</div>' : '') + '</div>' : '');
+  }
+
+  async function sincronizarPortal(btn) {
+    const caja = $('#cRes');
+    btn.disabled = true;
+    caja.innerHTML = '<p class="cargando">Leyendo los clientes del Portal…</p>';
+    let datos, r;
+    try {
+      datos = await leerPortal();
+      r = await A.sb.rpc('importar_clientes', { p_datos: datos, p_simular: true });
+      if (r.error) throw new Error(r.error.message);
+    } catch (e) { caja.innerHTML = '<div class="aviso err-gen">' + esc(e.message) + '</div>'; btn.disabled = false; return; }
+    caja.innerHTML = '<div class="card izq"><h2>Vista previa · todavía no se ha guardado nada</h2><p class="peq">Del Portal llegaron ' + datos.empresas.length + ' clientes, ' +
+      datos.sedes.length + ' sedes y ' + datos.contactos.length + ' contactos. Las empresas que vinieron del Portal y ya no están como Cliente quedarán inactivas.</p>' +
+      resumenImport(r.data) + '<div class="modal-pie"><button type="button" class="btn sec" id="cCancelar">Cancelar</button><button type="button" class="btn" id="cAplicar"><i class="ti ti-check"></i>Aplicar</button></div></div>';
+    $('#cCancelar').onclick = () => { caja.innerHTML = ''; btn.disabled = false; };
+    $('#cAplicar').onclick = async (ev) => {
+      ev.currentTarget.disabled = true;
+      const r2 = await A.sb.rpc('importar_clientes', { p_datos: datos, p_simular: false });
+      if (r2.error) { caja.innerHTML = '<div class="aviso err-gen">' + esc(traducir(r2.error.message)) + '</div>'; btn.disabled = false; return; }
+      await verClientes();
+      $('#cRes').innerHTML = '<div class="card izq"><h2>Sincronización aplicada</h2>' + resumenImport(r2.data) + '</div>';
+    };
+  }
+
   function alertar(m) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 4000); }
 
   return { iniciar };
