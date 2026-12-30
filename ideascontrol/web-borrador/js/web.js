@@ -17,7 +17,7 @@
   const L = {
     inicio: BASE, nosotros: BASE + 'nosotros/', politica: '/ideascontrol/Privacidad/',
     herramientas: '/ideascontrol/Herramientas/', diagnostico: '/ideascontrol/DiagnosticoMadurezTyA/', tya: '/ideascontrol/PilotoTyA/',
-    conocimiento: '/ideascontrol/Recursos/', ayuda: 'https://mesadeayuda.timevisionbi.com/', pago: 'https://checkout.wompi.co/l/VPOS_AwaH2Y',
+    conocimiento: '/ideascontrol/Recursos/', ayuda: 'https://www.mykadosh.com/ideascontrol/MesaAyuda/reportar/', pago: 'https://checkout.wompi.co/l/VPOS_AwaH2Y',
     timevision: '/ideascontrol/TimeVision/',
     wa: 'https://wa.me/573213184853?text=' + encodeURIComponent('Hola Ideas Control, vengo de la página web y quiero más información.'),
     facebook: 'https://www.facebook.com/BiometricosenColombia', instagram: 'https://www.instagram.com/ideascontrol.co', youtube: 'https://www.youtube.com/@ideascontrooficial', linkedin: 'https://www.linkedin.com/company/ideascontrol/'

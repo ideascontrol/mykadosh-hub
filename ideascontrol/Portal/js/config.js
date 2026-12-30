@@ -4,7 +4,7 @@
    está en la lista SYS_Microapps (columna url), esa tiene prioridad.
    ===================================================================== */
 window.CFG = {
-  app: { id: 'APP-100', nombre: 'Portal de Ideas Control', version: '0.3.4' },
+  app: { id: 'APP-100', nombre: 'Portal de Ideas Control', version: '0.3.5' },
   auth: {
     clientId: 'bfe1678b-5690-4aa5-8ce8-6c2522b2a7d0',
     tenantId: 'f947955a-8748-4cc4-a54b-61ad1d4b0ba7',
@@ -46,6 +46,9 @@ window.APPS = [
   { grupo: 'Gestión Operativa', id: 'APP-102', nombre: 'Soporte técnico (tickets)', icono: 'ticket', color: '',
     texto: 'Centro de tiquetes: registre y siga sus casos de soporte, implementaciones y seguimiento de recursos. Se abre en una pestaña nueva.',
     url: 'https://mesadeayuda.timevisionbi.com/', datos: 'EXTERNA', fija: true },   // activa para todo el personal; externa = pestaña nueva
+  { grupo: 'Gestión Operativa', id: 'APP-124', nombre: 'Mesa de Ayuda · IC Service Cloud', icono: 'ticket', color: 'dorado',
+    texto: 'Nueva Mesa de Ayuda: panel de control, tickets, SLA, empresas y contactos sincronizados con el Portal. En construcción.',
+    url: '/ideascontrol/MesaAyuda/', datos: 'GITHUB', fija: true, solo: ['operaciones@ideascontrol.com'] },   // por ahora solo Martín
   { grupo: 'Gestión Operativa', id: 'APP-111', nombre: 'TimeVision BI', icono: 'bi', color: 'dorado',
     texto: 'Tableros de análisis de tiempo y asistencia con los datos de Myintelli. Se abre en una pestaña nueva.',
     url: 'https://timevisionbi.com/', datos: 'EXTERNA', fija: true },
