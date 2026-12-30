@@ -37,8 +37,8 @@
       '<button class="burger" aria-label="Menú" id="burger">☰</button></div></div>';
     const m = document.getElementById('menu');
     document.getElementById('burger').onclick = () => m.classList.toggle('abierto');
-    // Fijo al bajar: solo el menú; la franja de países y teléfonos sube y desaparece
-    const ajustar = () => { h.style.top = -h.querySelector('.top').offsetHeight + 'px'; };
+    // Fijo al bajar: la franja azul de países y teléfonos y el menú quedan siempre visibles (decisión del 30-dic-2026)
+    const ajustar = () => { h.style.top = '0px'; document.documentElement.style.setProperty('--cab', h.offsetHeight + 'px'); };
     ajustar(); window.addEventListener('resize', ajustar);
     m.querySelectorAll('nav a, .acc a').forEach((a) => a.addEventListener('click', () => m.classList.remove('abierto')));
   }
