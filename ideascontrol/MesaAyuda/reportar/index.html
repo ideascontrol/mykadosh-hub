@@ -6,7 +6,7 @@
 <title>Reportar un caso · Mesa de Ayuda Ideas Control</title>
 <meta name="description" content="Reporta tu caso de soporte técnico a Ideas Control sin crear una cuenta.">
 <link rel="icon" href="../../assets/ideascontrol.webp">
-<link rel="stylesheet" href="css/reportar.css?v=0.1.2">
+<link rel="stylesheet" href="css/reportar.css?v=0.1.3">
 </head>
 <body>
 <header class="cab">
@@ -17,7 +17,7 @@
 <main class="int">
   <section id="vForm">
     <h1>¿Necesitas ayuda ahora mismo?</h1>
-    <p class="lead">Reporta tu caso sin crear una cuenta. Te llegará la confirmación por correo.</p>
+    <p class="lead">Reporta tu caso sin crear una cuenta. Al enviarlo verás el número de tu caso.</p>
 
     <form id="f" class="card" novalidate autocomplete="on">
       <h2 class="sec">TU EMPRESA</h2>
@@ -87,7 +87,7 @@
     <div class="chk" aria-hidden="true"></div>
     <h1>¡Recibimos tu caso!</h1>
     <div class="tk" id="okNum"></div>
-    <p class="gris">Guarda este número. Te enviaremos la confirmación a <b id="okCorreo"></b>.</p>
+    <p class="gris">Guarda este número: es la constancia de tu reporte. El técnico te contactará al correo <b id="okCorreo"></b> o al teléfono que registraste.</p>
     <dl class="res" id="okRes"></dl>
     <div class="aviso warn" id="okAdj" hidden></div>
     <p class="gris">Un técnico de Ideas Control revisará tu caso dentro del horario de soporte (lunes a viernes, 8:00 a. m. a 5:00 p. m.).</p>
@@ -101,7 +101,7 @@
 <footer class="pie">© Ideas Control Equipos y Soluciones S.A.S. · <a id="lnkPol2" target="_blank" rel="noopener">Política de Tratamiento de Datos Personales</a></footer>
 
 <script src="../js/config.js?v=0.2.0"></script>
-<script src="js/reportar.js?v=0.1.2"></script>
+<script src="js/reportar.js?v=0.1.3"></script>
 <script src="../../shared/js/dictado.js?v=0.1.1"></script>
 <script>IC.dictado.auto(['#descripcion']);</script>
 </body>

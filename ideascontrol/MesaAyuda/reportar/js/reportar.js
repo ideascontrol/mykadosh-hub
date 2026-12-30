@@ -36,7 +36,7 @@
     ciudad: 'Ciudad donde está el equipo o el servicio que falla.',
     nombre: 'Tu nombre y apellido, para saber a quién contactar.',
     telefono: 'Un número donde el técnico pueda llamarte, de preferencia tu celular.',
-    correo: 'Tu correo de la empresa: ahí te llega la confirmación con el número del caso. No sirven Gmail, Hotmail, Outlook ni Yahoo.',
+    correo: 'Tu correo de la empresa, para que el técnico pueda escribirte. No sirven Gmail, Hotmail, Outlook ni Yahoo.',
     linea: 'Hardware: un equipo físico (lector biométrico, torniquete, cerradura). Software: la plataforma o una aplicación. Otro: lo demás.',
     equipo: 'Elige el equipo o servicio que presenta la falla.',
     serial: 'Opcional. Está en la etiqueta del equipo y ayuda a identificarlo más rápido.',

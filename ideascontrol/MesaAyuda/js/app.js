@@ -347,7 +347,9 @@ window.MesaApp = (function () {
       '<div class="err" id="gAsigErr"></div></div>' +
 
       '<div class="card gest"><h2>Estado</h2>' +
-      '<div class="fila"><select id="gEst"><option value="">Cambiar a…</option>' + sigue.map((e) => '<option value="' + e + '">' + ESTADOS[e] + '</option>').join('') + '</select></div>' +
+      '<div class="fila"><select id="gEst"><option value="">Cambiar a…</option>' + sigue.map((e) => '<option value="' + e + '">' + etiquetaDestino(t.estado, e) + '</option>').join('') + '</select></div>' +
+      (t.estado === 'RESUELTO' ? '<p class="peq">Si el cliente confirma la solución, ciérralo. Si dice que no quedó solucionado, reábrelo: vuelve a En progreso y el SLA sigue desde donde iba.</p>'
+        : sigue.includes('CERRADO') ? '' : '<p class="peq">Para cerrar el caso, primero pásalo a Resuelto con la solución aplicada.</p>') +
       '<div id="gEstCampos"></div>' +
       '<p class="peq">Cada botón guarda todos los cambios del caso: asignación, estado y clasificación.</p>' +
       '<button type="button" class="btn" id="gEstOk">Cambiar estado</button><div class="err" id="gEstErr"></div></div>' +
@@ -367,6 +369,8 @@ window.MesaApp = (function () {
       '<button type="button" class="btn sec" id="kOk">Guardar clasificación</button><div class="err" id="kErr"></div></div>';
   }
 
+  // En Resuelto, las dos salidas se nombran por lo que hacen (2303-PRO-OPE: confirmar y cerrar, o reabrir)
+  const etiquetaDestino = (de, a) => (de === 'RESUELTO' && a === 'EN_PROGRESO' ? 'Reabrir (vuelve a En progreso)' : de === 'RESUELTO' && a === 'CERRADO' ? 'Cerrar' : ESTADOS[a]);
   function camposEstado(dest, t) {
     if (dest === 'EN_ESPERA_INTERNA') {
       return '<label>Motivo de la espera<select id="xMot">' + ops(lista('MOTIVO_ESPERA').reduce((o, v) => (o[v] = MOTIVOS[v] || v, o), {}), t.espera_motivo, 'Elige…') + '</select></label>' +

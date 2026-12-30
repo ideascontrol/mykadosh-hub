@@ -171,3 +171,9 @@ v0.4.13 · Guardar todo y Resuelto bloqueado (30-dic-2026)
 - Resuelto: asignación y clasificación bloqueadas en pantalla; se desbloquean al elegir «En progreso» (reapertura).
 - 0014_resuelto_bloqueado.sql: la base aplica el bloqueo de Resuelto y detiene el reloj mientras está resuelto;
   al reabrir, el SLA sigue desde donde iba. Aplicada en pruebas (5/5). Producción: aplicada el 30-dic-2026 (md5 de tickets_antes 9125f88298473841277824ef744036d8, igual a pruebas).
+
+v0.4.14 · Cerrar o reabrir (30-dic-2026)
+- Caso en Resuelto: el menú de estado muestra «Reabrir (vuelve a En progreso)» y «Cerrar», con una línea que explica cuándo usar cada una.
+- En los demás estados sin cierre directo, el panel recuerda: «Para cerrar el caso, primero pásalo a Resuelto».
+- Formulario público v0.1.3: ya no promete correo de confirmación (la Mesa aún no envía correos); pide guardar el número.
+- Código del Manual de Usuario confirmado: 2314-MAN-OPE.
