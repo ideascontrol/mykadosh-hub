@@ -29,6 +29,47 @@
   const f = $('#f');
   let empresa = null, sedes = [], archivos = [];
 
+  // ---------- Ayudas flotantes: al pasar el mouse o entrar a un campo se explica qué poner ----------
+  const AYUDAS = {
+    empresa: 'Escribe al menos 3 letras del nombre de tu empresa y elígela de la lista. Si no aparece, comunícate con Ideas Control.',
+    sede: 'Si tu empresa tiene varias sedes, elige donde está el problema. Si no sabes, deja «No sé / otra».',
+    ciudad: 'Ciudad donde está el equipo o el servicio que falla.',
+    nombre: 'Tu nombre y apellido, para saber a quién contactar.',
+    telefono: 'Un número donde el técnico pueda llamarte, de preferencia tu celular.',
+    correo: 'Tu correo de la empresa: ahí te llega la confirmación con el número del caso. No sirven Gmail, Hotmail, Outlook ni Yahoo.',
+    linea: 'Hardware: un equipo físico (lector biométrico, torniquete, cerradura). Software: la plataforma o una aplicación. Otro: lo demás.',
+    equipo: 'Elige el equipo o servicio que presenta la falla.',
+    serial: 'Opcional. Está en la etiqueta del equipo y ayuda a identificarlo más rápido.',
+    asunto: 'Una frase corta que resuma el problema. Ej.: «El lector no registra huellas».',
+    descripcion: 'Cuenta qué pasa, desde cuándo, a cuántas personas o equipos afecta y si ya intentaste algo.',
+    archivos: 'Opcional. Fotos del equipo o del mensaje de error, o un PDF: hasta ' + C.adjuntosMax + ' archivos de ' + C.adjuntoMB + ' MB cada uno.',
+    acepta: 'Debes aceptarla para enviar el caso: usamos tus datos solo para atenderlo.'
+  };
+  const globo = document.createElement('div'); globo.className = 'globo'; globo.setAttribute('role', 'tooltip'); globo.hidden = true;
+  document.body.appendChild(globo);
+  function campoDe(el) {
+    if (!el || !el.closest) return null;
+    const c = el.closest('.campo, .acepto'); if (!c || !f.contains(c)) return null;
+    const k = c.classList.contains('acepto') ? 'acepta' : c.querySelector('[name=linea]') ? 'linea' : (c.querySelector('input:not([type=hidden]), select, textarea') || {}).id;
+    return AYUDAS[k] ? { c, k } : null;
+  }
+  let globoDe = null;
+  function mostrarGlobo(x) {
+    if (!x) { globo.hidden = true; globoDe = null; return; }
+    if (globoDe === x.c) return;
+    globoDe = x.c; globo.textContent = AYUDAS[x.k]; globo.hidden = false;
+    const r = x.c.getBoundingClientRect(), g = globo.getBoundingClientRect();
+    const arriba = r.top - g.height - 8 > 0;
+    globo.classList.toggle('abajo', !arriba);
+    globo.style.left = Math.max(8, Math.min(r.left, window.innerWidth - g.width - 8)) + window.scrollX + 'px';
+    globo.style.top = (arriba ? r.top - g.height - 8 : r.bottom + 8) + window.scrollY + 'px';
+  }
+  f.addEventListener('mouseover', (e) => mostrarGlobo(campoDe(e.target)));
+  f.addEventListener('mouseleave', () => { if (!f.contains(document.activeElement)) mostrarGlobo(null); });
+  f.addEventListener('focusin', (e) => mostrarGlobo(campoDe(e.target)));
+  f.addEventListener('focusout', () => setTimeout(() => { if (!f.contains(document.activeElement)) mostrarGlobo(null); }, 50));
+  window.addEventListener('scroll', () => { const c = globoDe; if (c) { globoDe = null; mostrarGlobo(campoDe(c.querySelector('input, select, textarea, label') || c)); } }, { passive: true });
+
   // ---------- Errores por campo ----------
   function marcar(campo, msg) {
     const e = f.querySelector('.err[data-para="' + campo + '"]'); if (e) e.textContent = msg || '';
