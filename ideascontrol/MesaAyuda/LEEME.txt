@@ -156,3 +156,7 @@ repositorio público (contienen datos de la organización); verificación 2A_08 
 En espera, Resueltos, Cerrados), Gestión de servicios, Seguimiento y Administración. Las opciones que aún no existen muestran
 «Próximamente». Clientes pasa a Administración › Empresas y contactos; Tipologías queda dentro de Administración › Configuración.
 El encabezado del menú (logo, título y subtítulo) sale de MESA.marca en config.js: en la Fase 2B será configurable por organización.
+
+29 de diciembre de 2026 · 0013_asignacion_interna.sql (probada en el proyecto de pruebas; pendiente de autorización para producción)
+- Los eventos ASIGNACION de la bitácora se guardan como internos: el cliente ya no ve los cambios de técnico; el equipo sí.
+- Los eventos anteriores no cambian (bitácora inmutable).
