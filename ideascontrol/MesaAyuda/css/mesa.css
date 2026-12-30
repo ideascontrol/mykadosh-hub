@@ -203,3 +203,5 @@ body.sin-scroll{overflow:hidden}
 .kpi-p .fuerte{font-weight:700}
 .nav-nuevo{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 0 6px;padding:9px 10px;border:0;border-radius:9px;background:var(--dorado);color:#3a2b00;font:inherit;font-weight:700;font-size:14px;cursor:pointer}.nav-nuevo:hover{filter:brightness(1.05)}
 .modal .chk-l{justify-content:flex-end}.modal .chk-l input{width:auto;margin-right:6px}
+.sec-fila{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0 10px}.sec-fila .sec-t{margin:0}
+.seg{display:inline-flex;border:1px solid var(--linea);border-radius:9px;overflow:hidden;background:#fff}.seg button{font:inherit;font-size:13px;font-weight:600;border:0;background:none;padding:6px 12px;color:var(--gris);cursor:pointer}.seg button+button{border-left:1px solid var(--linea)}.seg button.act{background:var(--azul);color:#fff}

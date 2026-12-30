@@ -812,7 +812,7 @@ window.MesaApp = (function () {
   }
 
   // ---------- Panel de control (primera pantalla al entrar) ----------
-  // Fila 1: números del momento (cada cuadro abre la lista filtrada). Fila 2: reparto de lo activo. Fila 3: últimos 30 días.
+  // Fila 1: números del momento (cada cuadro abre la lista filtrada). Fila 2: reparto de lo activo. Fila 3: periodo (30, 60, 90 días o todo).
   // Técnicos: ven los números del equipo y los suyos; la carga por técnico solo la ven administración, Dirección y Gerencia.
   const diaBog = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
   const esVencido = (t) => t.vence != null && t.restante_min != null && t.restante_min < 0;
@@ -823,10 +823,11 @@ window.MesaApp = (function () {
     $('#migas').innerHTML = '<b>Operación</b> / Panel de control';
     const pg = $('#pagina');
     pg.innerHTML = '<p class="cargando">Cargando el panel…</p>';
-    const desde = new Date(Date.now() - 30 * 86400000).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+    const dias = A.panelDias == null ? 30 : A.panelDias;   // 30, 60, 90 o 0 = todos
+    const desde = dias ? new Date(Date.now() - dias * 86400000).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }) : '';
     const [bd, ind] = await Promise.all([
       A.sb.from('bandeja_tickets').select('*').in('estado', ACTIVOS),
-      A.sb.rpc('indicadores', { p: { fuente: 'real', desde } })
+      A.sb.rpc('indicadores', { p: desde ? { fuente: 'real', desde } : { fuente: 'real' } })
     ]);
     if (bd.error) { pg.innerHTML = '<div class="aviso err-gen">' + esc(bd.error.message) + '</div>'; return; }
     const T = bd.data || [];
@@ -859,7 +860,8 @@ window.MesaApp = (function () {
       '<div class="card ind-card"><h2>Activos por prioridad</h2><p class="peq">Sin clasificar = todavía sin SLA</p>' + barrasH(porClave(T, (t) => t.prioridad, Object.assign({ SIN: 'Sin clasificar' }, PRIORIDADES), COL.volumen)) + '</div>' +
       '<div class="card ind-card"><h2>Activos por línea</h2>' + barrasH(porClave(T, (t) => t.equipo_servicio || t.linea, {}, COL.volumen)) + '</div>' +
       '</div>' +
-      '<h2 class="sec-t">Últimos 30 días <span class="peq">· casos creados desde ' + esc(desde) + '</span></h2>' +
+      '<div class="sec-fila"><h2 class="sec-t">' + (dias ? 'Últimos ' + dias + ' días' : 'Todo el historial') + ' <span class="peq">· ' + (dias ? 'casos creados desde ' + esc(desde) : 'todos los casos registrados') + '</span></h2>' +
+      '<div class="seg" id="pDias">' + [[30, '30 días'], [60, '60 días'], [90, '90 días'], [0, 'Todos']].map(([v, t]) => '<button type="button" data-d="' + v + '"' + (v === dias ? ' class="act"' : '') + '>' + t + '</button>').join('') + '</div></div>' +
       (k ? '<div class="kpis">' +
         '<div class="kpi"><span class="kpi-t">Cumplimiento del SLA de resolución</span><b>' + pctTxt(k.cumple_resol) + '</b><span class="kpi-p">' + num(k.cerrados) + ' cerrados</span></div>' +
         '<div class="kpi"><span class="kpi-t">Tiempo promedio de resolución</span><b>' + horas(k.prom_resol_min) + '</b><span class="kpi-p">Horas hábiles, sin pausas</span></div>' +
@@ -868,6 +870,7 @@ window.MesaApp = (function () {
         '</div>' : '<p class="peq">No se pudieron calcular los indicadores del periodo' + (ind.error ? ': ' + esc(ind.error.message) : '') + '.</p>') +
       carga;
     $('#pAct').onclick = verPanel;
+    document.querySelectorAll('#pDias [data-d]').forEach((b) => { b.onclick = () => { A.panelDias = Number(b.dataset.d); verPanel(); }; });
   }
 
   function verProximamente(k) {
