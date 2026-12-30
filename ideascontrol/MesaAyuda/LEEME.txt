@@ -140,7 +140,7 @@ PENDIENTE AL 18 DIC 2026 (se retoma el 19)
 29 de diciembre de 2026 · Fase 2A (multiorganización, paquete F2A-2026-12-29-r1) instalada en producción. Scripts fuera de este
 repositorio público (contienen datos de la organización); verificación 2A_08 19/19.
 
-29 de diciembre de 2026 · 0012_importar_clientes.sql (probada en el proyecto de pruebas, 9/9; pendiente de aplicar en producción)
+29 de diciembre de 2026 · 0012_importar_clientes.sql (probada en el proyecto de pruebas, 9/9; aplicada en producción el 29-dic-2026)
 - Función public.importar_clientes(datos, simular): importa empresas (por código), sedes (por código) y contactos (por correo).
   Origen PORTAL (sincronización) o CARGA_MASIVA (clientes de otras organizaciones, Fase 2B). Solo administradores.
 - Nada se borra. Con origen PORTAL y lista completa, una empresa que vino del Portal y deja de ser Cliente queda INACTIVA.
@@ -151,3 +151,8 @@ repositorio público (contienen datos de la organización); verificación 2A_08 
   tiene más de MESA.portal.sincronizarCadaHoras (4 h; 0 la apaga), se aplica sola en segundo plano, sin vista previa ni pantallas de
   Microsoft. Requiere que el navegador tenga sesión del Portal; si no, queda el aviso en Configuración › Clientes.
   La sincronización en el servidor cada hora (opción C) queda para cuando se apruebe el segundo registro de aplicación en Entra.
+
+29 de diciembre de 2026 · Menú lateral nuevo (v0.4.6): Espacio de trabajo (Panel de control, Tickets, Mis tickets, Por asignar,
+En espera, Resueltos, Cerrados), Gestión de servicios, Seguimiento y Administración. Las opciones que aún no existen muestran
+«Próximamente». Clientes pasa a Administración › Empresas y contactos; Tipologías queda dentro de Administración › Configuración.
+El encabezado del menú (logo, título y subtítulo) sale de MESA.marca en config.js: en la Fase 2B será configurable por organización.

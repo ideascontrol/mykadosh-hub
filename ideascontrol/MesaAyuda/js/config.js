@@ -2,7 +2,9 @@
    La llave «publishable» de Supabase es pública por diseño: lo que el visitante puede hacer lo limitan
    la seguridad por filas y las funciones publico_* de la base de datos. Aquí NUNCA va la llave de servicio. */
 window.MESA = {
-  version: '0.4.5',
+  version: '0.4.6',
+  // Encabezado del menú. Configurable por organización: en la Fase 2B se leerá de la configuración de cada organización que use la app.
+  marca: { logo: '../assets/ideascontrol.webp', alt: 'Ideas Control', titulo: 'Mesa de Ayuda', subtitulo: 'SOPORTE TÉCNICO' },
   supabaseUrl: 'https://zwymuhwhvigebgxfzkmw.supabase.co',
   supabaseKey: 'sb_publishable__F-_fKaJfu0HU1pL7uInQQ_-IDMJRj4',
   telefonoIC: '321 318 4853',

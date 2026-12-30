@@ -19,7 +19,20 @@ window.MesaApp = (function () {
   const URGENCIAS = { ALTA: 'Alta', MEDIA: 'Media', BAJA: 'Baja' };
   const MOTIVOS = { FABRICANTE: 'Fabricante', PROVEEDOR: 'Proveedor', OTRA_AREA: 'Otra área', TECNICO: 'Técnico' };
   const EVENTOS = { CREADO: 'Creado', ESTADO: 'Estado', ASIGNACION: 'Asignación', PRIORIDAD: 'Prioridad', CLASIFICACION: 'Clasificación', ESCALAMIENTO: 'Escalamiento', COMENTARIO: 'Respuesta', NOTA_INTERNA: 'Nota interna', SISTEMA: 'Sistema', ENCUESTA: 'Encuesta' };
-  const VISTAS = { activos: 'Activos', mios: 'Míos', 'por-asignar': 'Por asignar', cerrados: 'Cerrados y cancelados' };
+  const VISTAS = { activos: 'Tickets activos', mios: 'Mis tickets', 'por-asignar': 'Por asignar', 'en-espera': 'En espera', resueltos: 'Resueltos', cerrados: 'Cerrados y cancelados' };
+  const EN_ESPERA = ['ESPERANDO_CLIENTE', 'EN_ESPERA_INTERNA'];
+  // Opciones del menú que todavía no están construidas: se muestran para tener el mapa completo (pantalla «Próximamente»)
+  const PROXIMAMENTE = {
+    panel: ['Panel de control', 'ti-layout-dashboard', 'Resumen del día: casos activos, por asignar, en espera y por vencer.'],
+    catalogo: ['Catálogo de servicios', 'ti-briefcase', 'Servicios que los clientes pueden solicitar.'],
+    solicitudes: ['Solicitudes', 'ti-calendar-time', 'Seguimiento de los casos de tipo Solicitud.'],
+    conocimiento: ['Base de conocimiento', 'ti-book', 'Artículos de solución para reutilizar en casos nuevos.'],
+    problemas: ['Problemas y cambios', 'ti-hierarchy-2', 'Gestión de problemas y cambios.'],
+    sla: ['SLA y vencimientos', 'ti-stopwatch', 'Casos por vencer y vencidos según su SLA.'],
+    informes: ['Informes', 'ti-file-analytics', 'Informes para descargar.'],
+    usuarios: ['Usuarios y técnicos', 'ti-users', 'Agentes de la Mesa, sus roles y permisos.'],
+    equipos: ['Equipos', 'ti-users-group', 'Grupos de técnicos para asignar casos.']
+  };
 
   const A = { sb: null, perfil: null, yo: null, agentes: [], listas: {}, cats: [], subs: [], tips: [], alerta: 0.75, responsable: null, filas: [], f: { estado: '', prioridad: '', asignado: '', q: '' } };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -80,6 +93,16 @@ window.MesaApp = (function () {
     if (esAdmin()) setTimeout(sincronizarAuto, 1500);   // clientes del Portal al día, sin oprimir nada (Configuración › Clientes)
   }
 
+  // Encabezado del menú: configurable por organización (MESA.marca; en la Fase 2B vendrá de la configuración de cada organización)
+  function encabezado() {
+    const m = window.MESA.marca || {};
+    return '<div class="nav-logo"><img src="' + esc(m.logo || '../assets/ideascontrol.webp') + '" alt="' + esc(m.alt || '') + '"><div><b>' + esc(m.titulo || 'Mesa de Ayuda') + '</b><span>' + esc(m.subtitulo || '') + '</span></div></div>';
+  }
+  const sec = (t) => '<div class="nav-sec">' + esc(t) + '</div>';
+  const it = (href, n, ico, txt, contador, clase) => '<a href="' + href + '" data-n="' + n + '"><i class="ti ' + ico + '"></i>' + esc(txt) +
+    (contador ? '<em id="' + contador + '"' + (clase ? ' class="' + clase + '"' : '') + '></em>' : '') + '</a>';
+  function marcar(n) { const t = document.querySelector('.nav a[data-n="' + n + '"]'); if (t) t.classList.add('act'); }
+
   function pintarMarco() {
     const p = A.perfil;
     const ini = String(p.nombre || '?').split(/\s+/).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
@@ -87,17 +110,17 @@ window.MesaApp = (function () {
     document.body.innerHTML =
       '<div class="marco">' +
       '<aside class="nav">' +
-      '<div class="nav-logo"><img src="../assets/ideascontrol.webp" alt="Ideas Control"><div><b>Mesa de Ayuda</b><span>SOPORTE TÉCNICO</span></div></div>' +
-      '<div class="nav-sec">OPERACIÓN</div>' +
-      '<a href="#/tickets" data-n="activos"><i class="ti ti-ticket"></i>Tickets<em id="nActivos"></em></a>' +
-      '<a href="#/tickets/mios" data-n="mios"><i class="ti ti-user-check"></i>Míos<em id="nMios"></em></a>' +
-      '<a href="#/tickets/por-asignar" data-n="por-asignar"><i class="ti ti-inbox"></i>Por asignar<em id="nPorAsignar" class="alerta"></em></a>' +
-      '<a href="#/tickets/cerrados" data-n="cerrados"><i class="ti ti-archive"></i>Cerrados</a>' +
-      '<div class="nav-sec">SEGUIMIENTO</div>' +
-      '<a href="#/indicadores" data-n="indicadores"><i class="ti ti-chart-bar"></i>Indicadores</a>' +
-      '<div class="nav-sec">CONFIGURACIÓN</div>' +
-      '<a href="#/clientes" data-n="clientes"><i class="ti ti-building"></i>Clientes</a>' +
-      '<a href="#/tipologias" data-n="tipologias"><i class="ti ti-category"></i>Tipologías</a>' +
+      encabezado() +
+      sec('ESPACIO DE TRABAJO') + it('#/panel', 'panel', 'ti-layout-dashboard', 'Panel de control') +
+      it('#/tickets', 'activos', 'ti-ticket', 'Tickets', 'nActivos') + it('#/tickets/mios', 'mios', 'ti-user-check', 'Mis tickets', 'nMios') +
+      it('#/tickets/por-asignar', 'por-asignar', 'ti-inbox', 'Por asignar', 'nPorAsignar', 'alerta') + it('#/tickets/en-espera', 'en-espera', 'ti-clock', 'En espera', 'nEspera') +
+      it('#/tickets/resueltos', 'resueltos', 'ti-circle-check', 'Resueltos', 'nResueltos') + it('#/tickets/cerrados', 'cerrados', 'ti-archive', 'Cerrados') +
+      sec('GESTIÓN DE SERVICIOS') + it('#/catalogo', 'catalogo', 'ti-briefcase', 'Catálogo de servicios') + it('#/solicitudes', 'solicitudes', 'ti-calendar-time', 'Solicitudes') +
+      it('#/conocimiento', 'conocimiento', 'ti-book', 'Base de conocimiento') + it('#/problemas', 'problemas', 'ti-hierarchy-2', 'Problemas y cambios') +
+      sec('SEGUIMIENTO') + it('#/indicadores', 'indicadores', 'ti-chart-line', 'Indicadores') + it('#/sla', 'sla', 'ti-stopwatch', 'SLA y vencimientos') +
+      it('#/informes', 'informes', 'ti-file-analytics', 'Informes') +
+      sec('ADMINISTRACIÓN') + it('#/usuarios', 'usuarios', 'ti-users', 'Usuarios y técnicos') + it('#/clientes', 'clientes', 'ti-building', 'Empresas y contactos') +
+      it('#/equipos', 'equipos', 'ti-users-group', 'Equipos') + it('#/configuracion', 'configuracion', 'ti-settings', 'Configuración') +
       '<div class="nav-pie"><span class="avatar">' + esc(ini) + '</span><div><b>' + esc(p.nombre) + '</b><span>' + esc(rolTxt(p)) + '</span></div></div>' +
       '<div class="nav-bot">' + (window.IC && IC.portal ? IC.portal.boton('nbtn') : '') + '<button type="button" class="nbtn" id="btnSalir">Salir</button></div>' +
       '</aside>' +
@@ -126,8 +149,11 @@ window.MesaApp = (function () {
     document.querySelectorAll('.nav a').forEach((a) => a.classList.remove('act'));
     if (m) return verCaso(Number(m[1]));
     if (/^#\/indicadores/.test(h)) { const t = document.querySelector('.nav a[data-n="indicadores"]'); if (t) t.classList.add('act'); return verIndicadores(/casos/.test(h) ? 'casos' : 'tablero'); }
-    if (/^#\/clientes/.test(h)) { const t = document.querySelector('.nav a[data-n="clientes"]'); if (t) t.classList.add('act'); return verClientes(); }
-    if (/^#\/tipologias/.test(h)) { const t = document.querySelector('.nav a[data-n="tipologias"]'); if (t) t.classList.add('act'); return verTipologias(); }
+    if (/^#\/clientes/.test(h)) { marcar('clientes'); return verClientes(); }
+    if (/^#\/tipologias/.test(h)) { marcar('configuracion'); return verTipologias(); }
+    if (/^#\/configuracion/.test(h)) { marcar('configuracion'); return verConfiguracion(); }
+    const px = (h.match(/^#\/([a-z]+)$/) || [])[1];
+    if (px && PROXIMAMENTE[px]) { marcar(px); return verProximamente(px); }
     const v = (h.match(/^#\/tickets\/([a-z-]+)/) || [])[1] || 'activos';
     const a = document.querySelector('.nav a[data-n="' + v + '"]'); if (a) a.classList.add('act');
     verBandeja(VISTAS[v] ? v : 'activos');
@@ -145,7 +171,8 @@ window.MesaApp = (function () {
     if (error) { pg.innerHTML = '<div class="aviso err-gen">No se pudieron leer los tickets: ' + esc(error.message) + '</div>'; return; }
     A.todas = data || [];
     if (vista !== 'cerrados') contar(A.todas);
-    A.filas = A.todas.filter((t) => vista === 'mios' ? A.yo && t.asignado_a === A.yo.id : vista === 'por-asignar' ? !t.asignado_a : true);
+    A.filas = A.todas.filter((t) => vista === 'mios' ? A.yo && t.asignado_a === A.yo.id : vista === 'por-asignar' ? !t.asignado_a :
+      vista === 'en-espera' ? EN_ESPERA.includes(t.estado) : vista === 'resueltos' ? t.estado === 'RESUELTO' : true);
     const resp = A.responsable ? nombreAg(A.responsable) : '';
     pg.innerHTML =
       '<div class="tit"><div><h1>' + esc(VISTAS[vista]) + '</h1>' +
@@ -169,6 +196,8 @@ window.MesaApp = (function () {
     n('nActivos', filas.length);
     n('nMios', A.yo ? filas.filter((t) => t.asignado_a === A.yo.id).length : 0);
     n('nPorAsignar', filas.filter((t) => !t.asignado_a).length);
+    n('nEspera', filas.filter((t) => EN_ESPERA.includes(t.estado)).length);
+    n('nResueltos', filas.filter((t) => t.estado === 'RESUELTO').length);
   }
   const sinTilde = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   function pintarTabla() {
@@ -760,11 +789,29 @@ window.MesaApp = (function () {
     pintar();
   }
 
+  function verProximamente(k) {
+    const p = PROXIMAMENTE[k];
+    $('#migas').innerHTML = '<b>' + esc(p[0]) + '</b>';
+    $('#pagina').innerHTML = '<div class="tit"><div><h1>' + esc(p[0]) + '</h1><p class="sub">' + esc(p[2]) + '</p></div></div>' +
+      '<div class="card izq"><h2><i class="ti ' + p[1] + '"></i> Próximamente</h2><p class="peq">Esta opción todavía no está construida. Queda en el menú para tener el mapa completo de la Mesa de Ayuda.</p></div>';
+  }
+  function verConfiguracion() {
+    $('#migas').innerHTML = '<b>Administración</b> / Configuración';
+    const op = (href, ico, t, d) => '<a class="card izq conf" href="' + href + '"><h2><i class="ti ' + ico + '"></i> ' + esc(t) + '</h2><p class="peq">' + esc(d) + '</p></a>';
+    const px = (ico, t, d) => '<div class="card izq conf prox"><h2><i class="ti ' + ico + '"></i> ' + esc(t) + ' <span class="chip gris">Próximamente</span></h2><p class="peq">' + esc(d) + '</p></div>';
+    $('#pagina').innerHTML = '<div class="tit"><div><h1>Configuración</h1><p class="sub">Parametrización de la Mesa de Ayuda.</p></div></div><div class="conf-grid">' +
+      op('#/tipologias', 'ti-category', 'Tipologías', 'Catálogo de clasificación: categoría, subcategoría y tipología.') +
+      px('ti-list-check', 'Estados', 'Catálogo de estados por organización y por empresa cliente.') +
+      px('ti-clock-cog', 'SLA', 'Tiempos de respuesta y resolución, pausas y horario de servicio.') +
+      px('ti-palette', 'Encabezado y marca', 'Logo, nombre y subtítulo que se muestran en el menú, por organización.') +
+      px('ti-forms', 'Formulario público', 'Dirección del formulario y límites de envío por organización.') + '</div>';
+  }
+
   // ---------- Configuración › Clientes (0012_importar_clientes) ----------
   // Las empresas, sedes y contactos de IDEAS CONTROL vienen del Portal (MAE_Empresas con tipo Cliente, MAE_Sucursales, MAE_Contactos).
   // Se leen con la cuenta Microsoft del administrador y se envían a importar_clientes(): primero una simulación y luego se aplican.
   async function verClientes() {
-    $('#migas').innerHTML = '<b>Configuración</b> / Clientes';
+    $('#migas').innerHTML = '<b>Administración</b> / Empresas y contactos';
     const pg = $('#pagina'), adm = esAdmin();
     pg.innerHTML = '<p class="cargando">Cargando clientes…</p>';
     const [em, se, co] = await Promise.all([
@@ -778,7 +825,7 @@ window.MesaApp = (function () {
     const nS = cuenta(se.data), nC = cuenta(co.data), E = em.data;
     const ult = E.reduce((m, e) => (e.sincronizado_en && (!m || e.sincronizado_en > m) ? e.sincronizado_en : m), null);
     const tec = (t) => { const a = A.agentes.find((x) => x.tecnico_id === t); return t ? (a ? esc(a.nombre) : esc(t) + ' <span class="chip amb">sin agente</span>') : '<span class="peq">—</span>'; };
-    pg.innerHTML = '<div class="tit"><div><h1>Clientes</h1><p class="sub">' + E.filter((e) => e.estado === 'ACTIVO').length + ' empresas activas. ' +
+    pg.innerHTML = '<div class="tit"><div><h1>Empresas y contactos</h1><p class="sub">' + E.filter((e) => e.estado === 'ACTIVO').length + ' empresas activas. ' +
       (ult ? 'Última sincronización con el Portal: ' + esc(fecha(ult)) + '.' : 'Aún no se ha sincronizado con el Portal.') +
       (adm ? '' : ' · <span class="chip gris">Solo el administrador sincroniza</span>') + '</p></div>' +
       (adm ? '<button type="button" class="btn" id="cSinc"><i class="ti ti-refresh"></i>Sincronizar con el Portal</button>' : '') + '</div>' +
@@ -869,7 +916,7 @@ window.MesaApp = (function () {
       A.auto = { fecha: new Date(), estado: 'ok', resumen: r.data };
       const e = r.data.empresas, s2 = r.data.sedes, c = r.data.contactos;
       const cambios = e.nuevas + e.actualizadas + e.desactivadas + s2.nuevas + s2.actualizadas + c.nuevos + c.actualizados;
-      if (cambios) alertar('Clientes actualizados desde el Portal: ' + cambios + ' cambio(s). Detalle en Configuración › Clientes.');
+      if (cambios) alertar('Clientes actualizados desde el Portal: ' + cambios + ' cambio(s). Detalle en Administración › Empresas y contactos.');
       if (/^#\/clientes/.test(location.hash)) verClientes();
     } catch (e) {
       A.auto = { fecha: new Date(), estado: 'error', mensaje: e.message };
