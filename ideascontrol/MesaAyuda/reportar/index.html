@@ -6,7 +6,7 @@
 <title>Reportar un caso · Mesa de Ayuda Ideas Control</title>
 <meta name="description" content="Reporta tu caso de soporte técnico a Ideas Control sin crear una cuenta.">
 <link rel="icon" href="../../assets/ideascontrol.webp">
-<link rel="stylesheet" href="css/reportar.css?v=0.1.0">
+<link rel="stylesheet" href="css/reportar.css?v=0.1.1">
 </head>
 <body>
 <header class="cab">
@@ -91,13 +91,17 @@
     <dl class="res" id="okRes"></dl>
     <div class="aviso warn" id="okAdj" hidden></div>
     <p class="gris">Un técnico de Ideas Control revisará tu caso dentro del horario de soporte (lunes a viernes, 8:00 a. m. a 5:00 p. m.).</p>
-    <button type="button" class="btn sec" id="otro">Reportar otro caso</button>
+    <div class="acciones">
+      <button type="button" class="btn sec" id="otro">Reportar otro caso</button>
+      <button type="button" class="btn" id="terminar">Terminar</button>
+    </div>
+    <p class="gris" id="finMsg" hidden>Listo. Ya puedes cerrar esta pestaña.</p>
   </section>
 </main>
 <footer class="pie">© Ideas Control Equipos y Soluciones S.A.S. · <a id="lnkPol2" target="_blank" rel="noopener">Política de Tratamiento de Datos Personales</a></footer>
 
 <script src="../js/config.js?v=0.2.0"></script>
-<script src="js/reportar.js?v=0.1.0"></script>
+<script src="js/reportar.js?v=0.1.1"></script>
 <script src="../../shared/js/dictado.js?v=0.1.1"></script>
 <script>IC.dictado.auto(['#descripcion']);</script>
 </body>

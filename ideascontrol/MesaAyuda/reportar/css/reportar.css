@@ -52,3 +52,6 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--azul);bo
 .res dt{color:var(--gris);font-weight:600}.res dd{margin:0}
 .pie{text-align:center;font-size:12px;color:var(--gris);padding:0 16px 24px}
 @media (max-width:640px){.g2{grid-template-columns:1fr}.tipos{grid-template-columns:1fr}.card{padding:18px 16px}h1{font-size:22px}.cab{padding:10px 16px}}
+
+.conf .acciones{display:flex;gap:10px;margin-top:8px}.conf .acciones .btn{flex:1;margin:0}
+@media (max-width:480px){.conf .acciones{flex-direction:column}}

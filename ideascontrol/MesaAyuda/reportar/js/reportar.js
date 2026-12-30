@@ -158,11 +158,11 @@
     $('#okAdj').textContent = fallos.length ? 'El caso quedó registrado, pero no se pudo subir: ' + fallos.join(', ') + '. Puedes enviarlo cuando el técnico te contacte.' : '';
     $('#vForm').hidden = true; $('#vOk').hidden = false; window.scrollTo(0, 0);
   }
-  $('#otro').onclick = () => {
-    // Conserva empresa, sede y datos de contacto; limpia el detalle del caso
-    ['serial', 'asunto', 'descripcion'].forEach((id) => { $('#' + id).value = ''; });
-    f.querySelectorAll('input[name=linea]').forEach((x) => { x.checked = false; }); $('#equipo').value = '';
-    archivos = []; pintarChips();
-    $('#vOk').hidden = true; $('#vForm').hidden = false; window.scrollTo(0, 0);
+  // Reportar otro caso: formulario en blanco (se vuelve a cargar la página sin dejar historial, así «Terminar» sigue pudiendo cerrar la pestaña)
+  $('#otro').onclick = () => { location.replace(location.pathname + location.search); };
+  // Terminar: cierra la pestaña. Si el navegador no lo permite (pestaña abierta a mano), lo indica.
+  $('#terminar').onclick = () => {
+    window.close();
+    setTimeout(() => { $('#finMsg').hidden = false; }, 300);
   };
 })();
