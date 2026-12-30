@@ -170,4 +170,4 @@ v0.4.13 · Guardar todo y Resuelto bloqueado (30-dic-2026)
 - Caso: los botones Guardar (asignación), Cambiar estado y Guardar clasificación graban TODO lo cambiado en los tres paneles en una sola actualización.
 - Resuelto: asignación y clasificación bloqueadas en pantalla; se desbloquean al elegir «En progreso» (reapertura).
 - 0014_resuelto_bloqueado.sql: la base aplica el bloqueo de Resuelto y detiene el reloj mientras está resuelto;
-  al reabrir, el SLA sigue desde donde iba. Aplicada en pruebas (5/5). Producción: pendiente de autorización.
+  al reabrir, el SLA sigue desde donde iba. Aplicada en pruebas (5/5). Producción: aplicada el 30-dic-2026 (md5 de tickets_antes 9125f88298473841277824ef744036d8, igual a pruebas).
