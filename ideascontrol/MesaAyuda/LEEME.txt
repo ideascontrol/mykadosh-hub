@@ -147,3 +147,7 @@ repositorio público (contienen datos de la organización); verificación 2A_08 
   Un contacto cuyo correo ya está en otra empresa no se mueve: se informa. OPE_Tecnicos solo completa el código TEC de agentes existentes.
 - Pantalla nueva: Configuración › Clientes. «Sincronizar con el Portal» lee MAE_Empresas (tipo Cliente), MAE_Sucursales, MAE_Contactos
   y OPE_Tecnicos con la cuenta Microsoft del administrador, muestra una vista previa y aplica.
+- Sincronización automática (opción B, decidida el 29-dic-2026): cuando un administrador entra a la Mesa y la última sincronización
+  tiene más de MESA.portal.sincronizarCadaHoras (4 h; 0 la apaga), se aplica sola en segundo plano, sin vista previa ni pantallas de
+  Microsoft. Requiere que el navegador tenga sesión del Portal; si no, queda el aviso en Configuración › Clientes.
+  La sincronización en el servidor cada hora (opción C) queda para cuando se apruebe el segundo registro de aplicación en Entra.

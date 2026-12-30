@@ -77,6 +77,7 @@ window.MesaApp = (function () {
     if (window.IC && IC.dictado) IC.dictado.auto(['#cTexto', '#xSol', '#xCau', '#xDet']);
     window.addEventListener('hashchange', ruta);
     if (!location.hash) location.hash = '#/tickets'; else ruta();
+    if (esAdmin()) setTimeout(sincronizarAuto, 1500);   // clientes del Portal al día, sin oprimir nada (Configuración › Clientes)
   }
 
   function pintarMarco() {
@@ -781,6 +782,9 @@ window.MesaApp = (function () {
       (ult ? 'Última sincronización con el Portal: ' + esc(fecha(ult)) + '.' : 'Aún no se ha sincronizado con el Portal.') +
       (adm ? '' : ' · <span class="chip gris">Solo el administrador sincroniza</span>') + '</p></div>' +
       (adm ? '<button type="button" class="btn" id="cSinc"><i class="ti ti-refresh"></i>Sincronizar con el Portal</button>' : '') + '</div>' +
+      (A.auto && A.auto.estado === 'ok' ? '<div class="card izq"><h2>Sincronización automática · ' + esc(fecha(A.auto.fecha)) + '</h2>' + resumenImport(A.auto.resumen) + '</div>' : '') +
+      (A.auto && A.auto.estado === 'error' ? '<div class="aviso err-gen">La sincronización automática no se pudo hacer (' + esc(fecha(A.auto.fecha)) + '): ' + esc(A.auto.mensaje) + '</div>' : '') +
+      (A.auto && A.auto.estado === 'leyendo' ? '<div class="aviso">Sincronizando con el Portal en segundo plano…</div>' : '') +
       '<div id="cRes"></div>' +
       '<div class="filtros"><input type="text" id="cBuscar" placeholder="Buscar empresa, código o NIT…" class="ancho">' +
       '<label class="chk"><input type="checkbox" id="cInact"> Ver inactivas</label></div>' +
@@ -801,16 +805,18 @@ window.MesaApp = (function () {
   }
 
   // Lee las listas del Portal (SharePoint) con la cuenta Microsoft de quien sincroniza
-  async function leerPortal() {
+  // silencioso = true (sincronización automática): nunca lleva a la pantalla de Microsoft; si falta la sesión o el consentimiento, falla con un mensaje.
+  async function leerPortal(silencioso) {
     const P = window.MESA.portal;
     if (!window.msal || !window.IC || !IC.auth || !IC.graph) throw new Error('No se cargó el acceso a Microsoft. Recargue la página.');
-    const cuenta = await IC.auth.iniciar({ clientId: P.clientId, tenantId: P.tenantId, redirectPath: P.redirectPath, scopes: P.scopes });
-    if (!cuenta) {
+    if (!A.msal) A.msal = { cuenta: await IC.auth.iniciar({ clientId: P.clientId, tenantId: P.tenantId, redirectPath: P.redirectPath, scopes: P.scopes }) };
+    if (!A.msal.cuenta) {
+      if (silencioso) throw new Error('No hay sesión de Microsoft abierta en este navegador: abra el Portal o use «Sincronizar con el Portal».');
       try { sessionStorage.setItem('ic_volver_url', location.href); } catch (e) { /* sin almacenamiento */ }
       await IC.auth.entrar();   // inicia sesión en el Portal y vuelve aquí
       throw new Error('Iniciando sesión en Microsoft…');
     }
-    await IC.auth.tokenPara(P.scopes);
+    if (silencioso) await IC.auth.tokenSilencioso(P.scopes); else await IC.auth.tokenPara(P.scopes);
     await IC.graph.sitio(P.sitio.host, P.sitio.ruta);
     const [emp, suc, con, tec] = await Promise.all([
       IC.graph.items('MAE_Empresas', { top: 5000 }), IC.graph.items('MAE_Sucursales', { top: 5000 }),
@@ -844,6 +850,31 @@ window.MesaApp = (function () {
       (sinAg.length ? '<div class="aviso err-gen"><b>' + sinAg.length + ' empresa(s) con técnico por defecto que no es agente de la Mesa:</b> ' + sinAg.map((x) => esc(x.empresa) + ' (' + esc(x.tecnico) + ')').join(', ') + '. Sus casos nuevos quedan sin asignar.</div>' : '') +
       (r.avisos.empresas_activas_sin_contacto ? '<div class="aviso"><b>' + r.avisos.empresas_activas_sin_contacto + ' empresa(s) activas sin contactos.</b></div>' : '') +
       (errores.length ? '<div class="aviso err-gen"><b>' + errores.length + ' registro(s) no se importaron:</b><ul>' + errores.slice(0, 60).map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' + (errores.length > 60 ? '<div>… y ' + (errores.length - 60) + ' más.</div>' : '') + '</div>' : '');
+  }
+
+  // Sincronización automática (opción B): al entrar un administrador, si la última sincronización tiene más de
+  // MESA.portal.sincronizarCadaHoras, se aplica sola en segundo plano. El resultado queda en Configuración › Clientes.
+  async function sincronizarAuto() {
+    const horas = Number(window.MESA.portal.sincronizarCadaHoras) || 0;
+    if (!horas || A.auto) return;
+    try {
+      const u = await A.sb.from('empresas').select('sincronizado_en').not('sincronizado_en', 'is', null).order('sincronizado_en', { ascending: false }).limit(1);
+      if (u.error) throw new Error(u.error.message);
+      const ult = u.data && u.data[0] ? new Date(u.data[0].sincronizado_en) : null;
+      if (ult && Date.now() - ult.getTime() < horas * 3600000) return;
+      A.auto = { fecha: new Date(), estado: 'leyendo' };
+      const datos = await leerPortal(true);
+      const r = await A.sb.rpc('importar_clientes', { p_datos: datos, p_simular: false });
+      if (r.error) throw new Error(r.error.message);
+      A.auto = { fecha: new Date(), estado: 'ok', resumen: r.data };
+      const e = r.data.empresas, s2 = r.data.sedes, c = r.data.contactos;
+      const cambios = e.nuevas + e.actualizadas + e.desactivadas + s2.nuevas + s2.actualizadas + c.nuevos + c.actualizados;
+      if (cambios) alertar('Clientes actualizados desde el Portal: ' + cambios + ' cambio(s). Detalle en Configuración › Clientes.');
+      if (/^#\/clientes/.test(location.hash)) verClientes();
+    } catch (e) {
+      A.auto = { fecha: new Date(), estado: 'error', mensaje: e.message };
+      if (/^#\/clientes/.test(location.hash)) verClientes();
+    }
   }
 
   async function sincronizarPortal(btn) {

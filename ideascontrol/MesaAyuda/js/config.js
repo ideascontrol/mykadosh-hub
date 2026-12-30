@@ -2,7 +2,7 @@
    La llave «publishable» de Supabase es pública por diseño: lo que el visitante puede hacer lo limitan
    la seguridad por filas y las funciones publico_* de la base de datos. Aquí NUNCA va la llave de servicio. */
 window.MESA = {
-  version: '0.4.4',
+  version: '0.4.5',
   supabaseUrl: 'https://zwymuhwhvigebgxfzkmw.supabase.co',
   supabaseKey: 'sb_publishable__F-_fKaJfu0HU1pL7uInQQ_-IDMJRj4',
   telefonoIC: '321 318 4853',
@@ -22,6 +22,8 @@ window.MESA = {
     tenantId: 'f947955a-8748-4cc4-a54b-61ad1d4b0ba7',
     redirectPath: '/ideascontrol/Portal/',
     scopes: ['User.Read', 'Sites.ReadWrite.All'],
-    sitio: { host: 'ideascontrolsas.sharepoint.com', ruta: '/sites/ICApps' }
+    sitio: { host: 'ideascontrolsas.sharepoint.com', ruta: '/sites/ICApps' },
+    // Sincronización automática: al entrar un administrador, si la última tiene más de estas horas (0 = apagada)
+    sincronizarCadaHoras: 4
   }
 };
