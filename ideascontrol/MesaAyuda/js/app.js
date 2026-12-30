@@ -101,7 +101,21 @@ window.MesaApp = (function () {
   const sec = (t) => '<div class="nav-sec">' + esc(t) + '</div>';
   const it = (href, n, ico, txt, contador, clase) => '<a href="' + href + '" data-n="' + n + '"><i class="ti ' + ico + '"></i>' + esc(txt) +
     (contador ? '<em id="' + contador + '"' + (clase ? ' class="' + clase + '"' : '') + '></em>' : '') + '</a>';
-  function marcar(n) { const t = document.querySelector('.nav a[data-n="' + n + '"]'); if (t) t.classList.add('act'); }
+  // Secciones plegables del menú: se recuerda en este navegador cuáles están abiertas; la sección de la opción actual se abre sola.
+  function gruposAbiertos() { try { return JSON.parse(localStorage.getItem('mesa_menu_abiertos') || '[]'); } catch (e) { return []; } }
+  function guardarGrupos() {
+    const a = Array.from(document.querySelectorAll('.nav-grupo:not(.cerrado)')).map((g) => g.dataset.g);
+    try { localStorage.setItem('mesa_menu_abiertos', JSON.stringify(a)); } catch (e) { /* sin almacenamiento */ }
+  }
+  const grupo = (id, t, items) => '<div class="nav-grupo' + (gruposAbiertos().includes(id) ? '' : ' cerrado') + '" data-g="' + id + '">' +
+    '<button type="button" class="nav-sec plegable" aria-expanded="' + gruposAbiertos().includes(id) + '">' + esc(t) + '<i class="ti ti-chevron-down"></i></button>' +
+    '<div class="nav-items">' + items + '</div></div>';
+  function marcar(n) {
+    const t = document.querySelector('.nav a[data-n="' + n + '"]'); if (!t) return;
+    t.classList.add('act');
+    const g = t.closest('.nav-grupo');
+    if (g && g.classList.contains('cerrado')) { g.classList.remove('cerrado'); g.querySelector('.plegable').setAttribute('aria-expanded', 'true'); }
+  }
 
   function pintarMarco() {
     const p = A.perfil;
@@ -111,16 +125,16 @@ window.MesaApp = (function () {
       '<div class="marco">' +
       '<aside class="nav">' +
       encabezado() +
-      sec('ESPACIO DE TRABAJO') + it('#/panel', 'panel', 'ti-layout-dashboard', 'Panel de control') +
+      sec('OPERACIÓN') + it('#/panel', 'panel', 'ti-layout-dashboard', 'Panel de control') +
       it('#/tickets', 'activos', 'ti-ticket', 'Tickets', 'nActivos') + it('#/tickets/mios', 'mios', 'ti-user-check', 'Mis tickets', 'nMios') +
       it('#/tickets/por-asignar', 'por-asignar', 'ti-inbox', 'Por asignar', 'nPorAsignar', 'alerta') + it('#/tickets/en-espera', 'en-espera', 'ti-clock', 'En espera', 'nEspera') +
       it('#/tickets/resueltos', 'resueltos', 'ti-circle-check', 'Resueltos', 'nResueltos') + it('#/tickets/cerrados', 'cerrados', 'ti-archive', 'Cerrados') +
-      sec('GESTIÓN DE SERVICIOS') + it('#/catalogo', 'catalogo', 'ti-briefcase', 'Catálogo de servicios') + it('#/solicitudes', 'solicitudes', 'ti-calendar-time', 'Solicitudes') +
-      it('#/conocimiento', 'conocimiento', 'ti-book', 'Base de conocimiento') + it('#/problemas', 'problemas', 'ti-hierarchy-2', 'Problemas y cambios') +
-      sec('SEGUIMIENTO') + it('#/indicadores', 'indicadores', 'ti-chart-line', 'Indicadores') + it('#/sla', 'sla', 'ti-stopwatch', 'SLA y vencimientos') +
-      it('#/informes', 'informes', 'ti-file-analytics', 'Informes') +
-      sec('ADMINISTRACIÓN') + it('#/usuarios', 'usuarios', 'ti-users', 'Usuarios y técnicos') + it('#/clientes', 'clientes', 'ti-building', 'Empresas y contactos') +
-      it('#/equipos', 'equipos', 'ti-users-group', 'Equipos') + it('#/configuracion', 'configuracion', 'ti-settings', 'Configuración') +
+      grupo('servicios', 'GESTIÓN DE SERVICIOS', it('#/catalogo', 'catalogo', 'ti-briefcase', 'Catálogo de servicios') + it('#/solicitudes', 'solicitudes', 'ti-calendar-time', 'Solicitudes') +
+        it('#/conocimiento', 'conocimiento', 'ti-book', 'Base de conocimiento') + it('#/problemas', 'problemas', 'ti-hierarchy-2', 'Problemas y cambios')) +
+      grupo('seguimiento', 'SEGUIMIENTO', it('#/indicadores', 'indicadores', 'ti-chart-line', 'Indicadores') + it('#/sla', 'sla', 'ti-stopwatch', 'SLA y vencimientos') +
+        it('#/informes', 'informes', 'ti-file-analytics', 'Informes')) +
+      grupo('administracion', 'ADMINISTRACIÓN', it('#/usuarios', 'usuarios', 'ti-users', 'Usuarios y técnicos') + it('#/clientes', 'clientes', 'ti-building', 'Empresas y contactos') +
+        it('#/equipos', 'equipos', 'ti-users-group', 'Equipos') + it('#/configuracion', 'configuracion', 'ti-settings', 'Configuración')) +
       '<div class="nav-pie"><span class="avatar">' + esc(ini) + '</span><div><b>' + esc(p.nombre) + '</b><span>' + esc(rolTxt(p)) + '</span></div></div>' +
       '<div class="nav-bot">' + (window.IC && IC.portal ? IC.portal.boton('nbtn') : '') + '<button type="button" class="nbtn" id="btnSalir">Salir</button></div>' +
       '</aside>' +
@@ -128,6 +142,9 @@ window.MesaApp = (function () {
       '<label class="buscar"><i class="ti ti-search"></i><input id="buscar" type="search" placeholder="Buscar N°, cliente, asunto o quien reporta…"></label></div>' +
       '<div id="pagina" class="pagina"></div></section></div>';
     $('#btnSalir').onclick = A.salir;
+    document.querySelectorAll('.nav .plegable').forEach((b) => {
+      b.onclick = () => { const g = b.closest('.nav-grupo'); g.classList.toggle('cerrado'); b.setAttribute('aria-expanded', String(!g.classList.contains('cerrado'))); guardarGrupos(); };
+    });
     $('#buscar').addEventListener('input', (ev) => {
       A.f.q = ev.target.value;
       if (!/^#\/tickets/.test(location.hash)) { location.hash = '#/tickets'; return; }
@@ -148,7 +165,7 @@ window.MesaApp = (function () {
     const m = h.match(/^#\/caso\/(\d+)/);
     document.querySelectorAll('.nav a').forEach((a) => a.classList.remove('act'));
     if (m) return verCaso(Number(m[1]));
-    if (/^#\/indicadores/.test(h)) { const t = document.querySelector('.nav a[data-n="indicadores"]'); if (t) t.classList.add('act'); return verIndicadores(/casos/.test(h) ? 'casos' : 'tablero'); }
+    if (/^#\/indicadores/.test(h)) { marcar('indicadores'); return verIndicadores(/casos/.test(h) ? 'casos' : 'tablero'); }
     if (/^#\/clientes/.test(h)) { marcar('clientes'); return verClientes(); }
     if (/^#\/tipologias/.test(h)) { marcar('configuracion'); return verTipologias(); }
     if (/^#\/configuracion/.test(h)) { marcar('configuracion'); return verConfiguracion(); }

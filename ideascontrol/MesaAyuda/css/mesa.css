@@ -194,3 +194,6 @@ body.sin-scroll{overflow:hidden}
 
 .nav-sec{margin-top:14px}
 .conf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}.card.conf{margin:0;text-decoration:none;color:inherit;display:block}a.card.conf:hover{border-color:var(--azul)}.card.conf.prox{opacity:.75}.card.conf h2 i{color:var(--azul)}
+.nav-sec.plegable{display:flex;align-items:center;justify-content:space-between;width:calc(100% - 20px);background:none;border:0;cursor:pointer;font-family:inherit;padding:0;text-align:left}
+.nav-sec.plegable i{font-size:15px;transition:transform .15s}.nav-sec.plegable:hover{color:#fff}
+.nav-grupo.cerrado .nav-items{display:none}.nav-grupo.cerrado .plegable i{transform:rotate(-90deg)}
