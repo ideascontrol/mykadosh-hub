@@ -19,11 +19,11 @@ window.MesaApp = (function () {
   const URGENCIAS = { ALTA: 'Alta', MEDIA: 'Media', BAJA: 'Baja' };
   const MOTIVOS = { FABRICANTE: 'Fabricante', PROVEEDOR: 'Proveedor', OTRA_AREA: 'Otra área', TECNICO: 'Técnico' };
   const EVENTOS = { CREADO: 'Creado', ESTADO: 'Estado', ASIGNACION: 'Asignación', PRIORIDAD: 'Prioridad', CLASIFICACION: 'Clasificación', ESCALAMIENTO: 'Escalamiento', COMENTARIO: 'Respuesta', NOTA_INTERNA: 'Nota interna', SISTEMA: 'Sistema', ENCUESTA: 'Encuesta' };
-  const VISTAS = { activos: 'Tickets activos', mios: 'Mis tickets', 'por-asignar': 'Por asignar', 'en-espera': 'En espera', resueltos: 'Resueltos', cerrados: 'Cerrados y cancelados' };
+  const VISTAS = { activos: 'Tickets activos', mios: 'Mis tickets', 'por-asignar': 'Por asignar', 'en-espera': 'En espera', resueltos: 'Resueltos', cerrados: 'Cerrados y cancelados',
+    vencidos: 'Vencidos', 'vencen-hoy': 'Vencen hoy', 'por-vencer': 'Por vencer', 'sin-asignar-2h': 'Más de 2 h sin asignar' };
   const EN_ESPERA = ['ESPERANDO_CLIENTE', 'EN_ESPERA_INTERNA'];
   // Opciones del menú que todavía no están construidas: se muestran para tener el mapa completo (pantalla «Próximamente»)
   const PROXIMAMENTE = {
-    panel: ['Panel de control', 'ti-layout-dashboard', 'Resumen del día: casos activos, por asignar, en espera y por vencer.'],
     catalogo: ['Catálogo de servicios', 'ti-briefcase', 'Servicios que los clientes pueden solicitar.'],
     solicitudes: ['Solicitudes', 'ti-calendar-time', 'Seguimiento de los casos de tipo Solicitud.'],
     conocimiento: ['Base de conocimiento', 'ti-book', 'Artículos de solución para reutilizar en casos nuevos.'],
@@ -89,7 +89,7 @@ window.MesaApp = (function () {
     pintarMarco();
     if (window.IC && IC.dictado) IC.dictado.auto(['#cTexto', '#xSol', '#xCau', '#xDet']);
     window.addEventListener('hashchange', ruta);
-    if (!location.hash) location.hash = '#/tickets'; else ruta();
+    if (!location.hash || location.hash === '#/tickets') location.hash = '#/panel'; else ruta();
     if (esAdmin()) setTimeout(sincronizarAuto, 1500);   // clientes del Portal al día, sin oprimir nada (Configuración › Clientes)
   }
 
@@ -169,9 +169,10 @@ window.MesaApp = (function () {
     if (/^#\/clientes/.test(h)) { marcar('clientes'); return verClientes(); }
     if (/^#\/tipologias/.test(h)) { marcar('configuracion'); return verTipologias(); }
     if (/^#\/configuracion/.test(h)) { marcar('configuracion'); return verConfiguracion(); }
+    if (/^#\/panel/.test(h)) { marcar('panel'); return verPanel(); }
     const px = (h.match(/^#\/([a-z]+)$/) || [])[1];
     if (px && PROXIMAMENTE[px]) { marcar(px); return verProximamente(px); }
-    const v = (h.match(/^#\/tickets\/([a-z-]+)/) || [])[1] || 'activos';
+    const v = (h.match(/^#\/tickets\/([a-z0-9-]+)/) || [])[1] || 'activos';
     const a = document.querySelector('.nav a[data-n="' + v + '"]'); if (a) a.classList.add('act');
     verBandeja(VISTAS[v] ? v : 'activos');
   }
@@ -189,7 +190,9 @@ window.MesaApp = (function () {
     A.todas = data || [];
     if (vista !== 'cerrados') contar(A.todas);
     A.filas = A.todas.filter((t) => vista === 'mios' ? A.yo && t.asignado_a === A.yo.id : vista === 'por-asignar' ? !t.asignado_a :
-      vista === 'en-espera' ? EN_ESPERA.includes(t.estado) : vista === 'resueltos' ? t.estado === 'RESUELTO' : true);
+      vista === 'en-espera' ? EN_ESPERA.includes(t.estado) : vista === 'resueltos' ? t.estado === 'RESUELTO' :
+      vista === 'vencidos' ? esVencido(t) : vista === 'vencen-hoy' ? venceHoy(t) : vista === 'por-vencer' ? porVencer(t) :
+      vista === 'sin-asignar-2h' ? sinAsignar2h(t) : true);
     const resp = A.responsable ? nombreAg(A.responsable) : '';
     pg.innerHTML =
       '<div class="tit"><div><h1>' + esc(VISTAS[vista]) + '</h1>' +
@@ -804,6 +807,65 @@ window.MesaApp = (function () {
     $('#tBuscar').oninput = pintar; $('#tInact').onchange = pintar;
     if ($('#tNueva')) $('#tNueva').onclick = () => abrirClasif({}, () => verTipologias());
     pintar();
+  }
+
+  // ---------- Panel de control (primera pantalla al entrar) ----------
+  // Fila 1: números del momento (cada cuadro abre la lista filtrada). Fila 2: reparto de lo activo. Fila 3: últimos 30 días.
+  // Técnicos: ven los números del equipo y los suyos; la carga por técnico solo la ven administración, Dirección y Gerencia.
+  const diaBog = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+  const esVencido = (t) => t.vence != null && t.restante_min != null && t.restante_min < 0;
+  const venceHoy = (t) => t.vence != null && !esVencido(t) && diaBog(t.vence) === hoyISO();
+  const porVencer = (t) => !esVencido(t) && t.consumido != null && Number(t.consumido) >= A.alerta;
+  const sinAsignar2h = (t) => !t.asignado_a && Date.now() - new Date(t.creado_en).getTime() > 2 * 3600000;
+  async function verPanel() {
+    $('#migas').innerHTML = '<b>Operación</b> / Panel de control';
+    const pg = $('#pagina');
+    pg.innerHTML = '<p class="cargando">Cargando el panel…</p>';
+    const desde = new Date(Date.now() - 30 * 86400000).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+    const [bd, ind] = await Promise.all([
+      A.sb.from('bandeja_tickets').select('*').in('estado', ACTIVOS),
+      A.sb.rpc('indicadores', { p: { fuente: 'real', desde } })
+    ]);
+    if (bd.error) { pg.innerHTML = '<div class="aviso err-gen">' + esc(bd.error.message) + '</div>'; return; }
+    const T = bd.data || [];
+    contar(T);
+    const mios = A.yo ? T.filter((t) => t.asignado_a === A.yo.id) : [];
+    const cuadro = (href, tit, n, clase, pie) => '<a class="kpi kpi-link' + (clase ? ' ' + clase : '') + '" href="' + href + '"><span class="kpi-t">' + esc(tit) + '</span><b>' + num(n) + '</b>' + (pie ? '<span class="kpi-p">' + pie + '</span>' : '') + '</a>';
+    const nV = T.filter(esVencido).length, n2h = T.filter(sinAsignar2h).length, nPA = T.filter((t) => !t.asignado_a).length;
+    const k = ind.error || !ind.data ? null : ind.data.kpis;
+    const porClave = (lst, f, nombres, color) => Object.entries(lst.reduce((m, t) => { const c = f(t) || 'SIN'; m[c] = (m[c] || 0) + 1; return m; }, {}))
+      .map(([c, n]) => ({ k: nombres[c] || (c === 'SIN' ? 'Sin dato' : c), n, c: color })).sort((a, b) => b.n - a.n);
+    let carga = '';
+    if (veTodo()) {
+      const g = {}; T.forEach((t) => { const id = t.asignado_a || ''; g[id] = g[id] || { n: 0, v: 0 }; g[id].n++; if (esVencido(t)) g[id].v++; });
+      carga = '<div class="card ind-card"><h2>Carga por técnico · casos activos</h2>' + tabla(['Técnico', 'Activos', 'Vencidos'],
+        Object.entries(g).sort((a, b) => b[1].n - a[1].n).map(([id, x]) => [id ? esc(nombreAg(id)) : '<span class="chip amb">Por asignar</span>', num(x.n), x.v ? '<span class="chip p-CRITICA">' + num(x.v) + '</span>' : '0'])) + '</div>';
+    }
+    pg.innerHTML = '<div class="tit"><div><h1>Panel de control</h1><p class="sub">Así está la Mesa ahora · ' + esc(fecha(new Date())) + '</p></div>' +
+      '<button type="button" class="btn sec" id="pAct"><i class="ti ti-refresh"></i>Actualizar</button></div>' +
+      '<div class="kpis">' +
+      cuadro('#/tickets/vencidos', 'Vencidos', nV, nV ? 'bajo' : 'ok', 'SLA ya pasado') +
+      cuadro('#/tickets/vencen-hoy', 'Vencen hoy', T.filter(venceHoy).length, '', 'Antes de terminar el día') +
+      cuadro('#/tickets/por-vencer', 'Por vencer', T.filter(porVencer).length, '', 'Con ' + Math.round(A.alerta * 100) + ' % o más del SLA consumido') +
+      cuadro(n2h ? '#/tickets/sin-asignar-2h' : '#/tickets/por-asignar', 'Por asignar', nPA, n2h ? 'bajo' : '', n2h ? '<span class="rojo fuerte">' + num(n2h) + ' con más de 2 h sin asignar</span>' : 'Sin técnico') +
+      cuadro('#/tickets/en-espera', 'En espera', T.filter((t) => EN_ESPERA.includes(t.estado)).length, '', 'SLA en pausa si espera al cliente o a un tercero') +
+      cuadro('#/tickets', 'Activos', T.length, '', 'Todos los casos abiertos') +
+      (A.yo && puedeEditar() ? cuadro('#/tickets/mios', 'Mis tickets', mios.length, '', mios.filter(esVencido).length ? '<span class="rojo fuerte">' + num(mios.filter(esVencido).length) + (mios.filter(esVencido).length === 1 ? ' vencido' : ' vencidos') + '</span>' : 'Asignados a mí') : '') +
+      '</div>' +
+      '<div class="ind-g3">' +
+      '<div class="card ind-card"><h2>Activos por estado</h2>' + barrasH(porClave(T, (t) => t.estado, ESTADOS, COL.volumen), true) + '</div>' +
+      '<div class="card ind-card"><h2>Activos por prioridad</h2><p class="peq">Sin clasificar = todavía sin SLA</p>' + barrasH(porClave(T, (t) => t.prioridad, Object.assign({ SIN: 'Sin clasificar' }, PRIORIDADES), COL.volumen)) + '</div>' +
+      '<div class="card ind-card"><h2>Activos por línea</h2>' + barrasH(porClave(T, (t) => t.equipo_servicio || t.linea, {}, COL.volumen)) + '</div>' +
+      '</div>' +
+      '<h2 class="sec-t">Últimos 30 días <span class="peq">· casos creados desde ' + esc(desde) + '</span></h2>' +
+      (k ? '<div class="kpis">' +
+        '<div class="kpi"><span class="kpi-t">Cumplimiento del SLA de resolución</span><b>' + pctTxt(k.cumple_resol) + '</b><span class="kpi-p">' + num(k.cerrados) + ' cerrados</span></div>' +
+        '<div class="kpi"><span class="kpi-t">Tiempo promedio de resolución</span><b>' + horas(k.prom_resol_min) + '</b><span class="kpi-p">Horas hábiles, sin pausas</span></div>' +
+        '<div class="kpi"><span class="kpi-t">Satisfacción (CSAT)</span><b>' + (k.csat == null ? '—' : Number(k.csat).toLocaleString('es-CO') + ' / 5') + '</b><span class="kpi-p">' + num(k.respondidas) + ' respuestas</span></div>' +
+        '<div class="kpi"><span class="kpi-t">Casos del periodo</span><b>' + num(k.total) + '</b><span class="kpi-p">' + num(k.activos) + ' activos · ' + num(k.cancelados) + ' cancelados</span></div>' +
+        '</div>' : '<p class="peq">No se pudieron calcular los indicadores del periodo' + (ind.error ? ': ' + esc(ind.error.message) : '') + '.</p>') +
+      carga;
+    $('#pAct').onclick = verPanel;
   }
 
   function verProximamente(k) {
