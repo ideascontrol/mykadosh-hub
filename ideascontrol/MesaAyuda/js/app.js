@@ -343,12 +343,14 @@ window.MesaApp = (function () {
       '<div class="fila"><select id="gAsig"><option value="">Por asignar</option>' + tecnicos.map((a) => '<option value="' + a.id + '"' + (a.id === t.asignado_a ? ' selected' : '') + '>' + esc(a.nombre) + '</option>').join('') + '</select>' +
       '<button type="button" class="btn sec" id="gAsigOk">Guardar</button></div>' +
       (A.yo && t.asignado_a !== A.yo.id ? '<button type="button" class="lnk" id="gTomar"><i class="ti ti-hand-grab"></i>Tomarlo yo</button>' : '') +
+      '<p class="peq aviso-bloq" hidden>Caso resuelto: para cambiarlo, reábrelo pasando el estado a «En progreso».</p>' +
       '<div class="err" id="gAsigErr"></div></div>' +
 
       '<div class="card gest"><h2>Estado</h2>' +
       '<div class="fila"><select id="gEst"><option value="">Cambiar a…</option>' + sigue.map((e) => '<option value="' + e + '">' + ESTADOS[e] + '</option>').join('') + '</select></div>' +
       '<div id="gEstCampos"></div>' +
-      '<button type="button" class="btn" id="gEstOk" disabled>Cambiar estado</button><div class="err" id="gEstErr"></div></div>' +
+      '<p class="peq">Cada botón guarda todos los cambios del caso: asignación, estado y clasificación.</p>' +
+      '<button type="button" class="btn" id="gEstOk">Cambiar estado</button><div class="err" id="gEstErr"></div></div>' +
 
       '<div class="card gest"><h2>Clasificación</h2>' +
       '<div class="g2"><label>Tipo<select id="kTipo">' + ops(TIPOS, t.tipo) + '</select></label>' +
@@ -361,6 +363,7 @@ window.MesaApp = (function () {
       '<p class="peq" id="kPrio"></p>' +
       '<label id="kFabC">Caso del fabricante<input type="text" id="kFab" value="' + esc(t.caso_fabricante || '') + '" placeholder="Obligatorio en N3"></label>' +
       '<label class="chk"><input type="checkbox" id="kMayor"' + (t.incidente_mayor ? ' checked' : '') + '>Incidente mayor</label>' +
+      '<p class="peq aviso-bloq" hidden>Caso resuelto: para cambiarlo, reábrelo pasando el estado a «En progreso».</p>' +
       '<button type="button" class="btn sec" id="kOk">Guardar clasificación</button><div class="err" id="kErr"></div></div>';
   }
 
@@ -393,6 +396,7 @@ window.MesaApp = (function () {
   function traducir(m) {
     if (/caso_fabricante_obligatorio/.test(m)) return 'Falta el número del caso del fabricante (obligatorio en N3 y en espera del fabricante).';
     if (/espera_interna_completa/.test(m)) return 'Para En espera interna hay que indicar el motivo y el responsable.';
+    if (/ticket_resuelto_bloqueado/.test(m)) return 'El caso está resuelto: para cambiarlo, reábrelo pasando el estado a «En progreso».';
     if (/row-level security|permission denied/i.test(m)) return 'No tienes permiso para hacer este cambio.';
     return m;
   }
@@ -434,31 +438,74 @@ window.MesaApp = (function () {
       };
     }
     if (!$('#gAsigOk')) return;
-    $('#gAsigOk').onclick = (ev) => guardar({ asignado_a: $('#gAsig').value || null }, '#gAsigErr', ev.currentTarget);
-    if ($('#gTomar')) $('#gTomar').onclick = (ev) => guardar({ asignado_a: A.yo.id }, '#gAsigErr', ev.currentTarget);
 
+    // Los tres botones (Guardar · Cambiar estado · Guardar clasificación) graban TODO lo cambiado en el caso
+    // (asignación + estado + clasificación) en una sola actualización. Resuelto: asignación y clasificación
+    // quedan bloqueadas; se desbloquean al elegir «En progreso» (reapertura: el SLA sigue desde donde iba).
     const gEst = $('#gEst'), ok = $('#gEstOk');
+    const SEC_BLOQ = ['#gAsig', '#gAsigOk', '#gTomar', '#kTipo', '#kNivel', '#kCat', '#kSub', '#kTip', '#kImp', '#kUrg', '#kFab', '#kMayor', '#kOk'];
+    const reabriendo = () => t.estado === 'RESUELTO' && gEst.value === 'EN_PROGRESO';
+    const bloqueado = () => t.estado === 'RESUELTO' && !reabriendo();
+    const aplicarBloqueo = () => {
+      const b = bloqueado();
+      SEC_BLOQ.forEach((sel) => { const e = $(sel); if (e) e.disabled = b; });
+      document.querySelectorAll('.card.gest').forEach((c, i) => { if (i !== 1) c.classList.toggle('bloq', b); });
+      document.querySelectorAll('.aviso-bloq').forEach((x) => { x.hidden = !b; });
+      ok.disabled = !gEst.value && b;
+    };
+    const iguales = (a, b) => (a == null || a === '' ? null : a) === (b == null || b === '' ? null : b);
+
+    function recolectar() {
+      const c = {};
+      if (!bloqueado()) {
+        const asig = $('#gAsig').value || null;
+        if (!iguales(asig, t.asignado_a)) c.asignado_a = asig;
+        const k = {
+          tipo: $('#kTipo').value, nivel: $('#kNivel').value,
+          categoria: $('#kCat').value || null, subcategoria: $('#kSub').value || null, tipologia_id: $('#kTip').value ? Number($('#kTip').value) : null,
+          impacto: $('#kImp').value || null, urgencia: $('#kUrg').value || null,
+          caso_fabricante: $('#kFab').value.trim() || null
+        };
+        Object.keys(k).forEach((x) => { if (!iguales(k[x], t[x])) c[x] = k[x]; });
+        if ($('#kMayor').checked !== !!t.incidente_mayor) c.incidente_mayor = $('#kMayor').checked;
+      }
+      const d = gEst.value;
+      if (d) {
+        c.estado = d;
+        if (d === 'EN_ESPERA_INTERNA') {
+          c.espera_motivo = $('#xMot').value; c.espera_responsable = $('#xResp').value.trim(); c.espera_detalle = $('#xDet').value.trim() || null;
+          if (!c.espera_motivo || !c.espera_responsable) return 'Indica el motivo y el responsable de la espera.';
+          if (c.espera_motivo === 'FABRICANTE') { const f = $('#xFab').value.trim(); if (!f) return 'Indica el número del caso del fabricante.'; c.caso_fabricante = f; }
+          if ($('#xEta').value) c.eta = new Date($('#xEta').value).toISOString();
+        }
+        if (d === 'RESUELTO') { c.solucion = $('#xSol').value.trim(); c.causa = $('#xCau').value.trim() || null; if (!c.solucion) return 'Registra la solución.'; }
+        if (d === 'CERRADO') { c.razon_cierre = $('#xRaz').value; if (!c.razon_cierre) return 'Elige la razón de cierre.'; }
+        if (d === 'CANCELADO') { c.razon_cancelacion = $('#xRaz').value; if (!c.razon_cancelacion) return 'Elige la razón de cancelación.'; }
+      }
+      return c;
+    }
+    async function guardarTodo(errSel, btn) {
+      document.querySelectorAll('#gAsigErr, #gEstErr, #kErr').forEach((e) => { e.textContent = ''; });
+      const c = recolectar();
+      if (typeof c === 'string') { $('#gEstErr').textContent = c; return; }
+      if (!Object.keys(c).length) { $(errSel).textContent = 'No hay cambios para guardar.'; return; }
+      if ((c.estado === 'CERRADO' || c.estado === 'CANCELADO') && !confirm('El ticket quedará ' + ESTADOS[c.estado].toLowerCase() + ' y en solo lectura. ¿Continuar?')) return;
+      guardar(c, errSel, btn);
+    }
+
+    $('#gAsigOk').onclick = (ev) => guardarTodo('#gAsigErr', ev.currentTarget);
+    if ($('#gTomar')) $('#gTomar').onclick = (ev) => { $('#gAsig').value = A.yo.id; guardarTodo('#gAsigErr', ev.currentTarget); };
+    ok.onclick = (ev) => guardarTodo('#gEstErr', ev.currentTarget);
+    $('#kOk').onclick = (ev) => guardarTodo('#kErr', ev.currentTarget);
+
     gEst.onchange = () => {
       $('#gEstCampos').innerHTML = camposEstado(gEst.value, t);
-      ok.disabled = !gEst.value; $('#gEstErr').textContent = '';
+      $('#gEstErr').textContent = '';
       const mot = $('#xMot');
       if (mot) { const f = () => { $('#xFabC').hidden = mot.value !== 'FABRICANTE'; }; mot.onchange = f; f(); }
+      aplicarBloqueo();
     };
-    ok.onclick = () => {
-      const d = gEst.value, c = { estado: d }, err = $('#gEstErr');
-      err.textContent = '';
-      if (d === 'EN_ESPERA_INTERNA') {
-        c.espera_motivo = $('#xMot').value; c.espera_responsable = $('#xResp').value.trim(); c.espera_detalle = $('#xDet').value.trim() || null;
-        if (!c.espera_motivo || !c.espera_responsable) { err.textContent = 'Indica el motivo y el responsable de la espera.'; return; }
-        if (c.espera_motivo === 'FABRICANTE') { c.caso_fabricante = $('#xFab').value.trim(); if (!c.caso_fabricante) { err.textContent = 'Indica el número del caso del fabricante.'; return; } }
-        if ($('#xEta').value) c.eta = new Date($('#xEta').value).toISOString();
-      }
-      if (d === 'RESUELTO') { c.solucion = $('#xSol').value.trim(); c.causa = $('#xCau').value.trim() || null; if (!c.solucion) { err.textContent = 'Registra la solución.'; return; } }
-      if (d === 'CERRADO') { c.razon_cierre = $('#xRaz').value; if (!c.razon_cierre) { err.textContent = 'Elige la razón de cierre.'; return; } }
-      if (d === 'CANCELADO') { c.razon_cancelacion = $('#xRaz').value; if (!c.razon_cancelacion) { err.textContent = 'Elige la razón de cancelación.'; return; } }
-      if ((d === 'CERRADO' || d === 'CANCELADO') && !confirm('El ticket quedará ' + ESTADOS[d].toLowerCase() + ' y en solo lectura. ¿Continuar?')) return;
-      guardar(c, '#gEstErr', ok);
-    };
+    ok.disabled = false;
 
     const kCat = $('#kCat'), kSub = $('#kSub'), kTip = $('#kTip');
     kCat.onchange = () => {
@@ -474,12 +521,7 @@ window.MesaApp = (function () {
       $('#kFabC').classList.toggle('obl', $('#kNivel').value === 'N3');
     };
     $('#kImp').onchange = prio; $('#kUrg').onchange = prio; $('#kNivel').onchange = prio; prio();
-    $('#kOk').onclick = (ev) => guardar({
-      tipo: $('#kTipo').value, nivel: $('#kNivel').value,
-      categoria: kCat.value || null, subcategoria: kSub.value || null, tipologia_id: kTip.value ? Number(kTip.value) : null,
-      impacto: $('#kImp').value || null, urgencia: $('#kUrg').value || null,
-      caso_fabricante: $('#kFab').value.trim() || null, incidente_mayor: $('#kMayor').checked
-    }, '#kErr', ev.currentTarget);
+    aplicarBloqueo();
   }
 
   // ---------- Indicadores (2312-MAN-OPE §10.1; cálculo en la base: public.indicadores, 0011) ----------

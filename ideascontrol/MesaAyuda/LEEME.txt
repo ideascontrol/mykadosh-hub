@@ -165,3 +165,9 @@ v0.4.12 · Ayudas (dic 2026)
 - Menú: nueva sección AYUDAS (después de Operación): Manual de usuario (#/ayuda/usuario), Manual de administrador y Manual de diseño (Próximamente).
 - MesaAyuda/ayuda/: 2314-MAN-OPE Manual de Usuario en Word (plantilla de manuales IC), su versión web manual-usuario.html y las capturas (datos de ejemplo, no reales).
 - El Word y la página salen de la misma fuente; si cambia uno, se regeneran los dos.
+
+v0.4.13 · Guardar todo y Resuelto bloqueado (30-dic-2026)
+- Caso: los botones Guardar (asignación), Cambiar estado y Guardar clasificación graban TODO lo cambiado en los tres paneles en una sola actualización.
+- Resuelto: asignación y clasificación bloqueadas en pantalla; se desbloquean al elegir «En progreso» (reapertura).
+- 0014_resuelto_bloqueado.sql: la base aplica el bloqueo de Resuelto y detiene el reloj mientras está resuelto;
+  al reabrir, el SLA sigue desde donde iba. Aplicada en pruebas (5/5). Producción: pendiente de autorización.
