@@ -160,3 +160,8 @@ El encabezado del menú (logo, título y subtítulo) sale de MESA.marca en confi
 29 de diciembre de 2026 · 0013_asignacion_interna.sql (probada en el proyecto de pruebas; aplicada en producción el 29-dic-2026)
 - Los eventos ASIGNACION de la bitácora se guardan como internos: el cliente ya no ve los cambios de técnico; el equipo sí.
 - Los eventos anteriores no cambian (bitácora inmutable).
+
+v0.4.12 · Ayudas (dic 2026)
+- Menú: nueva sección AYUDAS (después de Operación): Manual de usuario (#/ayuda/usuario), Manual de administrador y Manual de diseño (Próximamente).
+- MesaAyuda/ayuda/: 2314-MAN-OPE Manual de Usuario en Word (plantilla de manuales IC), su versión web manual-usuario.html y las capturas (datos de ejemplo, no reales).
+- El Word y la página salen de la misma fuente; si cambia uno, se regeneran los dos.

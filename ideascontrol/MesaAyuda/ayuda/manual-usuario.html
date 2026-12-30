@@ -1,0 +1,220 @@
+<nav class="man-indice"><h2>Contenido</h2><ol><li><a href="#m1">1. Información General</a></li><li><a href="#m2">2. Ingreso a la Mesa de Ayuda</a></li><li><a href="#m3">3. La pantalla y el menú</a></li><li><a href="#m4">4. Panel de control</a></li><li><a href="#m5">5. Bandejas de tickets</a></li><li><a href="#m6">6. Registrar un caso: Nuevo ticket</a></li><li><a href="#m7">7. Atender un caso</a></li><li><a href="#m8">8. Empresas y contactos</a></li><li><a href="#m9">9. Formulario público para clientes</a></li><li><a href="#m10">10. Lo que la Mesa todavía no hace</a></li><li><a href="#m11">11. Preguntas frecuentes</a></li></ol></nav>
+<div class="man-cuerpo">
+<h2 id="m1">1. Información General</h2>
+<h3 id="m1-1">1.1. Objetivo del manual</h3>
+<p>Explicar, paso a paso y con pantallas, cómo se usa la app <b>Mesa de Ayuda</b> de Ideas Control en el día a día: cómo ingresar, cómo leer el panel y las bandejas, cómo registrar un caso que llega por correo, teléfono o WhatsApp, y cómo atender un caso desde que se abre hasta que se cierra.</p>
+<p>También explica el <b>formulario público</b> con el que los clientes reportan sus casos sin crear una cuenta, para que el equipo de Ideas Control sepa qué ve el cliente y pueda orientarlo.</p>
+<h3 id="m1-2">1.2. Alcance</h3>
+<p>Este manual cubre lo que la app hace hoy, en su versión en producción de diciembre de 2026:</p>
+<ul>
+<li>Ingreso con la cuenta Microsoft de Ideas Control.</li>
+<li>Panel de control, bandejas de tickets e Indicadores.</li>
+<li>Creación de tickets por parte del personal (botón <b>Nuevo ticket</b>).</li>
+<li>Atención del caso: asignación, cambio de estado, clasificación, prioridad, SLA, bitácora, dictado y adjuntos.</li>
+<li>Consulta de empresas y contactos.</li>
+<li>Formulario público «Reportar un caso» para clientes.</li>
+</ul>
+<p>No cubre:</p>
+<ul>
+<li>La configuración de la app (tipologías, horario, listas, sincronización con el Portal IC, carga masiva de clientes, permisos). Eso está en el <b>Manual de Administrador</b> de la Mesa de Ayuda.</li>
+<li>La arquitectura, la base de datos y la seguridad de la app. Eso está en el <b>Manual de Diseño</b> (2312-MAN-OPE).</li>
+<li>Las reglas del proceso de soporte (niveles, tiempos de SLA, cierre). Esas reglas son de la serie 2300 y la app solo las aplica.</li>
+</ul>
+<div class="man-nota nota"><b>Nota:</b> Las opciones del menú marcadas como «Próximamente» todavía no están construidas. Al hacer clic se ve una página que lo dice. Este manual se actualizará cuando entren en servicio.</div>
+<h3 id="m1-3">1.3. A quién va dirigido</h3>
+<div class="man-tabla"><table><colgroup><col style="width:28%"><col style="width:72%"></colgroup><thead><tr><th>Usuario</th><th>Qué hace en la Mesa</th></tr></thead><tbody><tr><td>Técnico (N1, N2 o N3)</td><td>Atiende los casos que tiene asignados o que toma: los clasifica, cambia su estado, escribe en la bitácora y los resuelve. Ve los números del equipo y los detalles solo de sus casos.</td></tr><tr><td>Administrador de la Mesa</td><td>Todo lo del técnico, más ver la carga de todos los técnicos, reasignar casos y configurar la app (ver Manual de Administrador).</td></tr><tr><td>Gerencia (consulta)</td><td>Ve el panel, los tickets y los indicadores para hacer seguimiento. Si no tiene rol de administrador ni ficha de técnico, entra en modo consulta (lo indica la etiqueta «Modo consulta»): no cambia casos.</td></tr><tr><td>Cliente</td><td>Reporta sus casos en el formulario público. No entra a la Mesa.</td></tr></tbody></table></div>
+<h3 id="m1-4">1.4. Definiciones</h3>
+<div class="man-tabla"><table><colgroup><col style="width:28%"><col style="width:72%"></colgroup><thead><tr><th>Término</th><th>Qué significa en la Mesa</th></tr></thead><tbody><tr><td>Ticket o caso</td><td>Registro de un reporte del cliente, con número consecutivo (por ejemplo, N° 128).</td></tr><tr><td>Incidente</td><td>Algo que funcionaba y dejó de funcionar (un lector que no enciende, marcaciones que no sincronizan).</td></tr><tr><td>Solicitud</td><td>Un pedido de algo nuevo o de un cambio que no es una falla (crear un usuario, instalar un equipo).</td></tr><tr><td>Impacto</td><td>A cuántas personas o procesos afecta el caso: Alto, Medio o Bajo.</td></tr><tr><td>Urgencia</td><td>Qué tan pronto se necesita la solución: Alta, Media o Baja.</td></tr><tr><td>Prioridad</td><td>Crítica, Alta, Media o Baja. La calcula la app con el impacto y la urgencia (sección 7.3).</td></tr><tr><td>SLA</td><td>Acuerdo de nivel de servicio: el tiempo máximo para dar la primera respuesta y para resolver, según el tipo y la prioridad.</td></tr><tr><td>Horas hábiles</td><td>Lunes a viernes de 08:00 a 17:00. El SLA solo corre en ese horario.</td></tr><tr><td>Bitácora</td><td>Historial del caso: notas internas, respuestas al cliente y los cambios que registra la app.</td></tr><tr><td>Nivel (N1, N2, N3)</td><td>Nivel de soporte que atiende el caso. N3 es el escalamiento al fabricante.</td></tr><tr><td>Tipología</td><td>Clasificación del caso en tres niveles: categoría, subcategoría y tipología (por ejemplo, BIO · BIO-01 Equipo biométrico · No enciende).</td></tr></tbody></table></div>
+<h3 id="m1-5">1.5. Documentos relacionados</h3>
+<div class="man-tabla"><table><colgroup><col style="width:20%"><col style="width:34%"><col style="width:46%"></colgroup><thead><tr><th>Código</th><th>Documento</th><th>Relación con este manual</th></tr></thead><tbody><tr><td>2300-MAN-OPE</td><td>Manual de Soporte Técnico</td><td>Reglas del proceso: niveles, clasificación, prioridad y cierre.</td></tr><tr><td>2302-ACU-OPE</td><td>Acuerdo de Nivel de Servicio de Soporte</td><td>Fuente de los tiempos de SLA que aplica la app.</td></tr><tr><td>2303-PRO-OPE</td><td>Atención de Tickets de Soporte</td><td>Los pasos del procedimiento que este manual muestra en la app.</td></tr><tr><td>2310-INS-OPE</td><td>Instructivo Mesa de Ayuda Clientes</td><td>Instrucciones para el cliente.</td></tr><tr><td>2312-MAN-OPE</td><td>Manual App Mesa de Ayuda (diseño)</td><td>Cómo está construida la app.</td></tr></tbody></table></div>
+<h2 id="m2">2. Ingreso a la Mesa de Ayuda</h2>
+<h3 id="m2-1">2.1. Dónde está la Mesa</h3>
+<p>La Mesa de Ayuda se abre en el navegador (Chrome, Edge o Safari, en computador o celular) en esta dirección:</p>
+<p><b><a href="https://www.mykadosh.com/ideascontrol/MesaAyuda/" target="_blank" rel="noopener">https://www.mykadosh.com/ideascontrol/MesaAyuda/</a></b></p>
+<p>Quien tenga el permiso también la encuentra en el <b>Portal IC</b>, sección <b>Gestión Operativa</b>, con el nombre «Mesa de Ayuda · IC Service Cloud».</p>
+<h3 id="m2-2">2.2. Pasos para ingresar</h3>
+<ol>
+<li>Abre la dirección de la Mesa.</li>
+<li>Haz clic en <b>Ingresar con Microsoft</b>.</li>
+<li>Elige o escribe tu cuenta de Ideas Control (la que termina en <b>@ideascontrol.com</b>). No sirven cuentas personales.</li>
+<li>Escribe tu contraseña y aprueba la verificación de Microsoft en tu celular, si te la pide.</li>
+<li>La Mesa abre en el <b>Panel de control</b>.</li>
+</ol>
+<div class="man-nota importante"><b>Importante:</b> La Mesa nunca te pide la contraseña en su propia pantalla: siempre es la página de Microsoft la que la pide. Si la verificación llega al celular de otra persona, pide a soporte de sistemas que actualice tus métodos de autenticación en Microsoft.</div>
+<h3 id="m2-3">2.3. Mensajes que pueden aparecer</h3>
+<div class="man-tabla"><table><colgroup><col style="width:42%"><col style="width:58%"></colgroup><thead><tr><th>Mensaje</th><th>Qué significa y qué hacer</th></tr></thead><tbody><tr><td>«Tu cuenta no está registrada como personal de la Mesa. Pídele acceso al administrador (Director de Operaciones).»</td><td>Tu cuenta de Microsoft es válida, pero todavía no te han creado como técnico o administrador en la Mesa. Pide el acceso al Director de Operaciones.</td></tr><tr><td>Te lleva al formulario «Reportar un caso»</td><td>Tu correo está registrado como contacto de un cliente, no como personal de Ideas Control. Los clientes reportan por el formulario.</td></tr><tr><td>Microsoft dice que la cuenta no existe o no pertenece a la organización</td><td>Estás usando una cuenta que no es de Ideas Control. Cierra la sesión de Microsoft y entra con la cuenta @ideascontrol.com.</td></tr></tbody></table></div>
+<h3 id="m2-4">2.4. Salir</h3>
+<p>Abajo a la izquierda, debajo de tu nombre y tu rol, está el botón <b>Salir</b>. Úsalo al terminar si trabajas en un computador compartido.</p>
+<h2 id="m3">3. La pantalla y el menú</h2>
+<h3 id="m3-1">3.1. Partes de la pantalla</h3>
+<p>Todas las páginas de la Mesa tienen la misma estructura:</p>
+<ul>
+<li><b>Menú de la izquierda</b> (azul): el logo de Ideas Control con el nombre «Mesa de Ayuda · Soporte técnico», el botón dorado <b>Nuevo ticket</b>, las secciones del menú y, abajo, tu nombre, tu rol y el botón <b>Salir</b>.</li>
+<li><b>Barra superior</b>: a la izquierda, dónde estás (por ejemplo, «Tickets / N° 128»); a la derecha, el buscador «Buscar N°, cliente, asunto o quien reporta…».</li>
+<li><b>Contenido</b>: la página que elegiste en el menú.</li>
+</ul>
+<p>En el celular, el menú se abre con el botón de las tres líneas, arriba a la izquierda.</p>
+<figure style="max-width:25%"><img src="ayuda/img/02_menu.jpg" alt="Menú de la izquierda con las secciones abiertas y cerradas." width="472" height="1720" loading="lazy"><figcaption>Figura 1. Menú de la izquierda con las secciones abiertas y cerradas.</figcaption></figure>
+<h3 id="m3-2">3.2. Secciones del menú</h3>
+<p><b>OPERACIÓN</b> está siempre abierta. Las demás secciones (<b>AYUDAS</b>, <b>GESTIÓN DE SERVICIOS</b>, <b>SEGUIMIENTO</b> y <b>ADMINISTRACIÓN</b>) se abren y se cierran con un clic en su título. La Mesa recuerda cuáles dejaste abiertas.</p>
+<div class="man-tabla"><table><colgroup><col style="width:28%"><col style="width:72%"></colgroup><thead><tr><th>Opción</th><th>Para qué sirve</th></tr></thead><tbody><tr><td>Panel de control</td><td>Resumen de la Mesa al entrar: vencidos, por vencer, sin asignar y cumplimiento del periodo (capítulo 4).</td></tr><tr><td>Tickets</td><td>Todos los casos activos (abiertos, en progreso, en espera y resueltos).</td></tr><tr><td>Mis tickets</td><td>Los casos activos asignados a ti.</td></tr><tr><td>Por asignar</td><td>Casos activos que todavía no tienen técnico. Se marca en dorado cuando hay alguno.</td></tr><tr><td>En espera</td><td>Casos esperando al cliente o a un tercero (fabricante, proveedor, otra área o técnico).</td></tr><tr><td>Resueltos</td><td>Casos con solución aplicada que esperan la confirmación del cliente.</td></tr><tr><td>Cerrados</td><td>Casos cerrados y cancelados (los 300 más recientes).</td></tr><tr><td>AYUDAS</td><td>Este manual y, más adelante, los manuales de administrador y de diseño.</td></tr><tr><td>GESTIÓN DE SERVICIOS</td><td>Catálogo de servicios, Solicitudes, Base de conocimiento, Problemas y cambios. Próximamente.</td></tr><tr><td>SEGUIMIENTO</td><td>Indicadores (disponible). SLA y vencimientos e Informes: próximamente.</td></tr><tr><td>ADMINISTRACIÓN</td><td>Empresas y contactos (consulta para todos) y las opciones de configuración del administrador.</td></tr></tbody></table></div>
+<p>El número al lado de cada bandeja es la cantidad de casos que tiene en ese momento.</p>
+<h2 id="m4">4. Panel de control</h2>
+<p>Es la primera página al entrar y responde a la pregunta «¿cómo está la Mesa ahora?». Se actualiza al abrirla y con el botón <b>Actualizar</b>.</p>
+<figure style="max-width:100%"><img src="ayuda/img/01_panel.jpg" alt="Panel de control (datos de ejemplo)." width="1600" height="1007" loading="lazy"><figcaption>Figura 2. Panel de control (datos de ejemplo).</figcaption></figure>
+<h3 id="m4-1">4.1. Tarjetas de la parte superior</h3>
+<p>Cada tarjeta muestra un número y, al hacer clic, abre la lista de esos casos.</p>
+<div class="man-tabla"><table><colgroup><col style="width:25%"><col style="width:75%"></colgroup><thead><tr><th>Tarjeta</th><th>Qué cuenta</th></tr></thead><tbody><tr><td>Vencidos</td><td>Casos activos cuyo SLA (respuesta o resolución) ya pasó.</td></tr><tr><td>Vencen hoy</td><td>Casos cuyo SLA vence antes de terminar la jornada de hoy.</td></tr><tr><td>Por vencer</td><td>Casos que ya consumieron el 75 % o más de su SLA. Son los que hay que mover primero.</td></tr><tr><td>Por asignar</td><td>Casos sin técnico. Abajo indica cuántos llevan más de 2 horas sin asignar.</td></tr><tr><td>En espera</td><td>Casos esperando al cliente o a un tercero. Su SLA está en pausa cuando la espera es del cliente, del fabricante o de un proveedor.</td></tr><tr><td>Activos</td><td>Todos los casos abiertos.</td></tr><tr><td>Mis tickets</td><td>Tus casos activos y cuántos de ellos están vencidos.</td></tr></tbody></table></div>
+<h3 id="m4-2">4.2. Gráficas de casos activos</h3>
+<p>Tres gráficas de barras muestran los casos activos <b>por estado</b>, <b>por prioridad</b> y <b>por línea</b> (equipo o servicio). «Sin clasificar» en prioridad quiere decir que al caso le falta impacto o urgencia y por eso todavía no tiene SLA.</p>
+<h3 id="m4-3">4.3. Resultados del periodo</h3>
+<p>Abajo, con los botones <b>30 días</b>, <b>60 días</b>, <b>90 días</b> o <b>Todos</b>, se elige el periodo de los casos creados. Las tarjetas muestran:</p>
+<ul>
+<li><b>Cumplimiento del SLA de resolución</b>: porcentaje de casos cerrados dentro del tiempo.</li>
+<li><b>Tiempo promedio de resolución</b>: en horas hábiles, sin contar las pausas.</li>
+<li><b>Satisfacción (CSAT)</b>: promedio de 1 a 5 de las encuestas respondidas. Mientras la encuesta al cliente no esté activa, muestra «—».</li>
+<li><b>Casos del periodo</b>: cuántos se crearon, cuántos siguen activos y cuántos se cancelaron.</li>
+</ul>
+<div class="man-nota nota"><b>Nota:</b> Un técnico ve los números de todo el equipo, pero el detalle de los casos solo de los que tiene asignados. La tabla «Carga por técnico» solo la ven el administrador y la gerencia.</div>
+<h2 id="m5">5. Bandejas de tickets</h2>
+<p>Las bandejas (Tickets, Mis tickets, Por asignar, En espera, Resueltos y Cerrados) muestran los casos en una tabla. Todas funcionan igual.</p>
+<figure style="max-width:100%"><img src="ayuda/img/03_bandeja.jpg" alt="Bandeja «Tickets activos» (datos de ejemplo)." width="1600" height="1007" loading="lazy"><figcaption>Figura 3. Bandeja «Tickets activos» (datos de ejemplo).</figcaption></figure>
+<h3 id="m5-1">5.1. Columnas de la tabla</h3>
+<div class="man-tabla"><table><colgroup><col style="width:22%"><col style="width:78%"></colgroup><thead><tr><th>Columna</th><th>Qué muestra</th></tr></thead><tbody><tr><td>N°</td><td>Número del caso. Clic para abrirlo.</td></tr><tr><td>Cliente y asunto</td><td>Empresa (en mayúsculas), sede o ciudad, el asunto y quién reportó. «Contacto no registrado» indica que quien reportó no está en los contactos de la empresa.</td></tr><tr><td>Estado</td><td>Estado actual. En «En espera interna» aparece además el motivo y, si aplica, el número de caso del fabricante.</td></tr><tr><td>Prioridad</td><td>Crítica, Alta, Media, Baja o «Sin clasificar», y el nivel (N1, N2, N3).</td></tr><tr><td>Asignado</td><td>Técnico responsable o «Por asignar».</td></tr><tr><td>SLA</td><td>Lo que queda o cuánto hace que venció (punto verde, dorado o rojo). «En pausa · quedan…» cuando el reloj está detenido. «Sin SLA: falta clasificar» cuando faltan impacto o urgencia.</td></tr><tr><td>Creado</td><td>Fecha y hora de creación.</td></tr></tbody></table></div>
+<h3 id="m5-2">5.2. Filtrar y buscar</h3>
+<ul>
+<li>Arriba de la tabla hay tres filtros: <b>estado</b>, <b>prioridad</b> y <b>asignado</b>. Se pueden combinar.</li>
+<li>El buscador de la barra superior busca por número, cliente, asunto o quien reporta, en la bandeja abierta.</li>
+<li>A la derecha se ve cuántos tickets quedan con los filtros aplicados.</li>
+</ul>
+<p>En la bandeja «Tickets» aparece también <b>Responsable de asignar hoy</b>: la persona de turno que reparte los casos nuevos, cuando hay un turno registrado.</p>
+<h3 id="m5-3">5.3. Colores del SLA</h3>
+<div class="man-tabla"><table><colgroup><col style="width:25%"><col style="width:75%"></colgroup><thead><tr><th>Color</th><th>Significado</th></tr></thead><tbody><tr><td>Verde</td><td>Dentro del tiempo.</td></tr><tr><td>Dorado</td><td>Se consumió el 75 % o más del tiempo. Atender pronto.</td></tr><tr><td>Rojo</td><td>Vencido.</td></tr><tr><td>Morado «En pausa»</td><td>El reloj está detenido porque se espera al cliente, al fabricante o a un proveedor.</td></tr></tbody></table></div>
+<h2 id="m6">6. Registrar un caso: Nuevo ticket</h2>
+<p>Cuando un cliente reporta por <b>correo</b>, <b>teléfono</b> o <b>WhatsApp</b>, el caso se registra en la Mesa con el botón dorado <b>Nuevo ticket</b> del menú. Así el caso queda con número, SLA y bitácora, igual que los que llegan por el formulario.</p>
+<figure style="max-width:63%"><img src="ayuda/img/04_nuevo_ticket.jpg" alt="Ventana «Nuevo ticket»." width="1240" height="1644" loading="lazy"><figcaption>Figura 4. Ventana «Nuevo ticket».</figcaption></figure>
+<h3 id="m6-1">6.1. Paso a paso</h3>
+<ol>
+<li>Haz clic en <b>Nuevo ticket</b>.</li>
+<li>En <b>Empresa</b>, escribe el nombre y elígelo de la lista. Solo aparecen empresas activas.</li>
+<li>Elige la <b>Sede</b>, si aplica. Si no, deja «Sin sede».</li>
+<li>En <b>Quién reporta</b>, elige el contacto. Si la persona no está registrada, elige «Otra persona (no registrada)» y escribe su nombre, correo y teléfono.</li>
+<li>Elige el <b>Canal</b> por el que llegó el caso: Correo, Teléfono o WhatsApp.</li>
+<li>Elige el <b>Tipo</b>: Incidente, Solicitud, Consulta, Cambio o Problema.</li>
+<li>Elige el <b>Equipo o servicio</b> afectado (Biométrico, Plataforma T&amp;A u Otro).</li>
+<li>Escribe un <b>Asunto</b> corto y la <b>Descripción</b> con lo que el cliente dijo. Puedes dictar la descripción con el botón <b>Dictar</b>.</li>
+<li>Si ya sabes el <b>Impacto</b> y la <b>Urgencia</b>, elígelos. Con los dos, la app calcula la prioridad y arranca el SLA.</li>
+<li>Marca <b>Asignármelo</b> si vas a atender el caso tú.</li>
+<li>Haz clic en <b>Crear ticket</b>. La Mesa abre el caso nuevo.</li>
+</ol>
+<h3 id="m6-2">6.2. Qué hace la app al crear el ticket</h3>
+<ul>
+<li>Le da el siguiente número consecutivo y registra el evento «Creado» en la bitácora.</li>
+<li>Si elegiste impacto y urgencia, calcula la prioridad y los vencimientos de respuesta y resolución.</li>
+<li>Si marcaste <b>Asignármelo</b>, el caso queda a tu nombre y pasa a <b>En progreso</b>.</li>
+<li>Si la empresa tiene un <b>técnico por defecto</b>, el caso se le asigna solo y pasa a <b>En progreso</b>.</li>
+<li>Si no, el caso queda <b>Abierto</b> en «Por asignar».</li>
+</ul>
+<div class="man-nota consejo"><b>Consejo:</b> Si no eliges impacto o urgencia, el caso se crea igual, pero queda «Sin clasificar» y sin SLA hasta que alguien los complete en la clasificación del caso.</div>
+<h2 id="m7">7. Atender un caso</h2>
+<h3 id="m7-1">7.1. La página del caso</h3>
+<p>Al hacer clic en un número se abre el caso. A la izquierda está la información del caso y la bitácora; a la derecha, los paneles para trabajarlo.</p>
+<figure style="max-width:97%"><img src="ayuda/img/05_caso.jpg" alt="Página de un caso (datos de ejemplo)." width="1600" height="1729" loading="lazy"><figcaption>Figura 5. Página de un caso (datos de ejemplo).</figcaption></figure>
+<div class="man-tabla"><table><colgroup><col style="width:22%"><col style="width:78%"></colgroup><thead><tr><th>Parte</th><th>Qué contiene</th></tr></thead><tbody><tr><td>Cabecera</td><td>Número, asunto, estado, prioridad, tipo y nivel, el SLA, la fecha de creación, el canal y el vencimiento.</td></tr><tr><td>Descripción</td><td>Lo que reportó el cliente, el tipo de soporte, el equipo o servicio y el serial.</td></tr><tr><td>Bitácora</td><td>Campo para escribir, con dictado, y el historial del caso (7.6).</td></tr><tr><td>Asignación</td><td>Técnico responsable (7.2).</td></tr><tr><td>Estado</td><td>Cambio de estado con los datos que pide cada estado (7.4).</td></tr><tr><td>Clasificación</td><td>Tipo, nivel, categoría, subcategoría, tipología, impacto, urgencia, caso del fabricante e incidente mayor (7.3).</td></tr><tr><td>Cliente</td><td>Empresa, NIT, sede, ciudad, contacto, quien reportó, correo y teléfono.</td></tr><tr><td>Adjuntos</td><td>Archivos que envió el cliente. Clic para abrirlos (7.8).</td></tr></tbody></table></div>
+<figure style="max-width:74%"><img src="ayuda/img/06_caso_cabecera.jpg" alt="Cabecera del caso: estado, prioridad, tipo, nivel y SLA." width="1396" height="334" loading="lazy"><figcaption>Figura 6. Cabecera del caso: estado, prioridad, tipo, nivel y SLA.</figcaption></figure>
+<h3 id="m7-2">7.2. Asignación</h3>
+<figure style="max-width:38%"><img src="ayuda/img/07_asignacion.jpg" alt="Panel de asignación." width="720" height="222" loading="lazy"><figcaption>Figura 7. Panel de asignación.</figcaption></figure>
+<ul>
+<li><b>Tomarlo yo</b>: el caso queda a tu nombre en un clic. Aparece cuando el caso no es tuyo.</li>
+<li><b>Asignar a otro técnico</b>: elige el técnico en la lista y haz clic en <b>Guardar</b>. «Por asignar» le quita el técnico.</li>
+</ul>
+<p>Al asignar un caso que estaba <b>Abierto</b>, pasa solo a <b>En progreso</b>. Cada cambio de técnico queda en la bitácora como evento «Asignación», marcado como <b>Interno</b>: el cliente no lo ve.</p>
+<h3 id="m7-3">7.3. Clasificación y prioridad</h3>
+<figure style="max-width:38%"><img src="ayuda/img/10_clasificacion.jpg" alt="Panel de clasificación." width="720" height="1226" loading="lazy"><figcaption>Figura 8. Panel de clasificación.</figcaption></figure>
+<ol>
+<li>Revisa o corrige el <b>Tipo</b> y el <b>Nivel</b>.</li>
+<li>Elige la <b>Categoría</b>, luego la <b>Subcategoría</b> y luego la <b>Tipología</b>. Cada lista depende de la anterior.</li>
+<li>Elige el <b>Impacto</b> y la <b>Urgencia</b>.</li>
+<li>Si el caso está escalado al fabricante, escribe el <b>Caso del fabricante</b>. Es obligatorio en N3.</li>
+<li>Marca <b>Incidente mayor</b> solo si el caso afecta a muchos usuarios o un servicio completo del cliente.</li>
+<li>Haz clic en <b>Guardar clasificación</b>.</li>
+</ol>
+<p>La app calcula la prioridad con esta matriz de 2300-MAN-OPE:</p>
+<div class="man-tabla"><table><colgroup><col style="width:28%"><col style="width:24%"><col style="width:24%"><col style="width:24%"></colgroup><thead><tr><th>Impacto \ Urgencia</th><th>Alta</th><th>Media</th><th>Baja</th></tr></thead><tbody><tr><td>Alto</td><td>Crítica</td><td>Alta</td><td>Media</td></tr><tr><td>Medio</td><td>Alta</td><td>Media</td><td>Baja</td></tr><tr><td>Bajo</td><td>Media</td><td>Baja</td><td>Baja</td></tr></tbody></table></div>
+<p>Si la prioridad cambia, la bitácora registra el evento «Prioridad» (por ejemplo, «Sin prioridad → Alta») y los vencimientos se recalculan.</p>
+<h3 id="m7-4">7.4. Estados del caso</h3>
+<div class="man-tabla"><table><colgroup><col style="width:22%"><col style="width:54%"><col style="width:24%"></colgroup><thead><tr><th>Estado</th><th>Cuándo se usa</th><th>¿Corre el SLA?</th></tr></thead><tbody><tr><td>Abierto</td><td>Caso nuevo, todavía sin técnico o sin trabajar.</td><td>Sí</td></tr><tr><td>En progreso</td><td>Un técnico lo está atendiendo.</td><td>Sí</td></tr><tr><td>Esperando cliente</td><td>Se necesita algo del cliente: una respuesta, un dato, acceso al equipo.</td><td>No (pausa)</td></tr><tr><td>En espera interna</td><td>Se espera a un tercero. Motivos: Fabricante, Proveedor, Otra área o Técnico.</td><td>Pausa solo si el motivo es Fabricante o Proveedor</td></tr><tr><td>Resuelto</td><td>La solución está aplicada. Se espera que el cliente la confirme.</td><td>No</td></tr><tr><td>Cerrado</td><td>Caso terminado. Queda solo para consulta.</td><td>No</td></tr><tr><td>Cancelado</td><td>Caso que no procede (duplicado, error de registro, solicitud retirada, fuera de alcance). Queda solo para consulta.</td><td>No</td></tr></tbody></table></div>
+<p><b>Para cambiar el estado:</b> en el panel <b>Estado</b>, abre «Cambiar a…», elige el nuevo estado, completa los datos que aparezcan y haz clic en <b>Cambiar estado</b>. La lista solo muestra los estados permitidos desde el estado actual:</p>
+<div class="man-tabla"><table><colgroup><col style="width:25%"><col style="width:75%"></colgroup><thead><tr><th>Desde</th><th>Puede pasar a</th></tr></thead><tbody><tr><td>Abierto</td><td>En progreso, Esperando cliente, En espera interna, Resuelto, Cancelado</td></tr><tr><td>En progreso</td><td>Esperando cliente, En espera interna, Resuelto, Cancelado</td></tr><tr><td>Esperando cliente</td><td>En progreso, En espera interna, Resuelto, Cerrado, Cancelado</td></tr><tr><td>En espera interna</td><td>En progreso, Esperando cliente, Resuelto, Cancelado</td></tr><tr><td>Resuelto</td><td>En progreso (si el cliente dice que no quedó solucionado), Cerrado</td></tr></tbody></table></div>
+<p>Algunos estados piden datos obligatorios. Si falta alguno, la app no deja guardar y dice qué falta:</p>
+<div class="man-tabla"><table><colgroup><col style="width:25%"><col style="width:75%"></colgroup><thead><tr><th>Al pasar a</th><th>Datos obligatorios</th></tr></thead><tbody><tr><td>En espera interna</td><td>Motivo (Fabricante, Proveedor, Otra área o Técnico) y responsable. Si el motivo es Fabricante, o el caso es N3, también el número de caso del fabricante.</td></tr><tr><td>Resuelto</td><td>La solución aplicada.</td></tr><tr><td>Cerrado</td><td>La razón de cierre: «Solución confirmada por el cliente», «Solución aplicada sin observaciones en 3 días hábiles» o «Falta de respuesta del cliente».</td></tr><tr><td>Cancelado</td><td>La razón de cancelación: Duplicado, Error de registro, Solicitud retirada o Fuera de alcance.</td></tr></tbody></table></div>
+<figure style="max-width:38%"><img src="ayuda/img/08_estado_espera.jpg" alt="Cambio a «En espera interna» con motivo, responsable y caso del fabricante." width="720" height="1138" loading="lazy"><figcaption>Figura 9. Cambio a «En espera interna» con motivo, responsable y caso del fabricante.</figcaption></figure>
+<figure style="max-width:38%"><img src="ayuda/img/09_estado_resuelto.jpg" alt="Cambio a «Resuelto» con la solución aplicada." width="720" height="872" loading="lazy"><figcaption>Figura 10. Cambio a «Resuelto» con la solución aplicada.</figcaption></figure>
+<div class="man-nota importante"><b>Importante:</b> Un caso <b>Cerrado</b> o <b>Cancelado</b> ya no se puede modificar: solo se consulta. Antes de cerrar, revisa que la bitácora y la solución estén completas.</div>
+<h3 id="m7-5">7.5. SLA y pausas</h3>
+<p>Cada caso clasificado tiene dos tiempos: <b>primera respuesta</b> y <b>resolución</b>. Se cuentan en horas hábiles (lunes a viernes, 08:00 a 17:00). Estos son los tiempos que hoy tiene configurados la Mesa, según 2302-ACU-OPE:</p>
+<div class="man-tabla"><table><colgroup><col style="width:22%"><col style="width:22%"><col style="width:28%"><col style="width:28%"></colgroup><thead><tr><th>Tipo</th><th>Prioridad</th><th>Primera respuesta</th><th>Resolución</th></tr></thead><tbody><tr><td>Incidente</td><td>Crítica</td><td>30 min</td><td>4 h</td></tr><tr><td>Incidente</td><td>Alta</td><td>1 h</td><td>8 h</td></tr><tr><td>Incidente</td><td>Media</td><td>4 h</td><td>24 h</td></tr><tr><td>Incidente</td><td>Baja</td><td>8 h</td><td>72 h</td></tr><tr><td>Solicitud</td><td>Alta</td><td>4 h</td><td>24 h</td></tr><tr><td>Solicitud</td><td>Media</td><td>8 h</td><td>48 h</td></tr><tr><td>Solicitud</td><td>Baja</td><td>24 h</td><td>45 h</td></tr></tbody></table></div>
+<ul>
+<li>La <b>primera respuesta</b> se cumple con la primera <b>Respuesta al cliente</b> escrita en la bitácora. Una nota interna no cuenta.</li>
+<li>El reloj se <b>pausa</b> en «Esperando cliente» y en «En espera interna» con motivo Fabricante o Proveedor. Con motivo Otra área o Técnico, el reloj sigue.</li>
+<li>Si un caso <b>Resuelto</b> vuelve a <b>En progreso</b>, el SLA continúa desde donde iba.</li>
+<li>La alerta dorada aparece al consumir el 75 % del tiempo.</li>
+</ul>
+<h3 id="m7-6">7.6. Bitácora</h3>
+<p>La bitácora es el historial completo del caso. Todo lo que se hace con el caso debe quedar escrito aquí.</p>
+<figure style="max-width:82%"><img src="ayuda/img/11_bitacora.jpg" alt="Bitácora con notas, respuestas y eventos de la app." width="1396" height="1476" loading="lazy"><figcaption>Figura 11. Bitácora con notas, respuestas y eventos de la app.</figcaption></figure>
+<ol>
+<li>Escribe en el campo de texto (o usa <b>Dictar</b>).</li>
+<li>En <b>Tipo</b> elige <b>Nota interna (solo IC)</b> o <b>Respuesta al cliente</b>.</li>
+<li>Haz clic en <b>Agregar comentario</b>.</li>
+</ol>
+<div class="man-tabla"><table><colgroup><col style="width:24%"><col style="width:40%"><col style="width:36%"></colgroup><thead><tr><th>Tipo de entrada</th><th>Quién la ve</th><th>Para qué</th></tr></thead><tbody><tr><td>Nota interna</td><td>Solo el personal de Ideas Control. Se marca con un candado «Interno».</td><td>Diagnóstico, pruebas, coordinación entre técnicos.</td></tr><tr><td>Respuesta al cliente</td><td>El cliente y el personal de Ideas Control.</td><td>Lo que se le comunica al cliente. La primera cumple el SLA de respuesta.</td></tr><tr><td>Eventos de la app</td><td>Los registra la app sola: Creado, Estado, Prioridad, Clasificación, Asignación.</td><td>Trazabilidad. La asignación y la clasificación son internas.</td></tr></tbody></table></div>
+<ul>
+<li>La lista de la derecha («Todo») filtra el historial por tipo de entrada.</li>
+<li><b>Ampliar</b> abre la bitácora en pantalla completa, útil en casos largos.</li>
+<li>Las entradas no se editan ni se borran: si algo quedó mal, escribe una nueva entrada que lo corrija.</li>
+</ul>
+<div class="man-nota consejo"><b>Consejo:</b> Escribe la respuesta al cliente como si él la fuera a leer hoy: clara, sin términos internos y con el siguiente paso. Hoy la Mesa no envía correos automáticos (capítulo 10), así que avisa también al cliente por el canal acordado.</div>
+<h3 id="m7-7">7.7. Dictado</h3>
+<p>El botón <b>Dictar</b> aparece en la bitácora y en la descripción del Nuevo ticket. Convierte lo que dices en texto:</p>
+<ol>
+<li>Haz clic en <b>Dictar</b>. La primera vez, el navegador pide permiso para usar el micrófono: acéptalo.</li>
+<li>Habla con normalidad. El texto aparece en el campo.</li>
+<li>Haz clic otra vez para detener. Revisa y corrige el texto antes de guardar.</li>
+</ol>
+<p>Funciona en Chrome y Edge. Si el botón no aparece, el navegador no permite dictado.</p>
+<h3 id="m7-8">7.8. Adjuntos</h3>
+<p>El panel <b>Adjuntos</b> muestra los archivos que el cliente envió con el formulario (fotos o PDF), con su tamaño. Haz clic en el nombre para abrirlo. Desde la página del caso todavía no se suben archivos nuevos.</p>
+<h2 id="m8">8. Empresas y contactos</h2>
+<p>En <b>ADMINISTRACIÓN › Empresas y contactos</b> se consulta la lista de clientes de la Mesa: razón social, NIT, código, técnico por defecto, cantidad de sedes y contactos activos y fecha de la última sincronización.</p>
+<figure style="max-width:100%"><img src="ayuda/img/12_empresas.jpg" alt="Empresas y contactos (datos de ejemplo)." width="1600" height="1007" loading="lazy"><figcaption>Figura 12. Empresas y contactos (datos de ejemplo).</figcaption></figure>
+<ul>
+<li>Los clientes de Ideas Control se toman del <b>Portal IC</b>: la Mesa se sincroniza sola cuando entra un administrador, si pasaron más de 4 horas desde la última vez.</li>
+<li>Si un cliente no aparece en el formulario o en Nuevo ticket, revisa que esté activo en el Portal IC y pide al administrador que sincronice.</li>
+<li>Las acciones de sincronizar y cargar clientes son del administrador (Manual de Administrador).</li>
+</ul>
+<h2 id="m9">9. Formulario público para clientes</h2>
+<h3 id="m9-1">9.1. Para qué sirve</h3>
+<p>Es la página donde el cliente reporta un caso sin crear una cuenta. Está enlazada en la página web de Ideas Control como «Reportar un caso» y se puede compartir con el cliente:</p>
+<p><b><a href="https://www.mykadosh.com/ideascontrol/MesaAyuda/reportar/" target="_blank" rel="noopener">https://www.mykadosh.com/ideascontrol/MesaAyuda/reportar/</a></b></p>
+<figure style="max-width:91%"><img src="ayuda/img/14_formulario.jpg" alt="Formulario «Reportar un caso»." width="1600" height="1612" loading="lazy"><figcaption>Figura 13. Formulario «Reportar un caso».</figcaption></figure>
+<h3 id="m9-2">9.2. Ayuda en cada campo</h3>
+<p>Cuando el cliente pone el mouse sobre un campo (o entra en él con el teclado o el dedo), aparece un globo corto que le explica qué escribir o elegir.</p>
+<figure style="max-width:82%"><img src="ayuda/img/15_formulario_ayuda.jpg" alt="Globo de ayuda sobre el campo Correo." width="1396" height="482" loading="lazy"><figcaption>Figura 14. Globo de ayuda sobre el campo Correo.</figcaption></figure>
+<h3 id="m9-3">9.3. Campos del formulario</h3>
+<div class="man-tabla"><table><colgroup><col style="width:28%"><col style="width:72%"></colgroup><thead><tr><th>Campo</th><th>Qué debe poner el cliente</th></tr></thead><tbody><tr><td>Empresa</td><td>Al menos 3 letras del nombre y elegir su empresa de la lista. Si no aparece, debe comunicarse con Ideas Control.</td></tr><tr><td>Sede</td><td>Dónde está el problema. Si no sabe, «No sé / otra».</td></tr><tr><td>Ciudad</td><td>Ciudad del equipo o servicio que falla.</td></tr><tr><td>Nombre completo</td><td>Su nombre y apellido.</td></tr><tr><td>Teléfono</td><td>Un número donde el técnico pueda llamarlo, de preferencia el celular.</td></tr><tr><td>Correo de tu empresa</td><td>Su correo corporativo. No se aceptan Gmail, Hotmail, Outlook ni Yahoo.</td></tr><tr><td>Tipo</td><td>Hardware (equipo físico: lector biométrico, torniquete, cerradura), Software (la plataforma o una aplicación) u Otro.</td></tr><tr><td>Equipo o servicio afectado</td><td>El equipo o servicio con la falla.</td></tr><tr><td>Serial del equipo</td><td>Opcional. Está en la etiqueta del equipo.</td></tr><tr><td>Asunto</td><td>Una frase corta. Ej.: «El lector no registra huellas».</td></tr><tr><td>Cuéntanos qué pasa</td><td>Qué pasa, desde cuándo, a cuántas personas o equipos afecta y si ya intentó algo.</td></tr><tr><td>Adjuntos</td><td>Opcional. Fotos o PDF: hasta 3 archivos de 8 MB cada uno.</td></tr><tr><td>Autorización de datos</td><td>Obligatoria para enviar. Los datos se usan solo para atender el caso.</td></tr></tbody></table></div>
+<h3 id="m9-4">9.4. Al enviar</h3>
+<figure style="max-width:59%"><img src="ayuda/img/16_confirmacion.jpg" alt="Confirmación con el número del caso." width="1376" height="1054" loading="lazy"><figcaption>Figura 15. Confirmación con el número del caso.</figcaption></figure>
+<ul>
+<li>El cliente ve el <b>número de su caso</b>. Debe guardarlo para cualquier consulta.</li>
+<li><b>Reportar otro caso</b> deja el formulario en blanco para un caso nuevo.</li>
+<li><b>Terminar</b> cierra la pestaña. Si el navegador no lo permite, la página indica que ya se puede cerrar.</li>
+<li>En la Mesa, el caso aparece en «Tickets» con canal «app». Si la empresa tiene técnico por defecto, se le asigna solo.</li>
+</ul>
+<div class="man-nota importante"><b>Importante:</b> Hoy la Mesa no envía el correo de confirmación que menciona el formulario (capítulo 10). Si el cliente pregunta, el número que vio en pantalla es su constancia.</div>
+<h2 id="m10">10. Lo que la Mesa todavía no hace</h2>
+<p>Para trabajar sin sorpresas, estas funciones están definidas pero <b>todavía no funcionan</b> en producción:</p>
+<div class="man-tabla"><table><colgroup><col style="width:34%"><col style="width:22%"><col style="width:44%"></colgroup><thead><tr><th>Función</th><th>Situación hoy</th><th>Qué hacer mientras tanto</th></tr></thead><tbody><tr><td>Correos automáticos (confirmación al cliente, aviso de asignación, respuestas)</td><td>No se envían.</td><td>Avisar al cliente por correo, teléfono o WhatsApp y dejar registro en la bitácora.</td></tr><tr><td>Cierre automático a los 3 días hábiles en Resuelto</td><td>No se ejecuta.</td><td>Cerrar a mano con la razón «Solución aplicada sin observaciones en 3 días hábiles».</td></tr><tr><td>Recordatorios de casos por vencer</td><td>No se envían.</td><td>Revisar el Panel de control y las tarjetas Vencen hoy y Por vencer al inicio y a mitad de la jornada.</td></tr><tr><td>Encuesta de satisfacción (CSAT)</td><td>No se envía.</td><td>El indicador CSAT muestra «—».</td></tr><tr><td>Opciones «Próximamente» del menú</td><td>No construidas.</td><td>—</td></tr></tbody></table></div>
+<h2 id="m11">11. Preguntas frecuentes</h2>
+<div class="man-tabla"><table><colgroup><col style="width:34%"><col style="width:66%"></colgroup><thead><tr><th>Pregunta</th><th>Respuesta</th></tr></thead><tbody><tr><td>No veo un caso que sé que existe.</td><td>Revisa la bandeja: «Tickets» solo muestra activos; los cerrados y cancelados están en «Cerrados». Quita los filtros y busca por número. Si eres técnico, solo ves el detalle de tus casos.</td></tr><tr><td>El caso dice «Sin SLA: falta clasificar».</td><td>Al caso le falta impacto o urgencia. Complétalos en Clasificación y guarda.</td></tr><tr><td>No me deja cambiar a «En espera interna».</td><td>Falta el motivo, el responsable o, si es Fabricante o N3, el caso del fabricante.</td></tr><tr><td>No encuentro el estado al que quiero pasar.</td><td>Solo aparecen los estados permitidos desde el actual (tabla de la sección 7.4). Por ejemplo, para cerrar un caso En progreso, primero se pasa a Resuelto.</td></tr><tr><td>Cerré un caso por error.</td><td>Un caso cerrado no se reabre desde la app. Crea un caso nuevo con Nuevo ticket y menciona en la descripción el número anterior.</td></tr><tr><td>El cliente no encuentra su empresa en el formulario.</td><td>La empresa no está activa en la Mesa. Revisa el Portal IC y pide al administrador que sincronice.</td></tr><tr><td>La verificación de Microsoft llega al celular de otra persona.</td><td>Pide a soporte de sistemas que actualice tus métodos de autenticación en Microsoft.</td></tr><tr><td>¿La nota interna la ve el cliente?</td><td>No. Solo la ve el personal de Ideas Control. Lo que el cliente debe leer va como «Respuesta al cliente».</td></tr></tbody></table></div>
+</div>

@@ -31,7 +31,9 @@ window.MesaApp = (function () {
     sla: ['SLA y vencimientos', 'ti-stopwatch', 'Casos por vencer y vencidos según su SLA.'],
     informes: ['Informes', 'ti-file-analytics', 'Informes para descargar.'],
     usuarios: ['Usuarios y técnicos', 'ti-users', 'Agentes de la Mesa, sus roles y permisos.'],
-    equipos: ['Equipos', 'ti-users-group', 'Grupos de técnicos para asignar casos.']
+    equipos: ['Equipos', 'ti-users-group', 'Grupos de técnicos para asignar casos.'],
+    manualadmin: ['Manual de administrador', 'ti-shield-check', 'Configuración de la Mesa: clientes, tipologías, listas, horario, SLA y permisos.'],
+    manualdiseno: ['Manual de diseño', 'ti-layout-board', 'Cómo está construida la app: arquitectura, datos y seguridad.']
   };
 
   const A = { sb: null, perfil: null, yo: null, agentes: [], listas: {}, cats: [], subs: [], tips: [], alerta: 0.75, responsable: null, filas: [], f: { estado: '', prioridad: '', asignado: '', q: '' } };
@@ -130,6 +132,8 @@ window.MesaApp = (function () {
       it('#/tickets', 'activos', 'ti-ticket', 'Tickets', 'nActivos') + it('#/tickets/mios', 'mios', 'ti-user-check', 'Mis tickets', 'nMios') +
       it('#/tickets/por-asignar', 'por-asignar', 'ti-inbox', 'Por asignar', 'nPorAsignar', 'alerta') + it('#/tickets/en-espera', 'en-espera', 'ti-clock', 'En espera', 'nEspera') +
       it('#/tickets/resueltos', 'resueltos', 'ti-circle-check', 'Resueltos', 'nResueltos') + it('#/tickets/cerrados', 'cerrados', 'ti-archive', 'Cerrados') +
+      grupo('ayudas', 'AYUDAS', it('#/ayuda/usuario', 'ayuda-usuario', 'ti-book-2', 'Manual de usuario') + it('#/manualadmin', 'manualadmin', 'ti-shield-check', 'Manual de administrador') +
+        it('#/manualdiseno', 'manualdiseno', 'ti-layout-board', 'Manual de diseño')) +
       grupo('servicios', 'GESTIÓN DE SERVICIOS', it('#/catalogo', 'catalogo', 'ti-briefcase', 'Catálogo de servicios') + it('#/solicitudes', 'solicitudes', 'ti-calendar-time', 'Solicitudes') +
         it('#/conocimiento', 'conocimiento', 'ti-book', 'Base de conocimiento') + it('#/problemas', 'problemas', 'ti-hierarchy-2', 'Problemas y cambios')) +
       grupo('seguimiento', 'SEGUIMIENTO', it('#/indicadores', 'indicadores', 'ti-chart-line', 'Indicadores') + it('#/sla', 'sla', 'ti-stopwatch', 'SLA y vencimientos') +
@@ -172,6 +176,7 @@ window.MesaApp = (function () {
     if (/^#\/tipologias/.test(h)) { marcar('configuracion'); return verTipologias(); }
     if (/^#\/configuracion/.test(h)) { marcar('configuracion'); return verConfiguracion(); }
     if (/^#\/panel/.test(h)) { marcar('panel'); return verPanel(); }
+    if (/^#\/ayuda\/usuario/.test(h)) { marcar('ayuda-usuario'); return verManual(); }
     const px = (h.match(/^#\/([a-z]+)$/) || [])[1];
     if (px && PROXIMAMENTE[px]) { marcar(px); return verProximamente(px); }
     const v = (h.match(/^#\/tickets\/([a-z0-9-]+)/) || [])[1] || 'activos';
@@ -873,6 +878,33 @@ window.MesaApp = (function () {
     document.querySelectorAll('#pDias [data-d]').forEach((b) => { b.onclick = () => { A.panelDias = Number(b.dataset.d); verPanel(); }; });
   }
 
+  // ---------- Ayudas: manual de usuario (la misma fuente que el Word 2314-MAN-OPE) ----------
+  const MANUAL_DOCX = 'ayuda/2314-MAN-OPE_Manual_de_Usuario_Mesa_de_Ayuda.docx';
+  async function verManual() {
+    $('#migas').innerHTML = '<b>Ayudas</b> / Manual de usuario';
+    const pg = $('#pagina');
+    pg.innerHTML = '<p class="cargando">Cargando el manual…</p>';
+    let html = '';
+    try {
+      const r = await fetch('ayuda/manual-usuario.html?v=' + encodeURIComponent((window.MESA && window.MESA.version) || ''), { cache: 'no-cache' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      html = await r.text();
+    } catch (e) { pg.innerHTML = '<div class="aviso err-gen">No se pudo cargar el manual: ' + esc(e.message) + '</div>'; return; }
+    pg.innerHTML = '<div class="tit"><div><h1>Manual de usuario</h1><p class="sub">2314-MAN-OPE · Versión 1.0 · Diciembre de 2026</p></div>' +
+      '<a class="btn" href="' + MANUAL_DOCX + '" download><i class="ti ti-download"></i>Descargar en Word</a></div>' +
+      '<div class="manual">' + html + '</div>';
+    // El índice usa anclas: se desplaza sin cambiar la ruta (#/…) de la app
+    pg.querySelectorAll('.man-indice a').forEach((a) => {
+      a.onclick = (ev) => {
+        ev.preventDefault();
+        const d = pg.querySelector(a.getAttribute('href')); if (!d) return;
+        let sc = d.parentElement;  // contenedor que hace scroll (el contenido de la app, no la ventana)
+        while (sc && sc !== document.body && !(/(auto|scroll)/.test(getComputedStyle(sc).overflowY) && sc.scrollHeight > sc.clientHeight)) sc = sc.parentElement;
+        if (sc && sc !== document.body) sc.scrollTo({ top: sc.scrollTop + d.getBoundingClientRect().top - sc.getBoundingClientRect().top - 12, behavior: 'smooth' });
+        else window.scrollTo({ top: window.scrollY + d.getBoundingClientRect().top - 84, behavior: 'smooth' });  // 84: deja ver el título bajo la barra superior fija
+      };
+    });
+  }
   function verProximamente(k) {
     const p = PROXIMAMENTE[k];
     $('#migas').innerHTML = '<b>' + esc(p[0]) + '</b>';
