@@ -239,3 +239,13 @@ body.sin-scroll{overflow:hidden}
 @media (max-width: 900px) { .manual { grid-template-columns: 1fr; } .man-indice { position: static; } .man-cuerpo { padding: 4px 16px 20px; } }
 .card.gest.bloq { opacity: .62; }
 .card.gest .aviso-bloq { color: #8a6d0b; background: #fbf5e3; border-radius: 6px; padding: 6px 8px; }
+/* Empresas y contactos: detalle por empresa */
+.emp-fila { cursor: pointer; }
+.emp-fila:hover, .emp-fila.abierta { background: #eef5fb; }
+.emp-fila:focus-visible { outline: 2px solid #0e76bc; outline-offset: -2px; }
+.emp-det > td { background: #f7fafc; padding: 12px 16px !important; }
+.emp-det-g { display: grid; grid-template-columns: 1fr 1.6fr; gap: 18px; }
+.emp-det-g h3 { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #5a6b7b; margin: 0 0 6px; }
+.tabla.mini { font-size: 13px; background: #fff; }
+.tabla.mini th, .tabla.mini td { padding: 5px 8px; }
+@media (max-width: 900px) { .emp-det-g { grid-template-columns: 1fr; } }

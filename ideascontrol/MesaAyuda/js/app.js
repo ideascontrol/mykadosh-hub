@@ -984,8 +984,8 @@ window.MesaApp = (function () {
     pg.innerHTML = '<p class="cargando">Cargando clientes…</p>';
     const [em, se, co] = await Promise.all([
       A.sb.from('empresas').select('id,razon_social,nit,codigo_cliente,tecnico_default,estado,sincronizado_en').order('razon_social'),
-      A.sb.from('sedes').select('empresa_id,estado'),
-      A.sb.from('contactos').select('empresa_id,estado')
+      A.sb.from('sedes').select('id,empresa_id,nombre,ciudad,direccion,estado').order('nombre'),
+      A.sb.from('contactos').select('empresa_id,sede_id,nombres,apellidos,email,telefono,estado').order('nombres')
     ]);
     const err = em.error || se.error || co.error;
     if (err) { pg.innerHTML = '<div class="aviso err-gen">' + esc(err.message) + '</div>'; return; }
@@ -1003,16 +1003,34 @@ window.MesaApp = (function () {
       '<div id="cRes"></div>' +
       '<div class="filtros"><input type="text" id="cBuscar" placeholder="Buscar empresa, código o NIT…" class="ancho">' +
       '<label class="chk"><input type="checkbox" id="cInact"> Ver inactivas</label></div>' +
+      '<p class="peq">Haz clic en una empresa para ver sus sedes y contactos.</p>' +
       '<div class="tabla-caja"><table class="tabla"><thead><tr><th>Código</th><th>Razón social</th><th>NIT</th><th>Técnico por defecto</th><th>Sedes</th><th>Contactos</th><th>Origen</th><th>Estado</th></tr></thead><tbody id="cFilas"></tbody></table></div>';
+    // Detalle de la empresa: sus sedes y contactos (activos primero; los inactivos se marcan)
+    let abierta = null;
+    const nomSede = (id) => { const x = se.data.find((y) => y.id === id); return x ? x.nombre : ''; };
+    const est = (v) => (v === 'ACTIVO' ? '' : ' <span class="chip gris">Inactivo</span>');
+    const orden = (a, b) => (a.estado === 'ACTIVO' ? 0 : 1) - (b.estado === 'ACTIVO' ? 0 : 1);
+    function detalleEmpresa(id) {
+      const S = se.data.filter((x) => x.empresa_id === id).sort(orden), K = co.data.filter((x) => x.empresa_id === id).sort(orden);
+      return '<div class="emp-det-g"><div><h3>Sedes (' + S.length + ')</h3>' + (S.length ? '<table class="tabla mini"><thead><tr><th>Sede</th><th>Ciudad</th><th>Dirección</th></tr></thead><tbody>' +
+        S.map((x) => '<tr><td>' + esc(x.nombre) + est(x.estado) + '</td><td>' + esc(x.ciudad || '') + '</td><td>' + esc(x.direccion || '') + '</td></tr>').join('') + '</tbody></table>' : '<p class="peq">Sin sedes registradas.</p>') + '</div>' +
+        '<div><h3>Contactos (' + K.length + ')</h3>' + (K.length ? '<table class="tabla mini"><thead><tr><th>Nombre</th><th>Correo</th><th>Teléfono</th><th>Sede</th></tr></thead><tbody>' +
+        K.map((x) => '<tr><td>' + esc([x.nombres, x.apellidos].filter(Boolean).join(' ')) + est(x.estado) + '</td><td>' + (x.email ? '<a href="mailto:' + esc(x.email) + '">' + esc(x.email) + '</a>' : '') + '</td><td>' + esc(x.telefono || '') + '</td><td>' + esc(nomSede(x.sede_id)) + '</td></tr>').join('') + '</tbody></table>' : '<p class="peq">Sin contactos registrados. Se registran en el Portal IC y llegan con la sincronización.</p>') + '</div></div>';
+    }
     const pintar = () => {
       const qq = sinTilde($('#cBuscar').value.trim()), inact = $('#cInact').checked;
       const f = E.filter((e) => (inact || e.estado === 'ACTIVO') && (!qq || sinTilde([e.id, e.razon_social, e.nit, e.codigo_cliente].join(' ')).includes(qq)));
-      $('#cFilas').innerHTML = f.length ? f.map((e) => '<tr><td><b>' + esc(e.id) + '</b>' + (e.codigo_cliente ? '<div class="peq">' + esc(e.codigo_cliente) + '</div>' : '') + '</td>' +
+      $('#cFilas').innerHTML = f.length ? f.map((e) => '<tr class="emp-fila' + (abierta === e.id ? ' abierta' : '') + '" data-emp="' + esc(e.id) + '" tabindex="0"><td><b>' + esc(e.id) + '</b>' + (e.codigo_cliente ? '<div class="peq">' + esc(e.codigo_cliente) + '</div>' : '') + '</td>' +
         '<td>' + esc(e.razon_social) + '</td><td>' + esc(e.nit || '') + '</td><td>' + tec(e.tecnico_default) + '</td>' +
         '<td>' + (nS[e.id] || 0) + '</td><td>' + (nC[e.id] ? nC[e.id] : '<span class="chip amb">0</span>') + '</td>' +
         '<td>' + (e.sincronizado_en ? 'Portal' : '<span class="peq">Manual</span>') + '</td>' +
-        '<td>' + (e.estado === 'ACTIVO' ? 'Activa' : '<span class="chip gris">Inactiva</span>') + '</td></tr>').join('')
+        '<td>' + (e.estado === 'ACTIVO' ? 'Activa' : '<span class="chip gris">Inactiva</span>') + '</td></tr>' +
+        (abierta === e.id ? '<tr class="emp-det"><td colspan="8">' + detalleEmpresa(e.id) + '</td></tr>' : '')).join('')
         : '<tr><td colspan="8" class="vacio">No hay empresas con ese filtro.</td></tr>';
+      $('#cFilas').querySelectorAll('.emp-fila').forEach((tr) => {
+        const abrir = () => { abierta = abierta === tr.dataset.emp ? null : tr.dataset.emp; pintar(); };
+        tr.onclick = abrir; tr.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); abrir(); } };
+      });
     };
     $('#cBuscar').oninput = pintar; $('#cInact').onchange = pintar;
     pintar();

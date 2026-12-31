@@ -183,3 +183,6 @@ v0.4.16-17 · Manual 2317 en Ayudas y Configuración › Listas (30-dic-2026)
 - Ayudas: nuevo «Estados y reglas de SLA» (2317-MAN-OPE Manual IC Service Cloud), en pantalla y en Word.
 - Cancelación: solo desde un estado distinto de Resuelto, Cerrado o Cancelado, con razón (regla vigente; decisión del 30-dic-2026).
   Se descartó permitir cancelar desde Resuelto: la migración 0015 que lo hacía se retiró y se revirtió en pruebas (no llegó a producción).
+
+v0.4.18 · Detalle de clientes (30-dic-2026)
+- Empresas y contactos: clic en una empresa abre sus sedes y contactos (antes solo se veían los totales).
