@@ -5,7 +5,7 @@
    cuenta de Microsoft de cada persona (sin claves compartidas).
    ===================================================================== */
 window.CFG = {
-  app: { id: 'APP-105', nombre: 'Gestión documental', version: '1.6.0' },
+  app: { id: 'APP-105', nombre: 'Gestión documental', version: '1.7.0' },
   // Quién puede publicar documentos aprobados desde la app (sube el PDF a la biblioteca con sus datos)
   editores: ['operaciones@ideascontrol.com'],
   auth: {
@@ -54,6 +54,18 @@ window.CFG = {
         { n: '2.8', codigo: '2217-MAN-OPE', titulo: 'Adivinación y rotación de turnos', seg: 83, resumen: 'Dos formas de no planificar turno por turno, y cuándo usar cada una.', practica: 'En la demo, crea una rotación cíclica de una semana, con sábado y domingo libres, y publícala a dos empleados.' },
         { n: '2.9', codigo: '2218-MAN-OPE', titulo: 'Modalidad de tiempo', seg: 87, resumen: 'De dónde salen las horas extra: recargo nocturno, límite de horas, cruzar días y personas sin turno.', practica: 'En la demo, crea una modalidad semanal de 42 horas, con cruzar días activo, y asígnala a un empleado de prueba.' },
         { n: '2.10', codigo: '2219-MAN-OPE', titulo: 'Vacaciones y descansos automáticos', seg: 85, resumen: 'Activa las vacaciones, haz la carga inicial y decide cuándo usar los descansos automáticos.', practica: 'En la demo, activa Vacaciones, carga 10 días a un empleado de prueba, aprueba 2 y comprueba que queden 8.' }
+      ] },
+      { n: 3, titulo: 'Control de marcajes', lecciones: [
+        { n: '3.1', codigo: '2220-MAN-OPE', titulo: 'Periodos y cierre', seg: 77, resumen: 'Qué es un periodo, cómo generarlos y qué revisar antes de cerrar.', practica: 'En la demo, genera los periodos quincenales de un mes para un contrato de prueba, con cierre automático a los 3 días.' },
+        { n: '3.2', codigo: '2221-MAN-OPE', titulo: 'Permisos y días festivos', seg: 81, resumen: 'Permiso parcial o diario, sus opciones, y cómo agregar un festivo propio.', practica: 'En la demo, crea un permiso parcial llamado Cita médica, con archivo obligatorio, y agrega el aniversario de la empresa como festivo.' },
+        { n: '3.3', codigo: '2222-MAN-OPE', titulo: 'Geocercas: dónde se puede marcar', seg: 69, resumen: 'Crea una geocerca, asígnala, y decide si solo avisa o si rechaza el marcaje.', practica: 'En la demo, crea una geocerca de la oficina, asígnala a un perfil de prueba y marca por fuera: primero sin restringir y luego restringiendo.' },
+        { n: '3.4', codigo: '2223-MAN-OPE', titulo: 'Geocercas: zonas y personas que se mueven', seg: 75, resumen: 'Varias zonas, equipos de ventas y qué hacer cuando alguien viaja.', practica: 'En la demo, crea dos geocercas que se crucen y asígnalas al mismo perfil de prueba.' },
+        { n: '3.5', codigo: '2224-MAN-OPE', titulo: 'Perfiles de marcaje', seg: 72, resumen: 'Biométrico, Clock, teléfono y computadora: cuál usar y cómo asignarlo.', practica: 'En la demo, asigna a un empleado de prueba un perfil biométrico y uno de teléfono, y comprueba los dos íconos en la lista de empleados.' },
+        { n: '3.6', codigo: '2225-MAN-OPE', titulo: 'Marcar desde el teléfono y el computador', seg: 72, resumen: 'Qué puede ver la persona y cómo se controla su marcaje: rostro, vida, lugar y red.', practica: 'En la demo, crea un perfil de teléfono con reconocimiento facial y detección de vida, sin acceso a permisos, y pruébalo con un usuario.' },
+        { n: '3.7', codigo: '2226-MAN-OPE', titulo: 'Leer la línea de tiempo', seg: 72, resumen: 'Qué significan el verde, el azul y el amarillo, y cómo revisar cada marcaje.', practica: 'En la demo, busca un empleado con un marcaje amarillo, abre Ver marcajes y di cuál le falta.' },
+        { n: '3.8', codigo: '2227-MAN-OPE', titulo: 'Crear y enrolar personas', seg: 67, resumen: 'Las personas van de la plataforma al equipo; la biometría regresa.', practica: 'En la demo, crea un empleado de prueba, asígnale un perfil biométrico y busca en los últimos comandos del equipo que haya llegado.' },
+        { n: '3.9', codigo: '2228-MAN-OPE', titulo: 'El marcaje que no llegó', seg: 81, resumen: 'Cuatro pasos para encontrar un marcaje antes de abrir un ticket.', practica: 'En la demo, escoge un marcaje de hoy y búscalo en la línea de tiempo y en los eventos del dispositivo.' },
+        { n: '3.10', codigo: '2229-MAN-OPE', titulo: 'Reportes y licencias de dispositivos', seg: 78, resumen: 'Encuentra qué equipos consumen licencia y qué reportes usar.', practica: 'En la demo, genera el Listado de dispositivos y cuenta cuántos activos son Clock.' }
       ] }
     ] }
   ],
