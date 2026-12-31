@@ -56,7 +56,6 @@
     const items = await G.todas('/sites/' + s.id + '/lists/' + lista.id + '/items?$expand=fields,driveItem($select=id,name,webUrl,size,file,folder,lastModifiedDateTime,parentReference)&$top=500');
     const porCodigo = {};
     let ultima = '';
-    GD_CURSOS.reiniciar();
     items.forEach((it) => {
       const f = it.fields || {}, di = it.driveItem || {};
       const padre = String((di.parentReference || {}).path || '').replace(/^.*?root:\/?/, '');
@@ -64,16 +63,17 @@
       if (!di.file) return;                                     // carpetas
       const v = (n) => f[real[n]] ?? f[n] ?? '';
       const nombre = di.name || f.FileLeafRef || '';
-      if (GD_CURSOS.esVideo(nombre)) { GD_CURSOS.registrar(di, decodeURIComponent(padre)); return; }   // videos de los manuales: no son documentos sueltos
-      const codigo = String(v('Codigo') || (nombre.match(/^\d{4}-[A-Z]{3}-[A-Z]{3}/) || [''])[0]).trim();
+      const esVideo = GD_CURSOS.esVideo(nombre), lecc = esVideo && GD_CURSOS.leccionDe(nombre);
+      if (esVideo && !lecc) return;                             // solo los videos de las lecciones de un manual (CFG.cursos)
+      const codigo = String((lecc && lecc.l.codigo) || v('Codigo') || (nombre.match(/^\d{4}-[A-Z]{3}-[A-Z]{3}/) || [''])[0]).trim();
       if (!codigo) return;
       if (/obsolet/i.test(v('Estado_documento'))) return;
       const esWord = /\.(docx?|xlsx?|xlsm)$/i.test(nombre) || /plantilla/i.test(v('Formato'));   // plantillas Word o Excel
       const doc = porCodigo[codigo] || (porCodigo[codigo] = { codigo });
       const dato = { id: di.id, nombre, webUrl: di.webUrl, size: di.size, carpeta: decodeURIComponent(padre), itemId: it.id };
       (CTX.carpetas[decodeURIComponent(padre)] = CTX.carpetas[decodeURIComponent(padre)] || []).push(codigo);
-      if (esWord) doc.plantilla = dato; else doc.pdf = dato;
-      if (!esWord || !doc.titulo) {
+      if (esVideo) doc.video = dato; else if (esWord) doc.plantilla = dato; else doc.pdf = dato;
+      if ((!esWord && !esVideo) || !doc.titulo) {               // los datos del PDF mandan sobre los de la plantilla y el video
         Object.assign(doc, {
           titulo: f.Title || nombre.replace(/^\d{4}-[A-Z]{3}-[A-Z]{3}\s*-\s*/, '').replace(/\.\w+$/, ''),
           tipo: String(v('Tipo_documento') || codigo.split('-')[1] || '').toUpperCase(), version: v('Version_doc'), emision: v('Emision'),
@@ -82,7 +82,7 @@
       }
       if ((di.lastModifiedDateTime || '') > ultima) ultima = di.lastModifiedDateTime;
     });
-    DOCS = Object.values(porCodigo).filter((x) => x.pdf || x.plantilla).map((x) => Object.assign(x, ubicar(x))).sort((a, b) => a.codigo.localeCompare(b.codigo));
+    DOCS = Object.values(porCodigo).filter((x) => x.pdf || x.plantilla || x.video).map((x) => Object.assign(x, ubicar(x))).sort((a, b) => a.codigo.localeCompare(b.codigo));
     actualizado = ultima ? new Date(ultima).toLocaleDateString('es-CO', { month: 'long', year: 'numeric' }).replace(/^./, (c) => c.toUpperCase()) : '';
   }
   // Área por el primer dígito del código (o por la columna Área); proceso por la serie (2 primeros dígitos) o por la columna Grupo
@@ -209,7 +209,7 @@
       ${(CFG.infografias || []).some((i) => i.area === area.id) ? `<div class="seccion-t" style="margin-top:22px">Infografías de procesos</div><section class="tools">${tarjetasHerr(CFG.infografias.filter((i) => i.area === area.id).map((i) => Object.assign({}, i, { titulo: (i.serie ? i.serie + ' · ' : '') + i.titulo })))}</section>` : ''}
       <div class="area-layout">
         <nav class="lateral" aria-label="Procesos"><div class="tit">Procesos</div>
-          ${area.grupos.map((g) => `<a href="#/area/${area.id}" data-ir="${g.id}" data-g="${g.id}">${g.serie ? `<b class="serie-m">${esc(g.serie)}</b>` : ''}<span class="g-n">${esc(g.nombre)}</span><em>${docsDe(area, g).length + GD_CURSOS.deGrupo(g.id).length || ''}</em></a>`).join('')}
+          ${area.grupos.map((g) => `<a href="#/area/${area.id}" data-ir="${g.id}" data-g="${g.id}">${g.serie ? `<b class="serie-m">${esc(g.serie)}</b>` : ''}<span class="g-n">${esc(g.nombre)}</span><em>${docsDe(area, g).length || ''}</em></a>`).join('')}
         </nav>
         <div>
           <div class="herr">
@@ -225,7 +225,7 @@
       const coinc = q.trim() ? new Set(buscar(q, docsDe(area)).map((r) => r.d.codigo)) : null;
       const html = area.grupos.map((g) => {
         const docs = docsDe(area, g).filter((d) => (!tipo || d.tipo === tipo) && (!coinc || coinc.has(d.codigo)));
-        const hayQ = q.trim() ? new Set(GD_CURSOS.buscar(q, norm).map((x) => x.c)) : null;
+        const hayQ = q.trim() ? new Set(GD_CURSOS.buscar(q, norm)) : null;
         const videos = GD_CURSOS.deGrupo(g.id).filter((c) => (!tipo || tipo === 'MAN') && (!hayQ || hayQ.has(c)));
         if ((tipo || coinc) && !docs.length && !videos.length) return '';
         return `<section class="grupo" id="g-${g.id}"><header>${g.serie ? `<span class="serie">${esc(g.serie)}</span>` : ''}<h2>${esc(g.nombre)}</h2>${g.descripcion ? `<p>${esc(g.descripcion)}</p>` : ''}</header>
@@ -246,8 +246,15 @@
     const meta = [`<span class="cod">${resaltar(d.codigo, q)}</span>`, d.tipo && `<span class="tipo ${esc(d.tipo)}">${esc(TIPOS[d.tipo] || d.tipo)}</span>`,
       d.version && `<span>v${esc(d.version)}</span>`, chipVig, d.plantilla && '<span class="chip plt" title="Tiene plantilla en ' + tipoPlt(d) + ' para diligenciar">Plantilla ' + tipoPlt(d) + '</span>',
       esEditor() && `<button type="button" class="chip editar" data-editar="${esc(d.codigo)}" title="Cambiar título, clasificación, versión, carpeta…">✎ Editar</button>`].filter(Boolean).join('');
+    if (d.video) return tarjetaLeccion(d, q, meta);
     const acc = (d.pdf ? `<a class="btn pri" href="${urlDoc(d)}">${ico('leer', 16)}${d.tipo === 'FOR' ? 'Ver' : 'Leer'}</a>` : '') + btnPlantilla(d);
     return `<article class="doc"><div><div class="meta">${meta}</div><h3>${resaltar(d.titulo, q)}</h3>${d.resumen ? `<p>${esc(d.resumen)}</p>` : ''}</div><div class="acc">${acc}</div></article>`;
+  }
+
+  // Lección con video (y PDF cuando exista): las dos opciones abren la misma página
+  function tarjetaLeccion(d, q, meta) {
+    return `<article class="doc"><div><div class="meta">${meta}${d.pdf ? '' : '<span>PDF en preparación</span>'}</div><h3>${resaltar(d.titulo, q)}</h3>${d.resumen ? `<p>${esc(d.resumen)}</p>` : ''}</div>
+      <div class="acc"><a class="btn pri" href="${urlDoc(d)}">${GD_CURSOS.play}Ver video</a>${d.pdf ? `<a class="btn sec" href="${urlDoc(d)}/pdf">${ico('leer', 16)}Leer PDF</a>` : ''}${btnPlantilla(d)}</div></article>`;
   }
 
   // ---------- Documento (visor PDF) ----------
@@ -327,6 +334,8 @@
   function rutear() {
     const main = $('main'), h = decodeURIComponent((location.hash || '#/').slice(1));
     const m = h.match(/^\/(area|doc|curso)\/(.+)$/);
+    const lecc = m && m[1] === 'doc' && GD_CURSOS.leccionDe(m[2]);   // el código de una lección abre su página (video y PDF)
+    if (lecc) { GD_CURSOS.vista(main, lecc.c.codigo, lecc.l.n, { areas, encabezado, editor: esEditor, pdf: /\/pdf$/.test(m[2]) }); scrollTo(0, 0); return; }
     if (m && m[1] === 'curso') { const [cod, lec] = m[2].split('/'); GD_CURSOS.vista(main, cod, lec, { areas, encabezado, editor: esEditor }); }
     else if (m && m[1] === 'area') vistaArea(main, m[2]); else if (m) vistaDoc(main, m[2]); else vistaInicio(main);
     scrollTo(0, 0);

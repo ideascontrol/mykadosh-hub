@@ -279,3 +279,8 @@ mark{background:#fdf0bf;color:inherit;border-radius:3px;padding:0 1px}
 .cv-subida{font-size:14px}.cv-subida>div:not(.pub-acc){display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--linea)}.cv-subida b{color:var(--teal);text-align:right}
 @media (max-width:900px){.cv-layout{grid-template-columns:minmax(0,1fr)}.cv-lado{position:static;max-height:none}}
 @media (max-width:600px){.cv-cap li a,.cv-cap li .off{padding:12px 14px;gap:10px}}
+.cv-cap .t em{display:block;font-style:normal;font-size:12px;font-weight:600;color:var(--suave)}.cv-lado .cv-cap .t em{display:none}
+.cv-tabs{display:flex;gap:6px;margin-bottom:12px}
+.cv-tabs button{border:1px solid var(--linea);background:var(--papel);color:var(--texto);font-size:14px;font-weight:600;padding:8px 16px;border-radius:9px;cursor:pointer}
+.cv-tabs button[aria-pressed=true]{background:var(--azul);border-color:var(--azul);color:#fff}
+.cv-marco.pdf{aspect-ratio:auto;height:calc(100vh - 170px);min-height:520px}

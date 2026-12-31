@@ -103,7 +103,7 @@ window.GD_PUB = (function () {
       const sug = ex && ex.pdf ? ex.pdf.carpeta : carpetaSugerida(cod);
       const campo = (id, label, valor, extra) => '<label class="pub-campo' + (extra && extra.ancho ? ' ancho' : '') + '"><span>' + label + '</span>' +
         (extra && extra.area ? '<textarea id="' + id + '" rows="3">' + esc(valor) + '</textarea>' : '<input id="' + id + '" value="' + esc(valor) + '">') + '</label>';
-      $('#pForm', fondo).innerHTML = (ex ? '<div class="pub-aviso">Ya existe <b>' + esc(ex.codigo) + '</b> v' + esc(ex.version || '—') + ' «' + esc(ex.titulo) + '». Se reemplaza por esta versión.</div>' : '') +
+      $('#pForm', fondo).innerHTML = (ex && (ex.pdf || ex.plantilla) ? '<div class="pub-aviso">Ya existe <b>' + esc(ex.codigo) + '</b> v' + esc(ex.version || '—') + ' «' + esc(ex.titulo) + '». Se reemplaza por esta versión.</div>' : '') +
         '<div class="pub-grid">' + campo('pCod', 'Código', cod) + campo('pVer', 'Versión', leido.version || (ex && ex.version) || '1.0') +
         campo('pTit', 'Título', titulo, { ancho: 1 }) +
         '<label class="pub-campo"><span>Tipo</span><select id="pTipo">' + Object.keys(GD_APP.TIPOS).map((t) => '<option value="' + t + '"' + (m && m[2] === t ? ' selected' : '') + '>' + t + ' · ' + esc(GD_APP.TIPOS[t]) + '</option>').join('') + '</select></label>' +
@@ -294,7 +294,7 @@ window.GD_PUB = (function () {
     const fondo = document.createElement('div');
     fondo.className = 'pub-fondo';
     const carpetas = Object.keys(GD_APP.ctx.carpetas || {}).filter(Boolean).sort();
-    const carpActual = (d.pdf || d.plantilla).carpeta || '';
+    const carpActual = (d.pdf || d.plantilla || d.video).carpeta || '';
     const campo = (id, label, valor, extra) => '<label class="pub-campo' + (extra && extra.ancho ? ' ancho' : '') + '"><span>' + label + '</span>' +
       (extra && extra.area ? '<textarea id="' + id + '" rows="3">' + esc(valor) + '</textarea>' : '<input id="' + id + '" value="' + esc(valor) + '">') + '</label>';
     const opsGrupo = (areaId, sel) => ((GD_APP.areas.find((a) => a.id === areaId) || {}).grupos || []).map((g) => '<option value="' + esc(g.id) + '"' + (g.id === sel ? ' selected' : '') + '>' + esc((g.serie ? g.serie + ' · ' : '') + g.nombre) + '</option>').join('');
@@ -331,7 +331,7 @@ window.GD_PUB = (function () {
       try {
         const base = cod + ' - ' + tit.replace(/[\\/:*?"<>|#%]/g, '').trim();
         const destino = carp !== carpActual ? await idCarpeta(carp) : null;
-        for (const it of [d.pdf, d.plantilla].filter(Boolean)) {
+        for (const it of [d.pdf, d.plantilla, d.video].filter(Boolean)) {
           est.textContent = 'Guardando ' + it.nombre + '…';
           const esPlant = it === d.plantilla;
           fallas.push.apply(fallas, await ponerCampos(it.id, { Title: tit, Codigo: cod, Tipo_documento: v('eTipo'), Area: area.nombre, Grupo: grupo.nombre, Version_doc: v('eVer'), Emision: v('eEmi'),

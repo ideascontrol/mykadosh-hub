@@ -5,7 +5,7 @@
    cuenta de Microsoft de cada persona (sin claves compartidas).
    ===================================================================== */
 window.CFG = {
-  app: { id: 'APP-105', nombre: 'Gestión documental', version: '1.4.0' },
+  app: { id: 'APP-105', nombre: 'Gestión documental', version: '1.5.0' },
   // Quién puede publicar documentos aprobados desde la app (sube el PDF a la biblioteca con sus datos)
   editores: ['operaciones@ideascontrol.com'],
   auth: {
@@ -27,20 +27,21 @@ window.CFG = {
     { area: 'operativa', serie: '2600', titulo: 'Proceso de proyectos de implementación', resumen: 'Las 11 fases con sus hitos y formatos, el seguimiento, el control de cambios y los códigos de la serie 2600.', pagina: 'infografia-2600-proyectos.html', icono: 'mapa' },
     { area: 'comercial', serie: '3100', titulo: 'Proceso comercial', resumen: 'De la primera llamada a la entrega a Operaciones: pasos en la microapp Comercial, estados de la cotización, seguimiento y tablero.', pagina: 'infografia-3100-comercial.html', icono: 'mapa' }
   ],
-  // Manuales en video (cursos.js): la tabla de contenido vive aquí; los videos, en SharePoint con el nombre <código>_Cap01_Lec01_….mp4
-  // Para agregar un capítulo: sumar otro elemento a «capitulos» y subir sus videos desde el portal.
+  // Manuales por lecciones (cursos.js): cada lección es un documento con su código, y puede tener video, PDF o los dos.
+  // Los archivos van en SharePoint: «2201-MAN-OPE - Cap01 Lec01 Conoce MyIntelli.mp4» (y el .pdf con el mismo código).
+  // Para agregar un capítulo: sumar otro elemento a «capitulos» y subir sus videos desde la tabla de contenido.
   cursos: [
     { codigo: '2200-MAN-OPE', grupo: 'software-tya', titulo: 'Software Gestión Tiempos Asistencia', resumen: 'Manual en video del software MyIntelli, por capítulos y lecciones cortas.', capitulos: [
       { n: 1, titulo: 'Conoce MyIntelli, de principio a fin', lecciones: [
-        { n: '1.1', titulo: 'Conoce MyIntelli', seg: 104, resumen: 'Ubícate en la plataforma: servidor y versión, permisos, módulos y las opciones que más vas a usar.', practica: 'Entra a la instancia demo, anota su número y versión, y ubica Empleados, Planificación, Novedades y Hoja de horas.' },
-        { n: '1.2', titulo: 'Empleados', seg: 103, resumen: 'La ficha del empleado, sus formas de marcar y cómo cerrar sesiones o bloquear accesos.', practica: 'En la instancia demo, cierra las sesiones de un empleado de prueba y comprueba que entra de nuevo con la misma clave.' },
-        { n: '1.3', titulo: 'Planificación', seg: 95, resumen: 'Asigna turnos por selección, usa las operaciones masivas y registra la fecha de retiro.', practica: 'Asigna el turno de 8:00 a. m. a 5:00 p. m., de lunes a viernes, a dos empleados de prueba con una sola selección.' },
-        { n: '1.4', titulo: 'Permisos recurrentes', seg: 97, resumen: 'Crea un permiso y prográmalo para que se repita, sin confundir crear con asignar.', practica: 'Crea «Coaching» como permiso parcial y planifícalo los viernes de un mes, 15 minutos, a dos empleados de prueba.' },
-        { n: '1.5', titulo: 'Novedades', seg: 92, resumen: 'Distingue una ausencia de un marcaje impar y corrige cada caso antes del cierre.', practica: 'En la instancia demo, completa la salida de un marcaje impar y registra un permiso en una ausencia.' },
-        { n: '1.6', titulo: 'Hoja de horas y periodos', seg: 95, resumen: 'Compara lo planificado con lo trabajado y entiende qué cambia cuando se cierra el periodo.', practica: 'Revisa la semana de un empleado de prueba e identifica un marcaje impar, una ausencia y un festivo.' },
-        { n: '1.7', titulo: 'Productividad', seg: 91, resumen: 'Clasifica aplicaciones como productivas, neutrales o improductivas, según el perfil.', practica: 'En un perfil de prueba, clasifica una aplicación como productiva y otra como improductiva. Luego guarda.' },
-        { n: '1.8', titulo: 'Estructuras', seg: 96, resumen: 'Tipos, estructuras y contenedores: cómo ordenarlos y el error más común.', practica: 'En la instancia demo, crea los contenedores Sedes y Cargos, con dos estructuras en cada uno.' },
-        { n: '1.9', titulo: 'Implementación y cargas', seg: 109, resumen: 'El camino de un cliente nuevo: integración, formato guía y archivos de estructuras y personas.', practica: 'Con tres personas ficticias, llena primero el archivo de estructuras y luego el de personas.' }
+        { n: '1.1', codigo: '2201-MAN-OPE', titulo: 'Conoce MyIntelli', seg: 104, resumen: 'Ubícate en la plataforma: servidor y versión, permisos, módulos y las opciones que más vas a usar.', practica: 'Entra a la instancia demo, anota su número y versión, y ubica Empleados, Planificación, Novedades y Hoja de horas.' },
+        { n: '1.2', codigo: '2202-MAN-OPE', titulo: 'Empleados', seg: 103, resumen: 'La ficha del empleado, sus formas de marcar y cómo cerrar sesiones o bloquear accesos.', practica: 'En la instancia demo, cierra las sesiones de un empleado de prueba y comprueba que entra de nuevo con la misma clave.' },
+        { n: '1.3', codigo: '2203-MAN-OPE', titulo: 'Planificación', seg: 95, resumen: 'Asigna turnos por selección, usa las operaciones masivas y registra la fecha de retiro.', practica: 'Asigna el turno de 8:00 a. m. a 5:00 p. m., de lunes a viernes, a dos empleados de prueba con una sola selección.' },
+        { n: '1.4', codigo: '2204-MAN-OPE', titulo: 'Permisos recurrentes', seg: 97, resumen: 'Crea un permiso y prográmalo para que se repita, sin confundir crear con asignar.', practica: 'Crea «Coaching» como permiso parcial y planifícalo los viernes de un mes, 15 minutos, a dos empleados de prueba.' },
+        { n: '1.5', codigo: '2205-MAN-OPE', titulo: 'Novedades', seg: 92, resumen: 'Distingue una ausencia de un marcaje impar y corrige cada caso antes del cierre.', practica: 'En la instancia demo, completa la salida de un marcaje impar y registra un permiso en una ausencia.' },
+        { n: '1.6', codigo: '2206-MAN-OPE', titulo: 'Hoja de horas y periodos', seg: 95, resumen: 'Compara lo planificado con lo trabajado y entiende qué cambia cuando se cierra el periodo.', practica: 'Revisa la semana de un empleado de prueba e identifica un marcaje impar, una ausencia y un festivo.' },
+        { n: '1.7', codigo: '2207-MAN-OPE', titulo: 'Productividad', seg: 91, resumen: 'Clasifica aplicaciones como productivas, neutrales o improductivas, según el perfil.', practica: 'En un perfil de prueba, clasifica una aplicación como productiva y otra como improductiva. Luego guarda.' },
+        { n: '1.8', codigo: '2208-MAN-OPE', titulo: 'Estructuras', seg: 96, resumen: 'Tipos, estructuras y contenedores: cómo ordenarlos y el error más común.', practica: 'En la instancia demo, crea los contenedores Sedes y Cargos, con dos estructuras en cada uno.' },
+        { n: '1.9', codigo: '2209-MAN-OPE', titulo: 'Implementación y cargas', seg: 109, resumen: 'El camino de un cliente nuevo: integración, formato guía y archivos de estructuras y personas.', practica: 'Con tres personas ficticias, llena primero el archivo de estructuras y luego el de personas.' }
       ] }
     ] }
   ],
