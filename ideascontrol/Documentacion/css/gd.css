@@ -247,3 +247,35 @@ mark{background:#fdf0bf;color:inherit;border-radius:3px;padding:0 1px}
 .pub-lote td input:not([type=checkbox]){font:inherit;font-size:13px;border:1px solid var(--linea);border-radius:6px;padding:5px 7px;width:100%;min-width:240px}
 .chip.editar{border:1px solid var(--linea);background:#fff;color:var(--azul,#0E76BC);cursor:pointer;font:inherit;font-size:12px;font-weight:600}
 .chip.editar:hover{background:#eef6fb}
+
+/* Manuales en video (cursos.js) */
+.btn svg{flex:none}
+.cv-indice{display:grid;gap:18px;padding-bottom:20px}
+.cv-cap{background:var(--papel);border:1px solid var(--linea);border-radius:var(--radio);box-shadow:var(--sombra);overflow:hidden}
+.cv-cap header{padding:18px 20px 14px;border-bottom:1px solid var(--linea)}
+.cv-cap header span{font-size:12px;font-weight:700;color:var(--teal)}
+.cv-cap h2{margin:2px 0;font-size:18px;line-height:1.3;color:var(--tinta)}
+.cv-cap header small{color:var(--suave);font-size:12.5px}
+.cv-cap ol{list-style:none;margin:0;padding:0}
+.cv-cap li+li{border-top:1px solid var(--linea)}
+.cv-cap li a,.cv-cap li .off{display:flex;gap:14px;align-items:center;padding:13px 20px;color:var(--texto)}
+.cv-cap li a:hover{background:var(--azul-50);text-decoration:none}
+.cv-cap li a:focus-visible{outline:2px solid var(--azul);outline-offset:-2px}
+.cv-cap li a.on{background:var(--azul-50)}.cv-cap li a.on strong{color:var(--azul-900)}
+.cv-cap li .off{color:var(--suave)}.cv-cap li .off strong{color:var(--suave)}
+.cv-cap .n{flex:none;min-width:30px;color:var(--azul);font-variant-numeric:tabular-nums}
+.cv-cap .t{flex:1;min-width:0}.cv-cap .t strong{display:block;font-weight:600;color:var(--tinta);line-height:1.35}
+.cv-cap .t small{display:block;color:var(--suave);font-size:13px;margin-top:2px}
+.cv-cap .d{flex:none;font-size:13px;color:var(--suave);font-variant-numeric:tabular-nums}
+.cv-layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:24px;align-items:start;padding-top:16px}
+.cv-lado{position:sticky;top:88px;max-height:calc(100vh - 104px);overflow:auto}
+.cv-lado .cv-cap li a,.cv-lado .cv-cap li .off{padding:10px 16px;gap:10px;font-size:14px}.cv-lado .cv-cap header{padding:14px 16px 12px}.cv-lado .cv-cap h2{font-size:15.5px}
+.cv-marco{aspect-ratio:16/9;background:#0b1a26;border-radius:var(--radio);overflow:hidden;display:grid;place-items:center}
+.cv-marco video,.cv-marco iframe{display:block;width:100%;height:100%;border:0}
+.cv-marco .dv-cargando{color:#d6e2ec}.cv-marco .vacio{margin:20px}
+.cv-info{padding:18px 0 4px}.cv-info h1{margin:0 0 6px;font-size:24px;line-height:1.25;color:var(--tinta)}.cv-info p{margin:0;color:var(--texto)}
+.cv-practica{margin-top:14px;background:var(--teal-50);border-radius:12px;padding:14px 16px;color:var(--tinta)}.cv-practica b{display:block;color:#0d6d6d;font-size:13px;margin-bottom:2px}
+.pub-archivo[hidden]{display:none}
+.cv-subida{font-size:14px}.cv-subida>div:not(.pub-acc){display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--linea)}.cv-subida b{color:var(--teal);text-align:right}
+@media (max-width:900px){.cv-layout{grid-template-columns:minmax(0,1fr)}.cv-lado{position:static;max-height:none}}
+@media (max-width:600px){.cv-cap li a,.cv-cap li .off{padding:12px 14px;gap:10px}}

@@ -80,6 +80,7 @@ const App = { usuario: null, items: [], cat: [], docs: {}, docsOk: false, sel: n
         const f = it.fields || {}, di = it.driveItem || {};
         if (!di.file) return;
         const nombre = di.name || f.FileLeafRef || '';
+        if (/\.(mp4|m4v|webm|mov)$/i.test(nombre)) return;   // los videos de un manual no cuentan como documento aprobado
         const c = String(f.Codigo || (nombre.match(/^\d{4}-[A-Z]{3}-[A-Z]{2,3}/) || [''])[0]).trim().toUpperCase();
         if (!c || /obsolet/i.test(f.Estado_documento || '')) return;
         const pdf = /\.pdf$/i.test(nombre);

@@ -1,0 +1,180 @@
+/* =====================================================================
+   APP-105 · Gestión documental — Manuales en video
+   Vistas: #/curso/<código> (tabla de contenido) · #/curso/<código>/<lección> (reproductor)
+   Los capítulos y lecciones están en CFG.cursos (config.js). Los videos NO van en GitHub: están en la
+   biblioteca 00_Documentacion_Maestra de SharePoint y se reconocen por el nombre del archivo:
+   <código>_Cap<NN>_Lec<NN>_<Nombre>.mp4. Cada persona los ve con su cuenta de Microsoft.
+   Para subirlos o reemplazarlos: botón «Subir videos» de la tabla de contenido (solo editores).
+   ===================================================================== */
+window.GD_CURSOS = (function () {
+  const BASE = 'https://graph.microsoft.com/v1.0';
+  const $ = (s, el = document) => el.querySelector(s);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const RE = /^(\d{4}-[A-Z]{3}-[A-Z]{3})_Cap(\d+)_Lec(\d+)[^/]*\.mp4$/i;
+  const play = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+  let VIDEOS = {};   // 'código/1.3' -> { id, nombre, carpeta }
+
+  const cursos = () => CFG.cursos || [];
+  // Sin ningún video subido, el manual solo lo ven los editores
+  const visibles = () => cursos().filter((c) => GD_PUB.puede(GD_APP.usuario) || lecciones(c).some((l) => clip(c, l)));
+  const lecciones = (c) => c.capitulos.flatMap((k) => k.lecciones.map((l) => Object.assign({ cap: k }, l)));
+  const url = (c, l) => '#/curso/' + c.codigo + (l ? '/' + l.n : '');
+  const clip = (c, l) => VIDEOS[c.codigo + '/' + l.n];
+  const mmss = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  const total = (ls) => Math.round(ls.reduce((a, l) => a + l.seg, 0) / 60) + ' min';
+  const claveDe = (nombre) => { const m = String(nombre).match(RE); return m ? m[1].toUpperCase() + '/' + Number(m[2]) + '.' + Number(m[3]) : ''; };
+
+  // app.js entrega aquí los archivos de video que encuentra en la biblioteca
+  function reiniciar() { VIDEOS = {}; }
+  function registrar(item, carpeta) { const k = claveDe(item.name); if (k) VIDEOS[k] = { id: item.id, nombre: item.name, carpeta }; }
+
+  // ---------- Tarjeta en el proceso y resultados del buscador ----------
+  function deGrupo(grupoId) { return visibles().filter((c) => c.grupo === grupoId); }
+  function tarjeta(c) {
+    const ls = lecciones(c);
+    return `<article class="doc"><div><div class="meta"><span class="cod">${esc(c.codigo)}</span><span class="tipo MAN">Manual en video</span><span>${ls.length} lecciones · ${total(ls)}</span></div>
+      <h3>${esc(c.titulo)}</h3><p>${esc(c.resumen)}</p></div><div class="acc"><a class="btn pri" href="${url(c)}">${play}Ver contenido</a></div></article>`;
+  }
+  function buscar(q, norm) {
+    const t = norm(q).split(/\s+/).filter(Boolean); if (!t.length) return [];
+    return visibles().flatMap((c) => [{ c, l: null, h: [c.codigo, c.titulo, c.resumen, 'manual video curso'] }]
+      .concat(lecciones(c).map((l) => ({ c, l, h: [c.codigo, l.n, l.titulo, l.resumen, 'video leccion'] }))))
+      .filter((x) => { const h = norm(x.h.join(' · ')); return t.every((p) => h.includes(p)); });
+  }
+  const resultado = ({ c, l }) => `<a class="res" href="${url(c, l)}"><span class="tipo MAN">Video</span><div style="flex:1;min-width:0"><div class="cod">${esc(c.codigo)}${l ? ' · ' + esc(l.n) : ''}</div><h4>${esc(l ? l.titulo : c.titulo)}</h4>
+    <div class="ruta">${esc(l ? l.resumen : c.resumen)}</div></div></a>`;
+
+  // ---------- Tabla de contenido ----------
+  function indice(c, actual) {
+    return c.capitulos.map((k) => `<section class="cv-cap"><header><span>Capítulo ${k.n}</span><h2>${esc(k.titulo)}</h2><small>${k.lecciones.length} lecciones · ${total(k.lecciones)}</small></header>
+      <ol>${k.lecciones.map((l) => { const hay = clip(c, l), on = actual === l.n;
+        const dentro = `<b class="n">${esc(l.n)}</b><span class="t"><strong>${esc(l.titulo)}</strong>${actual ? '' : `<small>${esc(l.resumen)}</small>`}</span><span class="d">${hay ? mmss(l.seg) : 'Pendiente'}</span>`;
+        return `<li>${hay ? `<a href="${url(c, l)}"${on ? ' class="on" aria-current="page"' : ''}>${dentro}</a>` : `<div class="off">${dentro}</div>`}</li>`; }).join('')}</ol></section>`).join('');
+  }
+  function vista(main, codigo, n, app) {
+    const c = cursos().find((x) => x.codigo === codigo); if (!c) { location.hash = '#/'; return; }
+    const ls = lecciones(c), l = n && ls.find((x) => x.n === n);
+    if (n && !l) { location.hash = url(c); return; }
+    const area = app.areas.find((a) => a.grupos.some((g) => g.id === c.grupo)), grupo = area.grupos.find((g) => g.id === c.grupo);
+    app.encabezado(area.nombre);
+    document.title = (l ? l.n + ' ' + l.titulo : c.titulo) + ' · ' + c.codigo + ' · Ideas Control';
+    const migas = `<nav class="migas"><a href="#/">Inicio</a><span>›</span><a href="#/area/${area.id}">${esc(area.nombre)}</a><span>›</span>${l ? `<a href="${url(c)}">${esc(c.titulo)}</a><span>›</span>Lección ${esc(l.n)}` : esc(grupo.nombre)}</nav>`;
+    if (!l) {
+      const faltan = ls.filter((x) => !clip(c, x)), primera = ls.find((x) => clip(c, x));
+      main.innerHTML = `<div class="wrap">${migas}<section class="dv-cab"><div><div class="meta"><span class="cod">${esc(c.codigo)}</span><span class="tipo MAN">Manual en video</span><span>${ls.length} lecciones · ${total(ls)}</span></div>
+        <h1>${esc(c.titulo)}</h1><p>${esc(c.resumen)}</p></div>
+        <div class="dv-acc">${app.editor() ? '<button type="button" class="btn sec" id="cvSubir">Subir videos</button>' : ''}${primera ? `<a class="btn pri" href="${url(c, primera)}">${play}Empezar</a>` : ''}</div></section>
+        ${app.editor() && faltan.length ? `<div class="pub-aviso">Faltan ${faltan.length} de ${ls.length} videos en SharePoint: ${faltan.map((x) => esc(x.n)).join(', ')}. Usa «Subir videos».</div>` : ''}
+        <h2 class="seccion-t">Tabla de contenido</h2><div class="cv-indice">${indice(c)}</div></div>`;
+      if ($('#cvSubir')) $('#cvSubir').onclick = () => subirVideos(c);
+      return;
+    }
+    const i = ls.indexOf(l), ant = ls[i - 1], sig = ls[i + 1];
+    main.innerHTML = `<div class="wrap">${migas}<div class="cv-layout"><div>
+        <div class="cv-marco" id="cvMarco"><div class="dv-cargando"><span></span>Cargando el video…</div></div>
+        <div class="cv-info"><div class="eyebrow">Capítulo ${l.cap.n} · Lección ${esc(l.n)}</div><h1>${esc(l.titulo)}</h1><p>${esc(l.resumen)}</p>
+          ${l.practica ? `<div class="cv-practica"><b>Ahora practica</b>${esc(l.practica)}</div>` : ''}</div>
+        <nav class="dv-nav">${ant ? `<a href="${url(c, ant)}"><small>← Anterior</small>${esc(ant.n)} · ${esc(ant.titulo)}</a>` : '<span></span>'}
+          ${sig ? `<a class="sig" href="${url(c, sig)}"><small>Siguiente →</small>${esc(sig.n)} · ${esc(sig.titulo)}</a>` : `<a class="sig" href="${url(c)}"><small>Fin del capítulo</small>Volver a la tabla de contenido</a>`}</nav>
+      </div><aside class="cv-indice cv-lado" aria-label="Tabla de contenido">${indice(c, l.n)}</aside></div></div>`;
+    reproducir(c, l);
+  }
+
+  // ---------- Reproductor ----------
+  // Enlace temporal de SharePoint. Vence cerca de una hora después: si falla a mitad, se pide otro y sigue donde iba.
+  // Si el navegador no puede con el enlace, se usa el reproductor de SharePoint.
+  async function reproducir(c, l) {
+    const v = clip(c, l), ruta = url(c, l), sigue = () => location.hash === ruta && $('#cvMarco');
+    if (!v) { $('#cvMarco').innerHTML = '<div class="vacio">Este video todavía no está publicado.</div>'; return; }
+    const enlace = async () => (await IC.graph.llamar('GET', '/drives/' + GD_APP.driveId + '/items/' + v.id))['@microsoft.graph.downloadUrl'];
+    const respaldo = async () => {
+      try {
+        const p = await IC.graph.llamar('POST', '/drives/' + GD_APP.driveId + '/items/' + v.id + '/preview', {});
+        if (sigue()) $('#cvMarco').innerHTML = `<iframe title="${esc(l.titulo)}" src="${esc(p.getUrl)}" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+      } catch (e) { if (sigue()) $('#cvMarco').innerHTML = `<div class="vacio">No se pudo cargar el video (${esc(e.message)}). Inténtalo de nuevo en unos minutos.</div>`; }
+    };
+    try {
+      const src = await enlace(); if (!sigue()) return;
+      if (!src) { respaldo(); return; }
+      const el = document.createElement('video');
+      el.controls = true; el.playsInline = true; el.preload = 'metadata'; el.setAttribute('controlsList', 'nodownload'); el.setAttribute('aria-label', l.titulo);
+      let seguidos = 0;
+      el.addEventListener('playing', () => { seguidos = 0; });
+      el.addEventListener('error', async () => {
+        if (!sigue()) return;
+        if (seguidos++ >= 1) { respaldo(); return; }
+        const t = el.currentTime || 0;
+        try { el.src = await enlace(); el.addEventListener('loadedmetadata', () => { el.currentTime = t; if (t) el.play().catch(() => {}); }, { once: true }); } catch (e) { respaldo(); }
+      });
+      el.src = src; $('#cvMarco').replaceChildren(el);
+    } catch (e) { console.warn(e); if (sigue()) respaldo(); }
+  }
+
+  // ---------- Subir videos (solo editores) ----------
+  function carpetaDe(c) {
+    const puesto = Object.keys(VIDEOS).find((k) => k.indexOf(c.codigo + '/') === 0); if (puesto) return VIDEOS[puesto].carpeta;
+    const cs = GD_APP.ctx.carpetas || {}, con = (p) => Object.keys(cs).filter((n) => n && cs[n].some((x) => x.indexOf(p) === 0)).sort((a, b) => cs[b].length - cs[a].length)[0];
+    const serie = con(c.codigo.slice(0, 2)), bloque = con(c.codigo[0]) || '';
+    const madre = serie || (bloque.indexOf('/') > 0 ? bloque.split('/').slice(0, -1).join('/') : bloque);
+    return (madre ? madre + '/' : '') + c.codigo + '_Videos';
+  }
+  async function subirUno(carpeta, file, avance) {
+    const ruta = (carpeta + '/' + file.name).split('/').map(encodeURIComponent).join('/');
+    const s = await IC.graph.llamar('POST', '/drives/' + GD_APP.driveId + '/root:/' + ruta + ':/createUploadSession', { item: { '@microsoft.graph.conflictBehavior': 'replace' } });
+    const T = 16 * 327680; let r = null;   // bloques múltiplos de 320 KiB
+    for (let a = 0; a < file.size; a += T) {
+      const b = Math.min(a + T, file.size); let ok = false;
+      for (let k = 0; k < 4 && !ok; k++) {
+        try { const res = await fetch(s.uploadUrl, { method: 'PUT', headers: { 'Content-Range': 'bytes ' + a + '-' + (b - 1) + '/' + file.size }, body: file.slice(a, b) }); ok = res.ok; if (ok) r = await res.json(); else if (res.status < 500 && res.status !== 429) throw Object.assign(new Error('SharePoint respondió ' + res.status), { fatal: true }); }
+        catch (e) { if (e.fatal || k === 3) throw e; }
+        if (!ok) await new Promise((f) => setTimeout(f, 1500 * (k + 1)));
+      }
+      if (!ok) throw new Error('se cortó la conexión');
+      avance(b / file.size);
+    }
+    return r;
+  }
+  async function datos(c, l, id) {
+    const area = GD_APP.areas.find((a) => a.grupos.some((g) => g.id === c.grupo)), grupo = area.grupos.find((g) => g.id === c.grupo), real = GD_APP.ctx.real || {};
+    const f = { Title: l.n + ' ' + l.titulo, Tipo_documento: 'MAN', Area: area.nombre, Grupo: grupo.nombre, Resumen: l.resumen, Formato: 'Video', Estado_documento: 'Vigente' };
+    for (const k of Object.keys(f)) { try { await IC.graph.llamar('PATCH', '/drives/' + GD_APP.driveId + '/items/' + id + '/listItem/fields', { [real[k] || k]: f[k] }); } catch (e) { console.warn('Columna ' + k, e); } }
+  }
+  function cargarZip() {
+    return window.JSZip ? Promise.resolve(window.JSZip) : new Promise((ok, mal) => { const s = document.createElement('script'); s.src = CFG.herramientasBase + 'assets/vendor/jszip.min.js'; s.onload = () => ok(window.JSZip); s.onerror = () => mal(new Error('No se pudo abrir el .zip')); document.head.appendChild(s); });
+  }
+  function subirVideos(c) {
+    const carpeta = carpetaDe(c), fondo = document.createElement('div'); let ocupado = false;
+    fondo.className = 'pub-fondo';
+    fondo.innerHTML = `<div class="pub-caja" role="dialog" aria-modal="true" aria-label="Subir videos"><div class="pub-cab"><b>Subir videos</b><button type="button" class="pub-x" aria-label="Cerrar">×</button></div>
+      <div class="pub-cuerpo"><p class="pub-nota">Elige el .zip del capítulo o los .mp4. Se guardan en SharePoint, en <b>${esc(CFG.docs.biblioteca + '/' + carpeta)}</b>. Si un video ya existe, se reemplaza.</p>
+      <label class="pub-archivo"><input type="file" id="cvArch" accept=".mp4,.zip" multiple><span>Seleccionar .zip o .mp4</span></label><div id="cvLista" class="cv-subida" aria-live="polite"></div></div></div>`;
+    document.body.appendChild(fondo);
+    const cerrar = () => { if (!ocupado) fondo.remove(); };
+    $('.pub-x', fondo).onclick = cerrar; fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrar(); });
+    $('#cvArch', fondo).onchange = async (e) => {
+      const lista = $('#cvLista', fondo), fs = []; ocupado = true; e.target.disabled = true; $('.pub-archivo', fondo).hidden = true;
+      let bien = 0, mal = 0;
+      try {
+        for (const f of Array.from(e.target.files)) {
+          if (!/\.zip$/i.test(f.name)) { fs.push(f); continue; }
+          lista.innerHTML = '<p>Abriendo el .zip…</p>';
+          const z = await (await cargarZip()).loadAsync(f);
+          for (const x of Object.values(z.files)) if (!x.dir && /\.mp4$/i.test(x.name)) fs.push(new File([await x.async('blob')], x.name.split('/').pop(), { type: 'video/mp4' }));
+        }
+        const ls = lecciones(c);
+        const filas = fs.map((f) => ({ f, l: ls.find((l) => c.codigo + '/' + l.n === claveDe(f.name)) })).sort((a, b) => a.f.name.localeCompare(b.f.name));
+        lista.innerHTML = filas.map((x, i) => `<div><span>${esc(x.l ? x.l.n + ' ' + x.l.titulo : x.f.name)}</span><b data-f="${i}">${x.l ? 'En espera' : 'No corresponde a ninguna lección'}</b></div>`).join('') || '<p>No se encontraron videos .mp4.</p>';
+        for (let i = 0; i < filas.length; i++) {
+          const x = filas[i], est = $('[data-f="' + i + '"]', lista); if (!x.l) { mal++; continue; }
+          try { const r = await subirUno(carpeta, x.f, (p) => { est.textContent = Math.round(p * 100) + ' %'; }); await datos(c, x.l, r.id); est.textContent = 'Listo'; bien++; }
+          catch (err) { console.error(err); est.textContent = 'No se subió: ' + err.message; mal++; }
+        }
+      } catch (err) { console.error(err); lista.innerHTML = '<p>' + esc(err.message) + '</p>'; mal++; }
+      ocupado = false;
+      if (bien) { try { await GD_APP.recargar(); } catch (err) { console.warn(err); } }
+      lista.insertAdjacentHTML('beforeend', `<div class="pub-acc"><span class="pub-estado">${bien} subido${bien === 1 ? '' : 's'}${mal ? ' · ' + mal + ' sin subir' : ''}</span><button type="button" class="btn pri" id="cvFin">Cerrar</button></div>`);
+      $('#cvFin', fondo).onclick = cerrar;
+    };
+  }
+  return { reiniciar, registrar, deGrupo, tarjeta, buscar, resultado, vista, esVideo: (n) => /\.(mp4|m4v|webm|mov)$/i.test(n) };
+})();

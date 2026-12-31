@@ -1,6 +1,6 @@
 /* =====================================================================
    APP-105 · Gestión documental — portal de consulta sobre SharePoint
-   Vistas: #/ (inicio) · #/area/<id> · #/doc/<código> (editores: «✎ Editar datos»)
+   Vistas: #/ (inicio) · #/area/<id> · #/curso/<código> (cursos.js) · #/doc/<código> (editores: «✎ Editar datos»)
    Datos: biblioteca 00_Documentacion_Maestra (sitio Ideas Control), con
    sus columnas Codigo, Tipo_documento, Grupo, Version_doc, Resumen, Formato…
    Cada persona ve lo que SharePoint le permite ver con su cuenta.
@@ -56,6 +56,7 @@
     const items = await G.todas('/sites/' + s.id + '/lists/' + lista.id + '/items?$expand=fields,driveItem($select=id,name,webUrl,size,file,folder,lastModifiedDateTime,parentReference)&$top=500');
     const porCodigo = {};
     let ultima = '';
+    GD_CURSOS.reiniciar();
     items.forEach((it) => {
       const f = it.fields || {}, di = it.driveItem || {};
       const padre = String((di.parentReference || {}).path || '').replace(/^.*?root:\/?/, '');
@@ -63,6 +64,7 @@
       if (!di.file) return;                                     // carpetas
       const v = (n) => f[real[n]] ?? f[n] ?? '';
       const nombre = di.name || f.FileLeafRef || '';
+      if (GD_CURSOS.esVideo(nombre)) { GD_CURSOS.registrar(di, decodeURIComponent(padre)); return; }   // videos de los manuales: no son documentos sueltos
       const codigo = String(v('Codigo') || (nombre.match(/^\d{4}-[A-Z]{3}-[A-Z]{3}/) || [''])[0]).trim();
       if (!codigo) return;
       if (/obsolet/i.test(v('Estado_documento'))) return;
@@ -175,13 +177,14 @@
     const res = $('#res');
     montarBuscador($('#q'), (q) => {
       if (!q.trim()) { res.classList.remove('on'); res.innerHTML = ''; return; }
-      const r = buscar(q, DOCS);
+      const r = buscar(q, DOCS), rv = GD_CURSOS.buscar(q, norm), nr = r.length + rv.length;
       res.classList.add('on');
-      res.innerHTML = `<div class="cab">${r.length} resultado${r.length === 1 ? '' : 's'} para “${esc(q)}”</div>` +
+      res.innerHTML = `<div class="cab">${nr} resultado${nr === 1 ? '' : 's'} para “${esc(q)}”</div>` +
+        rv.map(GD_CURSOS.resultado).join('') +
         (r.length ? r.map(({ d }) => `<a class="res" href="${urlDoc(d)}"><span class="tipo ${esc(d.tipo)}">${esc(TIPOS[d.tipo] || d.tipo)}</span>
           <div style="flex:1;min-width:0"><div class="cod">${resaltar(d.codigo, q)}</div><h4>${resaltar(d.titulo, q)}</h4>
           <div class="ruta">${esc(d.area.nombre)} › ${esc(d.grupo.nombre)}</div></div>${chipVig}</a>`).join('')
-          : '<div class="vacio">No encontramos documentos con ese criterio. Pruebe con otra palabra o con el código.</div>');
+          : rv.length ? '' : '<div class="vacio">No encontramos documentos con ese criterio. Pruebe con otra palabra o con el código.</div>');
     });
   }
   function tarjetaArea(a) {
@@ -206,7 +209,7 @@
       ${(CFG.infografias || []).some((i) => i.area === area.id) ? `<div class="seccion-t" style="margin-top:22px">Infografías de procesos</div><section class="tools">${tarjetasHerr(CFG.infografias.filter((i) => i.area === area.id).map((i) => Object.assign({}, i, { titulo: (i.serie ? i.serie + ' · ' : '') + i.titulo })))}</section>` : ''}
       <div class="area-layout">
         <nav class="lateral" aria-label="Procesos"><div class="tit">Procesos</div>
-          ${area.grupos.map((g) => `<a href="#/area/${area.id}" data-ir="${g.id}" data-g="${g.id}">${g.serie ? `<b class="serie-m">${esc(g.serie)}</b>` : ''}<span class="g-n">${esc(g.nombre)}</span><em>${docsDe(area, g).length || ''}</em></a>`).join('')}
+          ${area.grupos.map((g) => `<a href="#/area/${area.id}" data-ir="${g.id}" data-g="${g.id}">${g.serie ? `<b class="serie-m">${esc(g.serie)}</b>` : ''}<span class="g-n">${esc(g.nombre)}</span><em>${docsDe(area, g).length + GD_CURSOS.deGrupo(g.id).length || ''}</em></a>`).join('')}
         </nav>
         <div>
           <div class="herr">
@@ -222,9 +225,11 @@
       const coinc = q.trim() ? new Set(buscar(q, docsDe(area)).map((r) => r.d.codigo)) : null;
       const html = area.grupos.map((g) => {
         const docs = docsDe(area, g).filter((d) => (!tipo || d.tipo === tipo) && (!coinc || coinc.has(d.codigo)));
-        if ((tipo || coinc) && !docs.length) return '';
+        const hayQ = q.trim() ? new Set(GD_CURSOS.buscar(q, norm).map((x) => x.c)) : null;
+        const videos = GD_CURSOS.deGrupo(g.id).filter((c) => (!tipo || tipo === 'MAN') && (!hayQ || hayQ.has(c)));
+        if ((tipo || coinc) && !docs.length && !videos.length) return '';
         return `<section class="grupo" id="g-${g.id}"><header>${g.serie ? `<span class="serie">${esc(g.serie)}</span>` : ''}<h2>${esc(g.nombre)}</h2>${g.descripcion ? `<p>${esc(g.descripcion)}</p>` : ''}</header>
-          ${docs.length ? `<div class="docs">${docs.map((d) => tarjetaDoc(d, q)).join('')}</div>` : '<div class="grupo-vacio">Proceso en documentación. Los documentos aparecerán aquí una vez aprobados.</div>'}</section>`;
+          ${docs.length || videos.length ? `<div class="docs">${videos.map(GD_CURSOS.tarjeta).join('')}${docs.map((d) => tarjetaDoc(d, q)).join('')}</div>` : '<div class="grupo-vacio">Proceso en documentación. Los documentos aparecerán aquí una vez aprobados.</div>'}</section>`;
       }).join('');
       $('#lista').innerHTML = html || '<div class="vacio">Ningún documento coincide con el filtro.</div>';
     };
@@ -321,8 +326,9 @@
   }
   function rutear() {
     const main = $('main'), h = decodeURIComponent((location.hash || '#/').slice(1));
-    const m = h.match(/^\/(area|doc)\/(.+)$/);
-    if (m && m[1] === 'area') vistaArea(main, m[2]); else if (m) vistaDoc(main, m[2]); else vistaInicio(main);
+    const m = h.match(/^\/(area|doc|curso)\/(.+)$/);
+    if (m && m[1] === 'curso') { const [cod, lec] = m[2].split('/'); GD_CURSOS.vista(main, cod, lec, { areas, encabezado, editor: esEditor }); }
+    else if (m && m[1] === 'area') vistaArea(main, m[2]); else if (m) vistaDoc(main, m[2]); else vistaInicio(main);
     scrollTo(0, 0);
   }
   async function arrancar() {
