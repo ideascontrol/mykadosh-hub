@@ -5,7 +5,7 @@
    cuenta de Microsoft de cada persona (sin claves compartidas).
    ===================================================================== */
 window.CFG = {
-  app: { id: 'APP-105', nombre: 'Gestión documental', version: '1.5.0' },
+  app: { id: 'APP-105', nombre: 'Gestión documental', version: '1.6.0' },
   // Quién puede publicar documentos aprobados desde la app (sube el PDF a la biblioteca con sus datos)
   editores: ['operaciones@ideascontrol.com'],
   auth: {
@@ -42,6 +42,18 @@ window.CFG = {
         { n: '1.7', codigo: '2207-MAN-OPE', titulo: 'Productividad', seg: 91, resumen: 'Clasifica aplicaciones como productivas, neutrales o improductivas, según el perfil.', practica: 'En un perfil de prueba, clasifica una aplicación como productiva y otra como improductiva. Luego guarda.' },
         { n: '1.8', codigo: '2208-MAN-OPE', titulo: 'Estructuras', seg: 96, resumen: 'Tipos, estructuras y contenedores: cómo ordenarlos y el error más común.', practica: 'En la instancia demo, crea los contenedores Sedes y Cargos, con dos estructuras en cada uno.' },
         { n: '1.9', codigo: '2209-MAN-OPE', titulo: 'Implementación y cargas', seg: 109, resumen: 'El camino de un cliente nuevo: integración, formato guía y archivos de estructuras y personas.', practica: 'Con tres personas ficticias, llena primero el archivo de estructuras y luego el de personas.' }
+      ] },
+      { n: 2, titulo: 'Configuración y administración', lecciones: [
+        { n: '2.1', codigo: '2210-MAN-OPE', titulo: 'Usuarios y roles', seg: 85, resumen: 'Dos controles por usuario: el rol dice qué puede hacer y las estructuras dicen a quién ve.', practica: 'En la demo, crea un rol que vea Planificación pero no pueda crear turnos, y pruébalo con un usuario.' },
+        { n: '2.2', codigo: '2211-MAN-OPE', titulo: 'Aprobación y notificaciones', seg: 79, resumen: 'Los tres niveles de aprobación, los avisos que recibe cada administrador y de qué personas.', practica: 'En la demo, dale nivel Verificación a un usuario de prueba y confirma que no puede aprobar un permiso.' },
+        { n: '2.3', codigo: '2212-MAN-OPE', titulo: 'Quién marca y quién administra', seg: 76, resumen: 'Cómo llegan las personas a un equipo nuevo y cómo proteger su menú con un administrador.', practica: 'En la demo, asigna la misma sede a un dispositivo y a un perfil, y búscalo en Perfiles asociados.' },
+        { n: '2.4', codigo: '2213-MAN-OPE', titulo: 'Operaciones y diagnóstico', seg: 84, resumen: 'Conexión, eventos y comandos: tres revisiones antes de programar una visita.', practica: 'En la demo, revisa los eventos y comandos de un dispositivo, y pide los marcajes de los últimos dos días.' },
+        { n: '2.5', codigo: '2214-MAN-OPE', titulo: 'Configuraciones generales y avanzadas', seg: 80, resumen: 'Eventos, plantillas y opciones avanzadas, y el paso que todos olvidan: guardar.', practica: 'En la demo, pon en 15 el tiempo menor de novedades, guarda y comprueba que una tardanza de 5 minutos ya no aparece.' },
+        { n: '2.6', codigo: '2215-MAN-OPE', titulo: 'Turnos: marcajes y tiempo de gracia', seg: 89, resumen: 'El máximo de horas continuas y el tiempo de gracia: cómo cambian los marcajes y las tardanzas.', practica: 'En la demo, crea un turno de 8:00 a. m. a 5:00 p. m., con 14 horas continuas y 15 minutos de gracia al inicio.' },
+        { n: '2.7', codigo: '2216-MAN-OPE', titulo: 'Turnos: descansos y horas por aprobar', seg: 76, resumen: 'Ventana y duración del descanso, y cuándo las horas extra se aprueban solas.', practica: 'En la demo, agrega al turno un descanso no pago de una hora, entre las 12:00 y las 3:00, y comprueba que calcule ocho horas.' },
+        { n: '2.8', codigo: '2217-MAN-OPE', titulo: 'Adivinación y rotación de turnos', seg: 83, resumen: 'Dos formas de no planificar turno por turno, y cuándo usar cada una.', practica: 'En la demo, crea una rotación cíclica de una semana, con sábado y domingo libres, y publícala a dos empleados.' },
+        { n: '2.9', codigo: '2218-MAN-OPE', titulo: 'Modalidad de tiempo', seg: 87, resumen: 'De dónde salen las horas extra: recargo nocturno, límite de horas, cruzar días y personas sin turno.', practica: 'En la demo, crea una modalidad semanal de 42 horas, con cruzar días activo, y asígnala a un empleado de prueba.' },
+        { n: '2.10', codigo: '2219-MAN-OPE', titulo: 'Vacaciones y descansos automáticos', seg: 85, resumen: 'Activa las vacaciones, haz la carga inicial y decide cuándo usar los descansos automáticos.', practica: 'En la demo, activa Vacaciones, carga 10 días a un empleado de prueba, aprueba 2 y comprueba que queden 8.' }
       ] }
     ] }
   ],
