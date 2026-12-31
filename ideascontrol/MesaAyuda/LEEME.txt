@@ -178,7 +178,7 @@ v0.4.14 · Cerrar o reabrir (30-dic-2026)
 - Formulario público v0.1.3: ya no promete correo de confirmación (la Mesa aún no envía correos); pide guardar el número.
 - Código del Manual de Usuario confirmado: 2314-MAN-OPE.
 
-v0.4.15 · Cancelar desde Resuelto y manual 2317 en Ayudas (30-dic-2026)
-- Un caso Resuelto también se puede cancelar, con razón (menú: Reabrir · Cerrar · Cancelar).
-- 0015_cancelar_desde_resuelto.sql: agrega CANCELADO a las salidas de RESUELTO en tickets_antes(). Aplicada en pruebas (3/3). Producción: pendiente de autorización.
+v0.4.16 · Manual 2317 en Ayudas (30-dic-2026)
 - Ayudas: nuevo «Estados y reglas de SLA» (2317-MAN-OPE Manual IC Service Cloud), en pantalla y en Word.
+- Cancelación: solo desde un estado distinto de Resuelto, Cerrado o Cancelado, con razón (regla vigente; decisión del 30-dic-2026).
+  Se descartó permitir cancelar desde Resuelto: la migración 0015 que lo hacía se retiró y se revirtió en pruebas (no llegó a producción).

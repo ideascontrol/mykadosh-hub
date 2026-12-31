@@ -11,7 +11,7 @@ window.MesaApp = (function () {
     EN_PROGRESO: ['ESPERANDO_CLIENTE', 'EN_ESPERA_INTERNA', 'RESUELTO', 'CANCELADO'],
     ESPERANDO_CLIENTE: ['EN_PROGRESO', 'EN_ESPERA_INTERNA', 'RESUELTO', 'CERRADO', 'CANCELADO'],
     EN_ESPERA_INTERNA: ['EN_PROGRESO', 'ESPERANDO_CLIENTE', 'RESUELTO', 'CANCELADO'],
-    RESUELTO: ['EN_PROGRESO', 'CERRADO', 'CANCELADO']
+    RESUELTO: ['EN_PROGRESO', 'CERRADO']
   };
   const PRIORIDADES = { CRITICA: 'Crítica', ALTA: 'Alta', MEDIA: 'Media', BAJA: 'Baja' };
   const TIPOS = { INCIDENTE: 'Incidente', SOLICITUD: 'Solicitud', CONSULTA: 'Consulta', CAMBIO: 'Cambio', PROBLEMA: 'Problema' };
@@ -349,7 +349,7 @@ window.MesaApp = (function () {
 
       '<div class="card gest"><h2>Estado</h2>' +
       '<div class="fila"><select id="gEst"><option value="">Cambiar a…</option>' + sigue.map((e) => '<option value="' + e + '">' + etiquetaDestino(t.estado, e) + '</option>').join('') + '</select></div>' +
-      (t.estado === 'RESUELTO' ? '<p class="peq">Si el cliente confirma la solución, ciérralo. Si dice que no quedó solucionado, reábrelo: vuelve a En progreso y el SLA sigue desde donde iba. Si el caso no procede, cancélalo con su razón.</p>'
+      (t.estado === 'RESUELTO' ? '<p class="peq">Si el cliente confirma la solución, ciérralo. Si dice que no quedó solucionado, reábrelo: vuelve a En progreso y el SLA sigue desde donde iba. Un caso resuelto no se cancela.</p>'
         : sigue.includes('CERRADO') ? '' : '<p class="peq">Para cerrar el caso, primero pásalo a Resuelto con la solución aplicada.</p>') +
       '<div id="gEstCampos"></div>' +
       '<p class="peq">Cada botón guarda todos los cambios del caso: asignación, estado y clasificación.</p>' +
@@ -371,7 +371,7 @@ window.MesaApp = (function () {
   }
 
   // En Resuelto, las dos salidas se nombran por lo que hacen (2303-PRO-OPE: confirmar y cerrar, o reabrir)
-  const etiquetaDestino = (de, a) => (de === 'RESUELTO' && a === 'EN_PROGRESO' ? 'Reabrir (vuelve a En progreso)' : de === 'RESUELTO' && a === 'CERRADO' ? 'Cerrar' : de === 'RESUELTO' && a === 'CANCELADO' ? 'Cancelar' : ESTADOS[a]);
+  const etiquetaDestino = (de, a) => (de === 'RESUELTO' && a === 'EN_PROGRESO' ? 'Reabrir (vuelve a En progreso)' : de === 'RESUELTO' && a === 'CERRADO' ? 'Cerrar' : ESTADOS[a]);
   function camposEstado(dest, t) {
     if (dest === 'EN_ESPERA_INTERNA') {
       return '<label>Motivo de la espera<select id="xMot">' + ops(lista('MOTIVO_ESPERA').reduce((o, v) => (o[v] = MOTIVOS[v] || v, o), {}), t.espera_motivo, 'Elige…') + '</select></label>' +
