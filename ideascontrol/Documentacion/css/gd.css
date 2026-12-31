@@ -261,7 +261,7 @@ mark{background:#fdf0bf;color:inherit;border-radius:3px;padding:0 1px}
 .cv-cap li a,.cv-cap li .off{display:flex;gap:14px;align-items:center;padding:13px 20px;color:var(--texto)}
 .cv-cap li a:hover{background:var(--azul-50);text-decoration:none}
 .cv-cap li a:focus-visible{outline:2px solid var(--azul);outline-offset:-2px}
-.cv-cap li a.on{background:var(--azul-50)}.cv-cap li a.on strong{color:var(--azul-900)}
+.cv-cap li a.on{background:var(--azul-50);box-shadow:inset 4px 0 var(--azul)}.cv-cap li a.on strong{color:var(--azul-900)}
 .cv-cap li .off{color:var(--suave)}.cv-cap li .off strong{color:var(--suave)}
 .cv-cap .n{flex:none;min-width:30px;color:var(--azul);font-variant-numeric:tabular-nums}
 .cv-cap .t{flex:1;min-width:0}.cv-cap .t strong{display:block;font-weight:600;color:var(--tinta);line-height:1.35}

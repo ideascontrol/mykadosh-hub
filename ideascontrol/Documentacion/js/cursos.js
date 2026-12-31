@@ -82,6 +82,9 @@ window.GD_CURSOS = (function () {
         <nav class="dv-nav">${ant ? `<a href="${url(c, ant)}"><small>← Anterior</small>${esc(ant.n)} · ${esc(ant.titulo)}</a>` : '<span></span>'}
           ${sig ? `<a class="sig" href="${url(c, sig)}"><small>Siguiente →</small>${esc(sig.n)} · ${esc(sig.titulo)}</a>` : `<a class="sig" href="${url(c)}"><small>Fin del capítulo</small>Volver a la tabla de contenido</a>`}</nav>
       </div><aside class="cv-indice cv-lado" aria-label="Tabla de contenido">${indice(c, l.n)}</aside></div></div>`;
+    // La lista lateral abre en la lección que se está viendo; después se puede subir y bajar libremente.
+    const lado = main.querySelector('.cv-lado'), on = lado.querySelector('a.on');
+    if (on) lado.scrollTop += on.getBoundingClientRect().top - lado.getBoundingClientRect().top - (lado.clientHeight - on.offsetHeight) / 2;
     const ver = (que) => {
       main.querySelectorAll('.cv-tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === que)));
       const marco = $('#cvMarco'); marco.classList.toggle('pdf', que === 'pdf'); marco.innerHTML = '<div class="dv-cargando"><span></span>Cargando…</div>';
