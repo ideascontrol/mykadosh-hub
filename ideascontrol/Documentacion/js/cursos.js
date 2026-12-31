@@ -22,6 +22,8 @@ window.GD_CURSOS = (function () {
   const docL = (l) => GD_APP.docs.find((d) => d.codigo === l.codigo) || {};
   const hay = (l) => !!(docL(l).video || docL(l).pdf);
   const tituloDoc = (l) => 'Cap' + l.n.split('.').map((x) => x.padStart(2, '0')).join(' Lec') + ' ' + l.titulo;
+  // Nombre del archivo en SharePoint, que no acepta " * : < > ? / \ |  («Turnos: descansos» → «Turnos descansos»)
+  const archivoDe = (l) => (l.codigo + ' - ' + tituloDoc(l)).replace(/["*:<>?/\\|#%]/g, '').replace(/\s+/g, ' ').trim() + '.mp4';
   const mmss = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   const total = (ls) => Math.round(ls.reduce((a, l) => a + l.seg, 0) / 60) + ' min';
   // Lección a la que pertenece un archivo: por su código (2201-MAN-OPE…) o por el nombre anterior (2200-MAN-OPE_Cap01_Lec01…)
@@ -185,7 +187,7 @@ window.GD_CURSOS = (function () {
         for (let i = 0; i < filas.length; i++) {
           const x = filas[i], est = $('[data-f="' + i + '"]', lista); if (!x.l) { mal++; continue; }
           try { const antes = docL(x.l).video;
-            const r = await subirUno(carpeta, x.f, x.l.codigo + ' - ' + tituloDoc(x.l) + '.mp4', (p) => { est.textContent = Math.round(p * 100) + ' %'; }); await datos(c, x.l, r.id);
+            const r = await subirUno(carpeta, x.f, archivoDe(x.l), (p) => { est.textContent = Math.round(p * 100) + ' %'; }); await datos(c, x.l, r.id);
             if (antes && antes.id !== r.id) await IC.graph.llamar('PATCH', '/drives/' + GD_APP.driveId + '/items/' + antes.id + '/listItem/fields', { [(GD_APP.ctx.real || {}).Estado_documento || 'Estado_documento']: 'Obsoleto' }); est.textContent = 'Listo'; bien++; }
           catch (err) { console.error(err); est.textContent = 'No se subió: ' + err.message; mal++; }
         }
