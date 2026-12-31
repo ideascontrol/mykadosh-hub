@@ -5,7 +5,7 @@
    cuenta de Microsoft de cada persona (sin claves compartidas).
    ===================================================================== */
 window.CFG = {
-  app: { id: 'APP-105', nombre: 'Gestión documental', version: '1.7.0' },
+  app: { id: 'APP-105', nombre: 'Gestión documental', version: '1.8.0' },
   // Quién puede publicar documentos aprobados desde la app (sube el PDF a la biblioteca con sus datos)
   editores: ['operaciones@ideascontrol.com'],
   auth: {
@@ -66,6 +66,17 @@ window.CFG = {
         { n: '3.8', codigo: '2227-MAN-OPE', titulo: 'Crear y enrolar personas', seg: 67, resumen: 'Las personas van de la plataforma al equipo; la biometría regresa.', practica: 'En la demo, crea un empleado de prueba, asígnale un perfil biométrico y busca en los últimos comandos del equipo que haya llegado.' },
         { n: '3.9', codigo: '2228-MAN-OPE', titulo: 'El marcaje que no llegó', seg: 81, resumen: 'Cuatro pasos para encontrar un marcaje antes de abrir un ticket.', practica: 'En la demo, escoge un marcaje de hoy y búscalo en la línea de tiempo y en los eventos del dispositivo.' },
         { n: '3.10', codigo: '2229-MAN-OPE', titulo: 'Reportes y licencias de dispositivos', seg: 78, resumen: 'Encuentra qué equipos consumen licencia y qué reportes usar.', practica: 'En la demo, genera el Listado de dispositivos y cuenta cuántos activos son Clock.' }
+      ] },
+      { n: 4, titulo: 'Soporte de nivel 1', lecciones: [
+        { n: '4.1', codigo: '2230-MAN-OPE', titulo: 'Qué revisar en un caso', seg: 64, resumen: 'Los cuatro datos que necesitas antes de buscar la causa.', practica: 'Toma un caso reciente y anota la instancia, el colaborador, la fecha y la captura. Marca cuál faltaba.' },
+        { n: '4.2', codigo: '2231-MAN-OPE', titulo: 'Marcajes en el mismo minuto', seg: 69, resumen: 'Por qué no salen en la línea de tiempo y dónde encontrarlos.', practica: 'En la demo, haz dos marcajes seguidos con un usuario de prueba y compara la línea de tiempo con Ver marcajes.' },
+        { n: '4.3', codigo: '2232-MAN-OPE', titulo: 'La memoria de la modalidad de tiempo', seg: 65, resumen: 'Los cambios aplican desde el día en que se hacen, nunca hacia atrás.', practica: 'En la demo, mira la modalidad de tiempo de un empleado de prueba y revisa si tiene activa ¿Auto aprobar?' },
+        { n: '4.4', codigo: '2233-MAN-OPE', titulo: 'Tiempos que no se dejan aprobar', seg: 59, resumen: 'El marcaje fuera de geocerca que bloquea los tiempos, y el orden para aprobar.', practica: 'En la demo, marca fuera de la geocerca con un usuario de prueba e intenta aprobar sus tiempos antes y después de aprobar el marcaje.' },
+        { n: '4.5', codigo: '2234-MAN-OPE', titulo: 'El teléfono que no sincroniza', seg: 61, resumen: 'Qué hacer con un marcaje pendiente, sin desinstalar la aplicación.', practica: 'Con un usuario de prueba, marca con el teléfono sin datos ni wifi. Luego conéctalo y comprueba que el marcaje suba.' },
+        { n: '4.6', codigo: '2235-MAN-OPE', titulo: 'Quién puede administrar un dispositivo', seg: 65, resumen: 'Los equipos solo reciben personas: créala, asigna la estructura y agrégala.', practica: 'En la demo, crea una persona de acceso, asígnale la estructura de un equipo y agrégala como administradora.' },
+        { n: '4.7', codigo: '2236-MAN-OPE', titulo: 'Cambiar turnos ya asignados', seg: 71, resumen: 'Ajusta, elimina, carga y comprueba, para que el cambio no se devuelva.', practica: 'En la demo, cambia el máximo de horas de un turno asignado a un empleado de prueba. Comprueba que el horario no cambia hasta que lo vuelves a asignar.' },
+        { n: '4.8', codigo: '2237-MAN-OPE', titulo: '¿Reporte o desarrollo?', seg: 74, resumen: 'Qué responder cuando un cliente pide un cálculo especial.', practica: 'Escribe la regla de un cálculo especial de un cliente, con un ejemplo de entrada, salida y horas esperadas.' },
+        { n: '4.9', codigo: '2238-MAN-OPE', titulo: 'Escalar a nivel 2', seg: 65, resumen: 'Cuándo escalar a MyIntelli y qué debe llevar el ticket.', practica: 'Toma un caso ya cerrado y reescribe el ticket con instancia, identificación, fechas, capturas y lo que se revisó.' }
       ] }
     ] }
   ],
