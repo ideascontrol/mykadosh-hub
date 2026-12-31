@@ -5,7 +5,7 @@
    cuenta de Microsoft de cada persona (sin claves compartidas).
    ===================================================================== */
 window.CFG = {
-  app: { id: 'APP-105', nombre: 'Gestión documental', version: '1.8.0' },
+  app: { id: 'APP-105', nombre: 'Gestión documental', version: '1.9.0' },
   // Quién puede publicar documentos aprobados desde la app (sube el PDF a la biblioteca con sus datos)
   editores: ['operaciones@ideascontrol.com'],
   auth: {
@@ -77,6 +77,17 @@ window.CFG = {
         { n: '4.7', codigo: '2236-MAN-OPE', titulo: 'Cambiar turnos ya asignados', seg: 71, resumen: 'Ajusta, elimina, carga y comprueba, para que el cambio no se devuelva.', practica: 'En la demo, cambia el máximo de horas de un turno asignado a un empleado de prueba. Comprueba que el horario no cambia hasta que lo vuelves a asignar.' },
         { n: '4.8', codigo: '2237-MAN-OPE', titulo: '¿Reporte o desarrollo?', seg: 74, resumen: 'Qué responder cuando un cliente pide un cálculo especial.', practica: 'Escribe la regla de un cálculo especial de un cliente, con un ejemplo de entrada, salida y horas esperadas.' },
         { n: '4.9', codigo: '2238-MAN-OPE', titulo: 'Escalar a nivel 2', seg: 65, resumen: 'Cuándo escalar a MyIntelli y qué debe llevar el ticket.', practica: 'Toma un caso ya cerrado y reescribe el ticket con instancia, identificación, fechas, capturas y lo que se revisó.' }
+      ] },
+      { n: 5, titulo: 'Auditoría, integraciones y soporte', lecciones: [
+        { n: '5.1', codigo: '2239-MAN-OPE', titulo: 'Quién cambió un marcaje', seg: 57, resumen: 'El reporte que dice quién hizo el cambio, a quién, qué cambió y cuándo.', practica: 'En la demo, edita la hora de un marcaje de prueba y búscalo en Marcajes modificados. Identifica Anterior, Actual y Fecha.' },
+        { n: '5.2', codigo: '2240-MAN-OPE', titulo: 'Quién cambió un turno', seg: 61, resumen: 'El histórico de cambios en horarios, y por qué hay que restarle cinco horas.', practica: 'En la demo, asigna un turno a un empleado de prueba, elimínalo y busca los dos eventos en el histórico.' },
+        { n: '5.3', codigo: '2241-MAN-OPE', titulo: 'Busca el reporte antes de pedirlo', seg: 66, resumen: 'Cómo encontrar un reporte que ya existe y qué decir si le falta un dato.', practica: 'En la demo, busca «marcajes» en la lista Todos y anota tres reportes que no conocías.' },
+        { n: '5.4', codigo: '2242-MAN-OPE', titulo: 'Integraciones: cómo entran los datos', seg: 55, resumen: 'Qué llega desde nómina: empleados, tiempos y ausencias.', practica: 'En la demo, abre Integraciones y mira los tres interruptores de un sistema de nómina. No cambies nada.' },
+        { n: '5.5', codigo: '2243-MAN-OPE', titulo: 'Cuando la integración trae datos errados', seg: 58, resumen: 'Un campo mal conectado o personas que no llegaron: qué preguntar y qué enviar.', practica: 'Arma un ticket de ejemplo con una persona ficticia: el dato que debió llegar, el que llegó y la fecha.' },
+        { n: '5.6', codigo: '2244-MAN-OPE', titulo: 'Enviar los tiempos a nómina', seg: 56, resumen: 'Dos caminos: la integración o un archivo plano.', practica: 'En la demo, genera el reporte Horas extra en CSV y revisa sus columnas.' },
+        { n: '5.7', codigo: '2245-MAN-OPE', titulo: 'Recalcular sin cambiar nada', seg: 60, resumen: 'Edita y guarda para que se calcule de nuevo, y cuida las aprobaciones.', practica: 'En la demo, aprueba unas horas extra de un empleado de prueba. Edita y guarda uno de sus marcajes, y mira si la aprobación se mantiene.' },
+        { n: '5.8', codigo: '2246-MAN-OPE', titulo: 'Contraseñas y engaños', seg: 64, resumen: 'Cómo atender un usuario bloqueado sin abrirle la puerta a un extraño.', practica: 'Con un compañero, simula una llamada de alguien que pide cambiar una clave y no es administrador. Respóndele en dos frases.' },
+        { n: '5.9', codigo: '2247-MAN-OPE', titulo: 'Qué resuelve cada nivel', seg: 60, resumen: 'Qué atiendes tú, qué pasa a MyIntelli y cómo cerrar bien el ticket.', practica: 'Toma cinco casos recientes y clasifícalos en nivel 1 o nivel 2. Compara tu lista con la de un compañero.' }
       ] }
     ] }
   ],
