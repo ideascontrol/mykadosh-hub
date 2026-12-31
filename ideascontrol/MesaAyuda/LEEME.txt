@@ -178,7 +178,8 @@ v0.4.14 · Cerrar o reabrir (30-dic-2026)
 - Formulario público v0.1.3: ya no promete correo de confirmación (la Mesa aún no envía correos); pide guardar el número.
 - Código del Manual de Usuario confirmado: 2314-MAN-OPE.
 
-v0.4.16 · Manual 2317 en Ayudas (30-dic-2026)
+v0.4.16-17 · Manual 2317 en Ayudas y Configuración › Listas (30-dic-2026)
+- Configuración: tarjeta «Listas» (Próximamente, 2B) para agregar razones de cancelación y cierre, motivos de espera y equipos por cliente. Las cuatro razones de cancelación vigentes quedan aprobadas.
 - Ayudas: nuevo «Estados y reglas de SLA» (2317-MAN-OPE Manual IC Service Cloud), en pantalla y en Word.
 - Cancelación: solo desde un estado distinto de Resuelto, Cerrado o Cancelado, con razón (regla vigente; decisión del 30-dic-2026).
   Se descartó permitir cancelar desde Resuelto: la migración 0015 que lo hacía se retiró y se revirtió en pruebas (no llegó a producción).

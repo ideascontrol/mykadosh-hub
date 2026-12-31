@@ -969,6 +969,7 @@ window.MesaApp = (function () {
     $('#pagina').innerHTML = '<div class="tit"><div><h1>Configuración</h1><p class="sub">Parametrización de la Mesa de Ayuda.</p></div></div><div class="conf-grid">' +
       op('#/tipologias', 'ti-category', 'Tipologías', 'Catálogo de clasificación: categoría, subcategoría y tipología.') +
       px('ti-list-check', 'Estados', 'Catálogo de estados por organización y por empresa cliente.') +
+      px('ti-list-details', 'Listas', 'Razones de cancelación y de cierre, motivos de espera y equipos o servicios, por organización y por empresa cliente.') +
       px('ti-clock-cog', 'SLA', 'Tiempos de respuesta y resolución, pausas y horario de servicio.') +
       px('ti-palette', 'Encabezado y marca', 'Logo, nombre y subtítulo que se muestran en el menú, por organización.') +
       px('ti-forms', 'Formulario público', 'Dirección del formulario y límites de envío por organización.') + '</div>';
