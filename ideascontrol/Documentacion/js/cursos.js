@@ -114,7 +114,8 @@ window.GD_CURSOS = (function () {
       const src = await enlace(); if (!sigue()) return;
       if (!src) { respaldo(); return; }
       const el = document.createElement('video');
-      el.controls = true; el.playsInline = true; el.preload = 'metadata'; el.setAttribute('controlsList', 'nodownload'); el.setAttribute('aria-label', l.titulo);
+      el.controls = true; el.playsInline = true; el.preload = 'metadata'; el.setAttribute('controlsList', 'nodownload'); el.addEventListener('contextmenu', (e) => e.preventDefault());   // sin «Guardar video como…»
+      el.setAttribute('aria-label', l.titulo);
       let seguidos = 0;
       el.addEventListener('playing', () => { seguidos = 0; });
       el.addEventListener('error', async () => {
